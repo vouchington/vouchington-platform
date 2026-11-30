@@ -1,19 +1,12 @@
 {
-  "changedManifests": ["packages/embeds/package.json", "packages/http-transport/package.json"],
+  "changedManifests": ["packages/http-transport/package.json"],
   "releases": [
     {
-      "bump": "minor",
+      "bump": "patch",
       "directory": "http-transport",
-      "fromVersion": "0.1.2",
+      "fromVersion": "0.2.0",
       "name": "@vouchington/http-transport",
-      "toVersion": "0.2.0"
-    },
-    {
-      "bump": "minor",
-      "directory": "embeds",
-      "fromVersion": "0.1.0",
-      "name": "@vouchington/embeds",
-      "toVersion": "0.2.0"
+      "toVersion": "0.2.1"
     }
   ],
   "selectedPackage": "@vouchington/http-transport"
