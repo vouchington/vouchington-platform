@@ -104,6 +104,34 @@ describe('cancelResponseBody', () => {
     expect(cancel).toHaveBeenCalledOnce()
   })
 
+  it('leaves a body that was already read', async () => {
+    const onError = vi.fn()
+    const response = new Response('{"ok":true}')
+    await expect(response.json()).resolves.toEqual({ ok: true })
+    cancelResponseBody(response, onError)
+    await new Promise((resolve) => setImmediate(resolve))
+    expect(onError).not.toHaveBeenCalled()
+  })
+
+  it('leaves a body that is being read', async () => {
+    const onError = vi.fn()
+    const response = new Response('partial')
+    const reader = response.body!.getReader()
+    cancelResponseBody(response, onError)
+    await new Promise((resolve) => setImmediate(resolve))
+    expect(onError).not.toHaveBeenCalled()
+    await expect(reader.read()).resolves.toMatchObject({ done: false })
+  })
+
+  it('cancels a body that was never read', async () => {
+    const onError = vi.fn()
+    const response = new Response('unread')
+    cancelResponseBody(response, onError)
+    await new Promise((resolve) => setImmediate(resolve))
+    expect(onError).not.toHaveBeenCalled()
+    await expect(response.text()).rejects.toThrow(TypeError)
+  })
+
   it('ignores responses without a body', () => {
     const onError = vi.fn()
     cancelResponseBody({ body: null }, onError)
