@@ -70,14 +70,16 @@ describe('Agent Blackboard host configuration', () => {
     for (const path of ['.claude/README.md', '.codex/README.md']) {
       const instructions = readFileSync(path, 'utf8')
       expect(instructions).toContain(machineContract)
-      expect(instructions).toMatch(/machine-registered `vouchington-tooling` MCP server/u)
+      expect(instructions).toMatch(/`agent-blackboard` plugin and the\s+`agent-journaling` skills/u)
+      expect(instructions).not.toMatch(/`vouchington-tooling` MCP server/u)
     }
   })
 
   it('requires fail-closed, explicit session journaling in root instructions', () => {
     const instructions = readFileSync('AGENTS.md', 'utf8')
-    expect(instructions).toMatch(/machine-registered `vouchington-tooling` MCP server/u)
-    expect(instructions).toMatch(/`vouchington-workflow:blackboard`/u)
+    expect(instructions).toMatch(/`agent-blackboard` plugin and the\s+`agent-journaling` skills/u)
+    expect(instructions).not.toMatch(/`vouchington-tooling` MCP server/u)
+    expect(instructions).not.toMatch(/`vouchington-workflow:blackboard`/u)
     expect(instructions).not.toMatch(/upstream `agent-blackboard` plugin/u)
     expect(instructions).toMatch(/Session ids.*must\s+be\s+explicit/isu)
     expect(instructions).toMatch(/fail closed/iu)

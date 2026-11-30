@@ -152,8 +152,8 @@ For a new package only, a maintainer may bootstrap `0.0.0` before trust configur
 
 ## Agent Blackboard
 
-Journal sessions through the `agent-blackboard@ratchet-stack` plugin and the
-`agent-journaling@ratchet-stack` skills, which
+Journal sessions through the `agent-blackboard` plugin and the `agent-journaling` skills from the
+`ratchet-stack` marketplace, which
 [vouchington-machines](https://github.com/vouchington/vouchington-machines/blob/main/docs/agent-config.md)
 enables. This repository registers no
 blackboard MCP server, plugin, marketplace, or tool grant of its own. Session ids, agent/version identities, and parent-session ids must
