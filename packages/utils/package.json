@@ -55,11 +55,6 @@
       "import": "./dist/web-push-binding.mjs",
       "default": "./dist/web-push-binding.mjs"
     },
-    "./hourly-schedule-clamp": {
-      "types": "./dist/hourly-schedule-clamp.d.mts",
-      "import": "./dist/hourly-schedule-clamp.mjs",
-      "default": "./dist/hourly-schedule-clamp.mjs"
-    },
     "./script-registry": {
       "types": "./dist/script-registry.d.mts",
       "import": "./dist/script-registry.mjs",

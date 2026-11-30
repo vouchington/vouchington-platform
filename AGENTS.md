@@ -51,7 +51,6 @@ the migration advisory lock is per database, and `VITEST_MAX_WORKERS` overrides 
 - `@vouchington/utils` — dependency-free, runtime-portable explicit-subpath utilities; no source file imports a Node built-in
 - `@vouchington/server-utils` — dependency-free server-only explicit-subpath utilities for Node and Bun: `api-errors`, `child-process`, `error-tree`, `graceful-shutdown`, `http-signatures`, `jsonl-partition-writer` (buffered per-partition JSON Lines file appender with injected paths and error sink), `token-secrets`, `url-signing`, and `web-push-vapid`
 - `@vouchington/utils/sentry-envelope` and `/scopes` — injected envelope limits and scope catalogs
-- `@vouchington/utils/hourly-schedule-clamp` — hourly cron clamp for scheduler repeats
 - `@vouchington/utils/terminal-job-removal` — injected-client WATCH and atomic removal of terminal jobs
 - `@vouchington/utils/script-registry` — exit-time release of injected native script handles
 - `@vouchington/utils/worker-concurrency` — env-driven worker concurrency resolution with injected variable names

@@ -159,11 +159,6 @@ and `data` or `dataFactory`), an optional `registration: 'sequential'`, a nonemp
   `transformRepeat` replaces a cadence clamp; both are application policy.
 - `removeScheduledJobScheduler(queue, id)` reports the scheduler names before and after.
 - `toSchedulerTemplateOptions(opts)` drops `delay`, `deduplication`, `parent`, and `jobId`.
-- `clampScheduledJobRepeatToHourlyFloor(repeat)` from `@vouchington/utils/hourly-schedule-clamp` is the core of a `transformRepeat` for low-traffic
-  environments (adapt its result: `(repeat) => clampScheduledJobRepeatToHourlyFloor(repeat).repeat`) that must wake at most once an hour: `every` rounds up to a top-of-hour cron
-  (`0 * * * *`, an hour-step cron that divides 24, then weekly, then monthly), and a cron keeps
-  every field except its minute, which becomes `0`. It returns `{ repeat, clamped }` and rejects a
-  malformed minute field. `alignedScheduleText(pattern)` renders an aligned pattern as `every Nh`.
 
 ## Worker concurrency
 
