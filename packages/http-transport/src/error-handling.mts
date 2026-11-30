@@ -57,11 +57,19 @@ export function isTlsHostnameMismatchError(error: unknown): boolean {
   return false
 }
 
-/** Best-effort body cleanup. A failed cancellation is reported, never thrown. */
+/**
+ * Best-effort body cleanup. A failed cancellation is reported, never thrown.
+ * A body that was already read (`bodyUsed`) or is being read (`locked`) is left alone:
+ * cancelling it would only reject with "ReadableStream is locked".
+ */
 export function cancelResponseBody(
-  response: { body?: { cancel(): Promise<void> } | null },
+  response: {
+    readonly bodyUsed?: boolean
+    body?: { readonly locked?: boolean; cancel(): Promise<void> } | null
+  },
   onError: (error: unknown) => void,
 ): void {
+  if (response.bodyUsed === true || response.body?.locked === true) return
   const cancellation = response.body?.cancel()
   if (cancellation) void cancellation.catch(onError)
 }
