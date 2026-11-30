@@ -2,6 +2,14 @@
 
 pnpm workspace. Node >= 24. Published packages live under `packages/`.
 
+## Scope
+
+This repository holds reusable modules: libraries with a stable API that several `vouchington*`
+repositories import, including testing and dev subpaths such as `@vouchington/worker-runtime/testing`.
+One-off CI scripts, CLI glue, and repository policy checks belong in `vouchington-tooling`. Code
+that is useful outside Vouchington and carries none of its conventions belongs upstream in
+`jongleberry/*` or `jonathanong/*`. The extraction rules under Packages decide what qualifies.
+
 ## Commands
 
 ```bash
@@ -144,9 +152,10 @@ For a new package only, a maintainer may bootstrap `0.0.0` before trust configur
 
 ## Agent Blackboard
 
-Journal sessions through the machine-registered `vouchington-tooling` MCP server, installed by
-[vouchington-machines](https://github.com/vouchington/vouchington-machines/blob/main/docs/agent-config.md),
-together with the `vouchington-workflow:blackboard` skill. This repository registers no
+Journal sessions through the `agent-blackboard` plugin and the `agent-journaling` skills from the
+`ratchet-stack` marketplace, which
+[vouchington-machines](https://github.com/vouchington/vouchington-machines/blob/main/docs/agent-config.md)
+enables. This repository registers no
 blackboard MCP server, plugin, marketplace, or tool grant of its own. Session ids, agent/version identities, and parent-session ids must
 be explicit; never infer or generate them from host state. Use only the client credential supplied
 by `AGENT_BLACKBOARD_TOKEN` with `AGENT_BLACKBOARD_URL`; fail closed when either credential is
