@@ -19,6 +19,7 @@ export {
   type DebArch,
   type EnsureAwsEmulatorBinaryOptions,
 } from './emulator-package.mts'
+export { AwsEmulatorPackageError, type AwsEmulatorPackageFailure } from './emulator-download.mts'
 export { provisionFirehoseStreams, type ProvisionFirehoseStreamsOptions } from './firehose.mts'
 export {
   createTestS3Bucket,
