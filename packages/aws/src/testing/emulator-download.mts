@@ -95,8 +95,7 @@ async function downloadOnce(options: DownloadPackageOptions): Promise<Failure | 
   const stall = new AbortController()
   const signal = AbortSignal.any([options.signal, stall.signal])
   let timer: NodeJS.Timeout | undefined
-  let writeError: unknown
-  let sourceFailed = false
+  let firstFailure: { side: 'source' | 'file'; error: unknown } | undefined
   const arm = () => {
     clearTimeout(timer)
     timer = setTimeout(
@@ -124,17 +123,18 @@ async function downloadOnce(options: DownloadPackageOptions): Promise<Failure | 
     if (!response.body) return { reason: 'no-body', retryable: false, status: response.status }
     const source = Readable.fromWeb(response.body)
     const file = createWriteStream(options.dest)
-    // pipeline destroys every stream with the first error, so a write error counts only when the
-    // source had not already failed; a failed local write is not worth another download.
-    source.once('error', () => (sourceFailed = true))
-    file.once('error', (error) => (writeError ??= error))
+    // pipeline destroys every stream with the first error, and the destroyed stream may then report
+    // its own error, so only the first one says where the failure started. A failed local write is
+    // not worth another download.
+    source.once('error', (error) => (firstFailure ??= { side: 'source', error }))
+    file.once('error', (error) => (firstFailure ??= { side: 'file', error }))
     await pipeline(source, watchdog, file, { signal })
   } catch (cause) {
     if (options.signal.aborted) return { reason: options.abortReason(), retryable: false, cause }
     if (stall.signal.aborted)
       return { reason: 'stall', retryable: true, cause: stall.signal.reason }
-    if (writeError !== undefined && !sourceFailed) {
-      return { reason: 'filesystem', retryable: false, cause: writeError }
+    if (firstFailure?.side === 'file') {
+      return { reason: 'filesystem', retryable: false, cause: firstFailure.error }
     }
     return { reason: 'transport', retryable: true, cause }
   } finally {

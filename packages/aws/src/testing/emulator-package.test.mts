@@ -314,8 +314,19 @@ describe('ensureAwsEmulatorBinary', () => {
     kill.mockRestore()
   })
 
-  it('never retries a local write failure', async () => {
-    const fetchMock = ok()
+  it.each([
+    ['a finished body', () => new Response(payload)],
+    [
+      'a body still streaming',
+      () =>
+        new Response(
+          new ReadableStream({
+            start: (controller) => controller.enqueue(new Uint8Array(payload)),
+          }),
+        ),
+    ],
+  ])('never retries a local write failure with %s', async (_label, respond) => {
+    const fetchMock = vi.fn(async () => respond())
     const error = await failure(
       downloadPackage({
         url: 'https://example.test/pkg.deb',
