@@ -9,32 +9,40 @@ const state = vi.hoisted(() => ({
   arch: 'x64',
   execCalls: [] as string[][],
   extract: 'ok' as 'ok' | 'fail' | 'hang',
+  execOptions: [] as unknown[],
+  exit: undefined as ((code: number | null, signal?: string | null) => void) | undefined,
 }))
 
 vi.mock('node:os', async (importOriginal) => ({
   ...(await importOriginal<typeof import('node:os')>()),
   arch: () => state.arch,
 }))
-vi.mock('node:child_process', () => ({
-  execFile: (
-    command: string,
-    args: string[],
-    options: { signal: AbortSignal },
-    callback: (error: Error | null, result?: { stdout: string; stderr: string }) => void,
-  ) => {
-    state.execCalls.push([command, ...args])
-    if (state.extract === 'fail') return callback(new Error('tar: bad archive'))
-    if (state.extract === 'hang') {
-      options.signal.addEventListener('abort', () => callback(new Error('aborted')), { once: true })
-      return
-    }
-    // args are `-c script deb staging`; emulate the extraction into staging.
-    const staging = args[3]!
-    void mkdir(join(staging, 'opt', 'aws-emulator', 'bin'), { recursive: true })
-      .then(() => writeFile(join(staging, 'opt', 'aws-emulator', 'bin', 'aws-emulator'), 'bin'))
-      .then(() => callback(null, { stdout: '', stderr: '' }))
-  },
-}))
+vi.mock('node:child_process', async () => {
+  const { EventEmitter } = await import('node:events')
+  return {
+    spawn: (command: string, args: string[], options: unknown) => {
+      state.execCalls.push([command, ...args])
+      state.execOptions.push(options)
+      const child = Object.assign(new EventEmitter(), { pid: 4242, stderr: new EventEmitter() })
+      const close = (code: number | null, signal: string | null = null) =>
+        child.emit('close', code, signal)
+      if (state.extract === 'fail') {
+        queueMicrotask(() => {
+          child.stderr.emit('data', Buffer.from('tar: bad archive\n'))
+          close(2)
+        })
+      } else if (state.extract === 'hang') state.exit = close
+      else {
+        // args are `-c script deb staging`; emulate the extraction into staging.
+        const staging = args[3]!
+        void mkdir(join(staging, 'opt', 'aws-emulator', 'bin'), { recursive: true })
+          .then(() => writeFile(join(staging, 'opt', 'aws-emulator', 'bin', 'aws-emulator'), 'bin'))
+          .then(() => close(0))
+      }
+      return child
+    },
+  }
+})
 
 const { debArch, ensureAwsEmulatorBinary } = await import('./emulator-package.mts')
 const { AwsEmulatorPackageError } = await import('./emulator-download.mts')
@@ -48,6 +56,8 @@ beforeEach(async () => {
   cacheDir = await mkdtemp(join(tmpdir(), 'emulator-package-'))
   state.execCalls = []
   state.extract = 'ok'
+  state.execOptions = []
+  state.exit = undefined
 })
 afterEach(() => rm(cacheDir, { recursive: true, force: true }))
 
@@ -250,20 +260,40 @@ describe('ensureAwsEmulatorBinary', () => {
   it('wraps extraction failures and aborts during extraction', async () => {
     state.extract = 'fail'
     const failed = await failure(ensureAwsEmulatorBinary({ ...fast, pin, cacheDir, fetch: ok() }))
-    expect(failed).toMatchObject({ reason: 'extract', cause: new Error('tar: bad archive') })
+    expect(failed).toMatchObject({
+      reason: 'extract',
+      cause: new Error('Extraction exited with 2: tar: bad archive'),
+    })
 
     state.extract = 'hang'
-    const controller = new AbortController()
-    const pending = ensureAwsEmulatorBinary({
-      ...fast,
-      pin,
-      cacheDir,
-      fetch: ok(),
-      signal: controller.signal,
+    const killed: unknown[][] = []
+    const kill = vi.spyOn(process, 'kill').mockImplementation((...args: unknown[]) => {
+      killed.push(args)
+      if (killed.length === 2) throw Object.assign(new Error('kill ESRCH'), { code: 'ESRCH' })
+      state.exit?.(null, 'SIGKILL')
+      return true
     })
-    await vi.waitFor(() => expect(state.execCalls).toHaveLength(2))
-    controller.abort()
-    expect(await failure(pending)).toMatchObject({ reason: 'aborted' })
-    expect(await readdir(join(cacheDir, '1.2.3', 'amd64'))).toEqual([])
+    for (const expectedKills of [1, 2]) {
+      const controller = new AbortController()
+      const pending = ensureAwsEmulatorBinary({
+        ...fast,
+        pin,
+        cacheDir,
+        fetch: ok(),
+        signal: controller.signal,
+      })
+      await vi.waitFor(() => expect(state.exit).toBeDefined())
+      controller.abort()
+      expect(killed).toHaveLength(expectedKills)
+      // The group already exited when kill threw; its close event still settles the call.
+      if (expectedKills === 2) state.exit!(null, 'SIGTERM')
+      expect(await failure(pending)).toMatchObject({ reason: 'aborted' })
+      expect(await readdir(join(cacheDir, '1.2.3', 'amd64'))).toEqual([])
+      state.exit = undefined
+    }
+    // The whole process group (sh, ar and tar) is killed, not only sh.
+    expect(killed[0]).toEqual([-4242, 'SIGKILL'])
+    expect(state.execOptions.at(-1)).toMatchObject({ detached: true })
+    kill.mockRestore()
   })
 })

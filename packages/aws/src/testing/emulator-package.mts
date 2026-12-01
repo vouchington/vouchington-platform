@@ -1,16 +1,16 @@
-import { execFile } from 'node:child_process'
+import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { chmod, mkdir, mkdtemp, rename, rm } from 'node:fs/promises'
 import { arch } from 'node:os'
 import { join } from 'node:path'
-import { promisify } from 'node:util'
 import {
   AwsEmulatorPackageError,
   type DownloadFetch,
   downloadPackage,
 } from './emulator-download.mts'
 
-const execFileAsync = promisify(execFile)
+const EXTRACT_SCRIPT =
+  'ar p "$0" data.tar.xz | tar -xJf - -C "$1" ./opt/aws-emulator/bin/aws-emulator'
 
 export type DebArch = 'amd64' | 'arm64'
 
@@ -90,16 +90,7 @@ export async function ensureAwsEmulatorBinary(
 
     // A .deb is an ar archive; the binary is the only file needed from its data tarball.
     try {
-      await execFileAsync(
-        'sh',
-        [
-          '-c',
-          'ar p "$0" data.tar.xz | tar -xJf - -C "$1" ./opt/aws-emulator/bin/aws-emulator',
-          deb,
-          staging,
-        ],
-        { signal },
-      )
+      await extract(deb, staging, signal)
     } catch (cause) {
       const reason = signal.aborted ? abortReason() : 'extract'
       throw new AwsEmulatorPackageError({ reason, url, attempts: 1, cause })
@@ -113,4 +104,34 @@ export async function ensureAwsEmulatorBinary(
     clearTimeout(timer)
     await rm(staging, { recursive: true, force: true })
   }
+}
+
+/**
+ * Runs the `ar | tar` pipeline in its own process group so an abort stops all three processes,
+ * and settles only once they have exited, so the caller can remove `staging` safely. `spawn`,
+ * not `execFile`, because `execFile` does not honor `detached`.
+ */
+function extract(deb: string, staging: string, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const child = spawn('sh', ['-c', EXTRACT_SCRIPT, deb, staging], {
+      detached: true,
+      stdio: ['ignore', 'ignore', 'pipe'],
+    })
+    let stderr = ''
+    child.stderr.on('data', (chunk: Buffer) => (stderr += chunk.toString()))
+    const kill = () => {
+      try {
+        process.kill(-child.pid!, 'SIGKILL')
+      } catch {
+        // The group already exited; the close event settles the promise.
+      }
+    }
+    signal.addEventListener('abort', kill, { once: true })
+    child.once('error', reject)
+    child.once('close', (code, exitSignal) => {
+      signal.removeEventListener('abort', kill)
+      if (code === 0) resolve()
+      else reject(new Error(`Extraction exited with ${code ?? exitSignal}: ${stderr.trim()}`))
+    })
+  })
 }
