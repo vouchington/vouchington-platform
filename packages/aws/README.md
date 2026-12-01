@@ -86,8 +86,8 @@ await emulator.stop()
   for proxies; the caller records the version and SHA-256 pins after verifying AWS's signature.
   Pass `package.signal` to cancel the download and extraction on teardown. One deadline
   (`deadlineMs`, default 180 s) covers every attempt and the extraction. Transport errors, stalls
-  (`stallTimeoutMs`), 5xx, 408 and 429 are retried (`attempts`, `retryDelayMs`); any other 4xx and a
-  digest mismatch are not. Every failure rejects with `AwsEmulatorPackageError`, which carries
+  (`stallTimeoutMs`), 5xx, 408 and 429 are retried (`attempts`, `retryDelayMs`); any other 4xx, a
+  digest mismatch and a local disk failure are not. Every failure rejects with `AwsEmulatorPackageError`, which carries
   `reason`, `url`, `status`, `attempts` and the underlying `cause`.
 - `createTestS3Bucket`, `uniqueS3Prefix`, `putS3Object`, `readS3ObjectText`, `readS3ObjectBytes`,
   `s3ObjectExists`, `listS3Keys`, `listS3Versions`, `deleteS3Object`, `sendToPresignedS3Url`:

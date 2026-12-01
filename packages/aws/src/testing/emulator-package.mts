@@ -62,9 +62,7 @@ export async function ensureAwsEmulatorBinary(
   const binary = join(dir, 'aws-emulator')
   if (existsSync(binary)) return binary
 
-  await mkdir(dir, { recursive: true })
   const url = `${baseUrl}/aws-emulator_${pin.version}-1_${target}.deb`
-  const staging = await mkdtemp(join(dir, 'staging-'))
   const deadline = new AbortController()
   const deadlineMs = options.deadlineMs ?? 180_000
   const timer = setTimeout(
@@ -73,36 +71,52 @@ export async function ensureAwsEmulatorBinary(
   )
   const caller = options.signal
   const signal = caller ? AbortSignal.any([caller, deadline.signal]) : deadline.signal
-  const abortReason = (): 'aborted' | 'deadline' => (caller?.aborted ? 'aborted' : 'deadline')
+  // AbortSignal.any keeps the reason of whichever signal aborted first.
+  const abortReason = (): 'aborted' | 'deadline' =>
+    signal.reason === deadline.signal.reason ? 'deadline' : 'aborted'
+  let attempts = 0
   try {
-    const deb = join(staging, 'aws-emulator.deb')
-    await downloadPackage({
-      url,
-      dest: deb,
-      expectedSha256: pin.sha256[target],
-      fetch: options.fetch ?? fetch,
-      signal,
-      abortReason,
-      attempts: options.attempts ?? 3,
-      stallTimeoutMs: options.stallTimeoutMs ?? 30_000,
-      retryDelayMs: options.retryDelayMs ?? 1_000,
-    })
-
-    // A .deb is an ar archive; the binary is the only file needed from its data tarball.
+    await mkdir(dir, { recursive: true })
+    const staging = await mkdtemp(join(dir, 'staging-'))
+    let installed = false
     try {
-      await extract(deb, staging, signal)
-    } catch (cause) {
-      const reason = signal.aborted ? abortReason() : 'extract'
-      throw new AwsEmulatorPackageError({ reason, url, attempts: 1, cause })
+      const deb = join(staging, 'aws-emulator.deb')
+      attempts = await downloadPackage({
+        url,
+        dest: deb,
+        expectedSha256: pin.sha256[target],
+        fetch: options.fetch ?? fetch,
+        signal,
+        abortReason,
+        attempts: options.attempts ?? 3,
+        stallTimeoutMs: options.stallTimeoutMs ?? 30_000,
+        retryDelayMs: options.retryDelayMs ?? 1_000,
+      })
+      // A .deb is an ar archive; the binary is the only file needed from its data tarball.
+      try {
+        await extract(deb, staging, signal)
+      } catch (cause) {
+        const reason = signal.aborted ? abortReason() : 'extract'
+        throw new AwsEmulatorPackageError({ reason, url, attempts, cause })
+      }
+      const extracted = join(staging, 'opt', 'aws-emulator', 'bin', 'aws-emulator')
+      await chmod(extracted, 0o755)
+      // Concurrent runs may race to this point; rename is atomic and either copy is identical.
+      await rename(extracted, binary)
+      installed = true
+    } finally {
+      // A cleanup failure must not replace the failure that is already propagating.
+      await rm(staging, { recursive: true, force: true }).catch((error: unknown) => {
+        if (installed) throw error
+      })
     }
-    const extracted = join(staging, 'opt', 'aws-emulator', 'bin', 'aws-emulator')
-    await chmod(extracted, 0o755)
-    // Concurrent runs may race to this point; rename is atomic and either copy is identical.
-    await rename(extracted, binary)
     return binary
+  } catch (cause) {
+    if (cause instanceof AwsEmulatorPackageError) throw cause
+    // Every abortable step classifies its own abort, so what reaches here is a disk failure.
+    throw new AwsEmulatorPackageError({ reason: 'filesystem', url, attempts, cause })
   } finally {
     clearTimeout(timer)
-    await rm(staging, { recursive: true, force: true })
   }
 }
 
@@ -113,6 +127,8 @@ export async function ensureAwsEmulatorBinary(
  */
 function extract(deb: string, staging: string, signal: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
+    // The abort listener below sees only future aborts; one that already happened throws here.
+    signal.throwIfAborted()
     const child = spawn('sh', ['-c', EXTRACT_SCRIPT, deb, staging], {
       detached: true,
       stdio: ['ignore', 'ignore', 'pipe'],

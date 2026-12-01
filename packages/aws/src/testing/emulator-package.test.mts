@@ -10,6 +10,7 @@ const state = vi.hoisted(() => ({
   execCalls: [] as string[][],
   extract: 'ok' as 'ok' | 'fail' | 'hang',
   execOptions: [] as unknown[],
+  rmFails: false,
   exit: undefined as ((code: number | null, signal?: string | null) => void) | undefined,
 }))
 
@@ -17,6 +18,14 @@ vi.mock('node:os', async (importOriginal) => ({
   ...(await importOriginal<typeof import('node:os')>()),
   arch: () => state.arch,
 }))
+vi.mock('node:fs/promises', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:fs/promises')>()
+  return {
+    ...actual,
+    rm: (...args: Parameters<typeof actual.rm>) =>
+      state.rmFails ? Promise.reject(new Error('EBUSY: rm')) : actual.rm(...args),
+  }
+})
 vi.mock('node:child_process', async () => {
   const { EventEmitter } = await import('node:events')
   return {
@@ -45,7 +54,7 @@ vi.mock('node:child_process', async () => {
 })
 
 const { debArch, ensureAwsEmulatorBinary } = await import('./emulator-package.mts')
-const { AwsEmulatorPackageError } = await import('./emulator-download.mts')
+const { AwsEmulatorPackageError, downloadPackage } = await import('./emulator-download.mts')
 
 const payload = Buffer.from('deb-bytes')
 const digest = createHash('sha256').update(payload).digest('hex')
@@ -58,13 +67,14 @@ beforeEach(async () => {
   state.extract = 'ok'
   state.execOptions = []
   state.exit = undefined
+  state.rmFails = false
 })
 afterEach(() => rm(cacheDir, { recursive: true, force: true }))
 
 const ok = () =>
   vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => new Response(payload))
 
-type Step = 'ok' | 'hang' | 'stall' | 'throw' | number
+type Step = 'ok' | 'hang' | 'stall' | 'throw' | 'reset' | number
 /** Answers each call with the next step; the last step repeats. */
 const scripted = (...steps: Step[]) =>
   vi.fn(async (_url: string, init: { signal: AbortSignal }) => {
@@ -72,6 +82,13 @@ const scripted = (...steps: Step[]) =>
     if (step === 'ok') return new Response(payload)
     if (step === 'throw') throw new TypeError('fetch failed')
     if (step === 'stall') return new Response(new ReadableStream())
+    if (step === 'reset') {
+      return new Response(
+        new ReadableStream({
+          start: (controller) => controller.error(new TypeError('terminated')),
+        }),
+      )
+    }
     if (step === 'hang') {
       return new Promise<Response>((_resolve, reject) => {
         init.signal.addEventListener('abort', () => reject(init.signal.reason), { once: true })
@@ -138,9 +155,9 @@ describe('ensureAwsEmulatorBinary', () => {
   })
 
   it('retries transport errors and stalls, then succeeds', async () => {
-    const fetchMock = scripted('throw', 'stall', 'ok')
-    await ensureAwsEmulatorBinary({ ...fast, pin, cacheDir, fetch: fetchMock })
-    expect(fetchMock).toHaveBeenCalledTimes(3)
+    const fetchMock = scripted('throw', 'reset', 'stall', 'ok')
+    await ensureAwsEmulatorBinary({ ...fast, pin, cacheDir, fetch: fetchMock, attempts: 4 })
+    expect(fetchMock).toHaveBeenCalledTimes(4)
   })
 
   it('gives up after the last attempt with the URL, status and cause', async () => {
@@ -294,6 +311,84 @@ describe('ensureAwsEmulatorBinary', () => {
     // The whole process group (sh, ar and tar) is killed, not only sh.
     expect(killed[0]).toEqual([-4242, 'SIGKILL'])
     expect(state.execOptions.at(-1)).toMatchObject({ detached: true })
+    kill.mockRestore()
+  })
+
+  it('never retries a local write failure', async () => {
+    const fetchMock = ok()
+    const error = await failure(
+      downloadPackage({
+        url: 'https://example.test/pkg.deb',
+        dest: join(cacheDir, 'missing-dir', 'pkg.deb'),
+        expectedSha256: digest,
+        fetch: fetchMock,
+        signal: new AbortController().signal,
+        abortReason: () => 'aborted',
+        attempts: 3,
+        stallTimeoutMs: 60_000,
+        retryDelayMs: 1,
+      }),
+    )
+    expect(error).toMatchObject({ reason: 'filesystem', attempts: 1 })
+    expect((error.cause as NodeJS.ErrnoException).code).toBe('ENOENT')
+    expect(fetchMock).toHaveBeenCalledOnce()
+  })
+
+  it('wraps filesystem failures outside the download', async () => {
+    const file = join(cacheDir, 'not-a-dir')
+    await writeFile(file, '')
+    const error = await failure(
+      ensureAwsEmulatorBinary({ ...fast, pin, cacheDir: file, fetch: ok() }),
+    )
+    expect(error).toMatchObject({ reason: 'filesystem', attempts: 0 })
+    expect((error.cause as NodeJS.ErrnoException).code).toBe('ENOTDIR')
+  })
+
+  it('reports a cleanup failure only when nothing else failed', async () => {
+    state.rmFails = true
+    const cleanup = await failure(ensureAwsEmulatorBinary({ ...fast, pin, cacheDir, fetch: ok() }))
+    expect(cleanup).toMatchObject({
+      reason: 'filesystem',
+      attempts: 1,
+      cause: new Error('EBUSY: rm'),
+    })
+
+    const notFound = await failure(
+      ensureAwsEmulatorBinary({
+        ...fast,
+        pin,
+        cacheDir: join(cacheDir, 'b'),
+        fetch: scripted(404),
+      }),
+    )
+    expect(notFound).toMatchObject({ reason: 'http', status: 404 })
+    state.rmFails = false
+  })
+
+  it('keeps the download attempt count when extraction then fails', async () => {
+    state.extract = 'fail'
+    const error = await failure(
+      ensureAwsEmulatorBinary({ ...fast, pin, cacheDir, fetch: scripted(503, 'ok') }),
+    )
+    expect(error).toMatchObject({ reason: 'extract', attempts: 2 })
+  })
+
+  it('reports the deadline when it fires before a later caller abort', async () => {
+    state.extract = 'hang'
+    const kill = vi.spyOn(process, 'kill').mockImplementation(() => true)
+    const controller = new AbortController()
+    const pending = ensureAwsEmulatorBinary({
+      ...fast,
+      pin,
+      cacheDir,
+      fetch: ok(),
+      deadlineMs: 50,
+      signal: controller.signal,
+    })
+    await vi.waitFor(() => expect(kill).toHaveBeenCalledWith(-4242, 'SIGKILL'))
+    controller.abort(new Error('teardown'))
+    state.exit!(null, 'SIGKILL')
+    expect(await failure(pending)).toMatchObject({ reason: 'deadline' })
     kill.mockRestore()
   })
 })

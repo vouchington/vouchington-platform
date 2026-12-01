@@ -4,7 +4,10 @@ import { Readable, Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { setTimeout as delay } from 'node:timers/promises'
 
-/** Why preparing the emulator package failed; only `transport`, `stall` and retryable `http` are retried. */
+/**
+ * Why preparing the emulator package failed; only `transport`, `stall` and retryable `http` are
+ * retried. `filesystem` is a local disk failure: creating, writing, moving or removing a file.
+ */
 export type AwsEmulatorPackageFailure =
   | 'http'
   | 'transport'
@@ -12,6 +15,7 @@ export type AwsEmulatorPackageFailure =
   | 'no-body'
   | 'digest'
   | 'extract'
+  | 'filesystem'
   | 'aborted'
   | 'deadline'
 
@@ -67,11 +71,14 @@ interface Failure {
 
 const RETRYABLE_STATUS = new Set([408, 429])
 
-/** Downloads `url` to `dest` and checks its SHA-256, retrying only transient failures. */
-export async function downloadPackage(options: DownloadPackageOptions): Promise<void> {
+/**
+ * Downloads `url` to `dest` and checks its SHA-256, retrying only transient failures. Resolves
+ * with the number of attempts it took.
+ */
+export async function downloadPackage(options: DownloadPackageOptions): Promise<number> {
   for (let attempt = 1; ; attempt++) {
     const failure = await downloadOnce(options)
-    if (!failure) return
+    if (!failure) return attempt
     if (!failure.retryable || attempt >= options.attempts) {
       throw new AwsEmulatorPackageError({ ...failure, url: options.url, attempts: attempt })
     }
@@ -88,6 +95,8 @@ async function downloadOnce(options: DownloadPackageOptions): Promise<Failure | 
   const stall = new AbortController()
   const signal = AbortSignal.any([options.signal, stall.signal])
   let timer: NodeJS.Timeout | undefined
+  let writeError: unknown
+  let sourceFailed = false
   const arm = () => {
     clearTimeout(timer)
     timer = setTimeout(
@@ -113,13 +122,20 @@ async function downloadOnce(options: DownloadPackageOptions): Promise<Failure | 
       return { reason: 'http', retryable, status }
     }
     if (!response.body) return { reason: 'no-body', retryable: false, status: response.status }
-    await pipeline(Readable.fromWeb(response.body), watchdog, createWriteStream(options.dest), {
-      signal,
-    })
+    const source = Readable.fromWeb(response.body)
+    const file = createWriteStream(options.dest)
+    // pipeline destroys every stream with the first error, so a write error counts only when the
+    // source had not already failed; a failed local write is not worth another download.
+    source.once('error', () => (sourceFailed = true))
+    file.once('error', (error) => (writeError ??= error))
+    await pipeline(source, watchdog, file, { signal })
   } catch (cause) {
     if (options.signal.aborted) return { reason: options.abortReason(), retryable: false, cause }
     if (stall.signal.aborted)
       return { reason: 'stall', retryable: true, cause: stall.signal.reason }
+    if (writeError !== undefined && !sourceFailed) {
+      return { reason: 'filesystem', retryable: false, cause: writeError }
+    }
     return { reason: 'transport', retryable: true, cause }
   } finally {
     clearTimeout(timer)
