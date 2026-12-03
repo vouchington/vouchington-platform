@@ -335,7 +335,7 @@ importers:
     dependencies:
       phone:
         specifier: ^3.1.73
-        version: 3.1.74
+        version: 3.1.75
 
   packages/postgres:
     dependencies:
@@ -3431,8 +3431,8 @@ packages:
     resolution: {integrity: sha512-POqnLYO9ZwdvUS/jsqDbOpaWAt1VfpKsoiZM7LHPB3RjSrVPEJYICL5pNju5GRhWZHKzNbQyjF1PyC21zi3gnA==}
     engines: {node: '>=22'}
 
-  phone@3.1.74:
-    resolution: {integrity: sha512-4ci2fAh+G4k0akxd4t9EDCzUtzBhsMFZ84c2xXRc+sE3MlZyFop5FQ8hIxNAvnKzRdTLl07QMmO/JoQyCcbcEw==}
+  phone@3.1.75:
+    resolution: {integrity: sha512-TFZtUjvu0fJd1j0+63FazDwZIjyuHIBlH+1s3jHj0/DjwI3gUVq9SnxsbdesA44OBmxqeO7GQTvvY2VSQOxpUQ==}
     engines: {node: '>=12'}
 
   picocolors@1.1.1:
@@ -6750,7 +6750,7 @@ snapshots:
 
   pgvector@0.3.1: {}
 
-  phone@3.1.74: {}
+  phone@3.1.75: {}
 
   picocolors@1.1.1: {}
 
