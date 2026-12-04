@@ -30,7 +30,7 @@ describe('feature flag cookies', () => {
       // @ts-expect-error The parser needs a decoder; encoding is not part of its input contract.
       parseFeatureFlagCookie(encoded, encodeOnlyCodec)
     }
-    void assertMissingDecoderRejected
+    expect(assertMissingDecoderRejected).toBeTypeOf('function')
   })
 
   it('round-trips boolean feature flags through an injected codec', () => {

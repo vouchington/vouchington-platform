@@ -52,12 +52,16 @@ describe('usePaginatedList failures', () => {
       .mockRejectedValueOnce('weird')
     const { result } = renderHook(() => usePaginatedList(initial, '/x', {}, { fetchPage }))
 
-    await act(async () => void (await result.current.loadMore()))
+    await act(async () => {
+      await result.current.loadMore()
+    })
     expect(result.current.fetchError?.message).toBe('boom')
     act(() => result.current.clearError())
     expect(result.current.fetchError).toBeNull()
 
-    await act(async () => void (await result.current.loadMore()))
+    await act(async () => {
+      await result.current.loadMore()
+    })
     expect(result.current.fetchError?.message).toBe('Failed to load more')
     expect(result.current.loadingMore).toBe(false)
   })

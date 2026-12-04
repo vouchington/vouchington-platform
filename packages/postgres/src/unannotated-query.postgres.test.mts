@@ -15,9 +15,12 @@ describe('unannotated query opt-out', () => {
         missingAnnotation,
       )
       await expect(psql.pipelineBatch([sql`SELECT ${1}::int`])).rejects.toThrow(missingAnnotation)
-      await expect(async () => {
-        for await (const row of psql.createAsyncGeneratorFromCursor('SELECT 1')) void row
-      }).rejects.toThrow(missingAnnotation)
+      await expect(
+        (async () => {
+          for await (const row of psql.createAsyncGeneratorFromCursor('SELECT 1'))
+            expect(row).toBeDefined()
+        })(),
+      ).rejects.toThrow(missingAnnotation)
     })
   })
 

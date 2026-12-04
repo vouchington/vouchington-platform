@@ -116,12 +116,12 @@ describe('pagination parser', () => {
       cursor: { paramName: 'after' },
       limit: { paramName: 'limit', min: 1, max: 2, default: 1 },
     })
-    const assertNoFilterIndex = () => {
+    const assertNoFilterIndex = () => [
       // @ts-expect-error -- a parser without filters has no arbitrary query-contract keys
-      void noFilters.queryContract.arbitrary
+      noFilters.queryContract.arbitrary,
       // @ts-expect-error -- a parser without filters has no arbitrary parsed-option keys
-      void noFilters.parse({}).arbitrary
-    }
+      noFilters.parse({}).arbitrary,
+    ]
     expect(assertNoFilterIndex).toBeTypeOf('function')
     for (const config of [
       {

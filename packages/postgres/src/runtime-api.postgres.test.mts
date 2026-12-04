@@ -141,11 +141,10 @@ describe('cursors', () => {
       ).rejects.toThrow('handler is required')
       await expect(
         (async () => {
-          for await (const _row of psql.createAsyncGeneratorFromCursor(
+          for await (const row of psql.createAsyncGeneratorFromCursor(
             '/* bad */ SELECT * FROM definitely_missing_relation',
-          )) {
-            void _row
-          }
+          ))
+            expect(row).toBeDefined()
         })(),
       ).rejects.toThrow()
 

@@ -25,9 +25,11 @@ function assertLiteralCatalogTypes(): void {
   // @ts-expect-error Dots delimit nested catalog segments and cannot appear in a segment.
   createMessageTranslator('en', { 'bad.key': 'nope' } as const)
 }
-void assertLiteralCatalogTypes
-
 describe('message catalogs', () => {
+  it('rejects dotted catalog segments at compile time', () => {
+    expect(assertLiteralCatalogTypes).toBeTypeOf('function')
+  })
+
   it('translates typed nested string leaves and interpolates parameters', () => {
     const translate = createMessageTranslator('en', catalog)
     expect(translate('nav.greeting', { name: 'Ava' })).toBe('Hello, Ava!')
