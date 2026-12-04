@@ -390,7 +390,7 @@ importers:
     dependencies:
       robots-parser:
         specifier: ^3.0.1
-        version: 3.1.1
+        version: 3.1.2
 
   packages/rss-crawler:
     dependencies:
@@ -3574,8 +3574,8 @@ packages:
     resolution: {integrity: sha512-I1XxrZSQ+oErkRR4jYbAyEEu2I0avBvvMM5JN+6EBprOGRCs63ENqZ3vjavq8fBw2+62G5LF5XelKwuJpcvcxw==}
     engines: {node: '>=10'}
 
-  robots-parser@3.1.1:
-    resolution: {integrity: sha512-ltsI9/0CiaaZpnJeLT4vwK86cW1AfSXoBgnQHIaCtBrg4K8UckV7HakNzWfG8UvT2hqwrLZ1YWilWMEiynBg6g==}
+  robots-parser@3.1.2:
+    resolution: {integrity: sha512-smea6j7PZr2EACspuJLX6wlA1OfRSYcLjmMPiQOttvXaSjju8NLfi5xScYYM2tqz0011OUOYO+QDiLD1Z53UgA==}
     engines: {node: '>=10.0.0'}
 
   rolldown@1.2.5:
@@ -6894,7 +6894,7 @@ snapshots:
 
   ret@0.5.0: {}
 
-  robots-parser@3.1.1: {}
+  robots-parser@3.1.2: {}
 
   rolldown@1.2.5:
     dependencies:
