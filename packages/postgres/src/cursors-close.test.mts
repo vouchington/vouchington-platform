@@ -73,9 +73,9 @@ describe('cursor close failures', () => {
     const api = createCursorApi(runtime())
     await expect(
       (async () => {
-        for await (const row of api.createAsyncGeneratorFromCursor('/* cursor */ SELECT 1')) {
-          void row
-        }
+        const rows: unknown[] = []
+        for await (const row of api.createAsyncGeneratorFromCursor('/* cursor */ SELECT 1'))
+          rows.push(row)
       })(),
     ).rejects.toThrow('cursor close failed')
   })
