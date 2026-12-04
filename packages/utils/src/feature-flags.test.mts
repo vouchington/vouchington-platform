@@ -26,11 +26,8 @@ describe('feature flag cookies', () => {
     ).toEqual({ enabled: true })
 
     const encodeOnlyCodec = { encodeBase64: codec.encodeBase64 }
-    function assertMissingDecoderRejected(): void {
-      // @ts-expect-error The parser needs a decoder; encoding is not part of its input contract.
-      parseFeatureFlagCookie(encoded, encodeOnlyCodec)
-    }
-    expect(assertMissingDecoderRejected).toBeTypeOf('function')
+    // @ts-expect-error The parser needs a decoder; encoding is not part of its input contract.
+    expect(parseFeatureFlagCookie(encoded, encodeOnlyCodec)).toEqual({})
   })
 
   it('round-trips boolean feature flags through an injected codec', () => {

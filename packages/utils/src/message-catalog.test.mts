@@ -21,13 +21,12 @@ const catalog = {
   },
 } as const satisfies MessageCatalog
 
-function assertLiteralCatalogTypes(): void {
-  // @ts-expect-error Dots delimit nested catalog segments and cannot appear in a segment.
-  createMessageTranslator('en', { 'bad.key': 'nope' } as const)
-}
 describe('message catalogs', () => {
-  it('rejects dotted catalog segments at compile time', () => {
-    expect(assertLiteralCatalogTypes).toBeTypeOf('function')
+  it('rejects dotted catalog segments at compile time and at runtime', () => {
+    expect(() =>
+      // @ts-expect-error Dots delimit nested catalog segments and cannot appear in a segment.
+      createMessageTranslator('en', { 'bad.key': 'nope' } as const),
+    ).toThrow('segment "bad.key" must not contain a dot')
   })
 
   it('translates typed nested string leaves and interpolates parameters', () => {
