@@ -10,8 +10,9 @@ const state = vi.hoisted(() => ({
   spawn: undefined as unknown as (
     command: string,
     args: string[],
-    options: { env: { HOME: string } },
+    options: { env: Record<string, string | undefined> },
   ) => unknown,
+  spawnEnv: undefined as Record<string, string | undefined> | undefined,
   health: 200 as number | Error,
   docker: undefined as unknown as (opts: { home: string }) => Promise<unknown>,
   homes: [] as string[],
@@ -78,8 +79,10 @@ class FakeProcess extends EventEmitter {
 
 function nativeSpawn(port: number, creds?: string, child = new FakeProcess()) {
   state.spawn = (_command, _args, { env }) => {
-    state.homes.push(env.HOME)
-    void writeState(env.HOME, port, creds).then(() =>
+    state.spawnEnv = env
+    const home = env.HOME!
+    state.homes.push(home)
+    void writeState(home, port, creds).then(() =>
       child.stdout.emit('data', Buffer.from(`{"endpoint_url":"https://127.0.0.1:${port}"}`)),
     )
     return child
@@ -91,6 +94,7 @@ afterEach(() => {
   vi.restoreAllMocks()
   state.platform = 'linux'
   state.health = 200
+  state.spawnEnv = undefined
 })
 
 describe('startAwsEmulator', () => {
@@ -119,6 +123,32 @@ describe('startAwsEmulator', () => {
     const emulator = await startAwsEmulator(options)
     expect(emulator.region).toBe('us-west-2')
     expect(state.homes.at(-1)).toContain('aws-emulator-')
+    await emulator.stop()
+  })
+
+  it('merges caller env into the native spawn while keeping PATH, HOME, and EMULATOR_TELEMETRY', async () => {
+    nativeSpawn(4005)
+    const emulator = await startAwsEmulator({
+      ...options,
+      env: {
+        LD_PRELOAD: '/usr/lib/faketime/libfaketime.so.1',
+        FAKETIME: '+60d',
+        FAKETIME_DONT_FAKE_MONOTONIC: '1',
+        PATH: '/caller/path',
+        HOME: '/caller/home',
+        EMULATOR_TELEMETRY: 'on',
+      },
+    })
+    const home = state.homes.at(-1)!
+    expect(state.spawnEnv).toEqual({
+      LD_PRELOAD: '/usr/lib/faketime/libfaketime.so.1',
+      FAKETIME: '+60d',
+      FAKETIME_DONT_FAKE_MONOTONIC: '1',
+      PATH: process.env.PATH,
+      HOME: home,
+      EMULATOR_TELEMETRY: 'off',
+    })
+    expect(home).not.toBe('/caller/home')
     await emulator.stop()
   })
 

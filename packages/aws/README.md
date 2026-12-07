@@ -82,7 +82,7 @@ await emulator.stop()
 ```
 
 - `startAwsEmulator`, `trustAwsEmulatorCertificate`, `ensureAwsEmulatorBinary`, `debArch`,
-  `startAwsEmulatorInDocker`, `readAnnouncedPort`: lifecycle (`trustAwsEmulatorCertificate` needs Node 24.5 or newer). The download `fetch` is injectable
+  `startAwsEmulatorInDocker`, `readAnnouncedPort`: lifecycle (`trustAwsEmulatorCertificate` needs Node 24.5 or newer). Pass `env` to merge extra environment variables into the native (Linux) emulator process (ignored on the Docker/macOS path); `PATH`, `HOME`, and `EMULATOR_TELEMETRY` always take precedence. The download `fetch` is injectable
   for proxies; the caller records the version and SHA-256 pins after verifying AWS's signature.
   Pass `package.signal` to cancel the download and extraction on teardown. One deadline
   (`deadlineMs`, default 180 s) covers every attempt and the extraction. Transport errors, stalls

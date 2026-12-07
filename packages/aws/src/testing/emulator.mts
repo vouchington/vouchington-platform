@@ -39,6 +39,12 @@ export interface StartAwsEmulatorOptions {
   namePrefix?: string
   /** Region the emulator reports. Defaults to `us-west-2`. */
   region?: string
+  /**
+   * Extra environment variables merged into the native (Linux) emulator process.
+   * Ignored on the Docker path (macOS). `PATH`, `HOME`, and `EMULATOR_TELEMETRY` always take
+   * precedence over caller-supplied values.
+   */
+  env?: Record<string, string>
 }
 
 /** Starts a private emulator on a free port with telemetry off and returns its connection. */
@@ -50,7 +56,7 @@ export async function startAwsEmulator(
   const home = await mkdtemp(join(tmpdir(), `${prefix}-`))
   const running =
     platform() === 'linux'
-      ? startNative(binary, home)
+      ? startNative(binary, home, options.env)
       : await startAwsEmulatorInDocker({
           home,
           binary,
@@ -83,7 +89,11 @@ export async function startAwsEmulator(
   }
 }
 
-function startNative(binary: string, home: string): StartedAwsEmulatorProcess {
+function startNative(
+  binary: string,
+  home: string,
+  extraEnv?: Record<string, string>,
+): StartedAwsEmulatorProcess {
   const child = spawn(
     binary,
     [
@@ -95,7 +105,7 @@ function startNative(binary: string, home: string): StartedAwsEmulatorProcess {
       String(AWS_EMULATOR_IDLE_TIMEOUT_SECONDS),
     ],
     {
-      env: { PATH: process.env.PATH, HOME: home, EMULATOR_TELEMETRY: 'off' },
+      env: { ...extraEnv, PATH: process.env.PATH, HOME: home, EMULATOR_TELEMETRY: 'off' },
       stdio: ['ignore', 'pipe', 'pipe'],
     },
   )
