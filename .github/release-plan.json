@@ -1,13 +1,13 @@
 {
-  "changedManifests": ["packages/oauth-client/package.json"],
+  "changedManifests": ["packages/ai/package.json"],
   "releases": [
     {
       "bump": "minor",
-      "directory": "oauth-client",
-      "fromVersion": "0.1.0",
-      "name": "@vouchington/oauth-client",
-      "toVersion": "0.2.0"
+      "directory": "ai",
+      "fromVersion": "0.4.1",
+      "name": "@vouchington/ai",
+      "toVersion": "0.5.0"
     }
   ],
-  "selectedPackage": "@vouchington/oauth-client"
+  "selectedPackage": "@vouchington/ai"
 }
