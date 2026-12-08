@@ -8,7 +8,7 @@ client). Tests use fakes and recorded-shape fixtures only; no live provider call
 
 ## `@vouchington/ai/providers`
 
-- Types: `ModelUsage`, `GenerateJsonRequest`, `BilledModelResponse`, `ModelCallResult`.
+- Types: `ModelUsage`, `GenerateJsonRequest`, `BilledModelResponse`, `ModelCallResult`, `ModelEffort`.
 - `ModelProviderError` and `classifyAnthropicError(error)`: one transient/permanent classification
   with `retryAfterMs`, `ambiguousBilled`, and the `billedResponse` of a billed-but-unusable answer.
 - `isModelProviderError(value)`: type guard that recognizes a `ModelProviderError` (and subclasses)
@@ -28,11 +28,20 @@ client). Tests use fakes and recorded-shape fixtures only; no live provider call
   and `buildOpenAIJsonParams` / `parseOpenAIJsonResponse` / `callOpenAIJson(createResponse, ...)`:
   one schema-validated JSON call through an injected client function. OpenRouter is the same
   Responses shape; the app maps the model name and picks the endpoint inside `createResponse`.
+- `effort` (`low` | `medium` | `high`) on `GenerateJsonRequest` and `ToolTurnRequest` is sent to
+  Anthropic as `output_config.effort` (merged with `output_config.format` on the JSON path); unset
+  keeps the model's default. The OpenAI adapters do not send it. No adapter sends `thinking`, so a
+  model that thinks by default keeps thinking, and its thinking counts against `maxOutputTokens`.
 - `parseSchemaValidJson(text, { schema, parse })`.
 - Tool turns: `buildAnthropicToolTurnParams` / `parseAnthropicToolTurn` / `callAnthropicToolTurn` and
   `buildOpenAIToolTurnParams` / `parseOpenAIToolTurn` / `callOpenAIToolTurn` turn one provider-neutral
-  transcript (`AgentTurnMessage[]`) into one required-tool-call turn. The agent loop, tool
-  execution, and validation of tool input stay with the application.
+  transcript (`AgentTurnMessage[]`) into one turn. The agent loop, tool execution, and validation of
+  tool input stay with the application. OpenAI turns require a tool call (`tool_choice: required`).
+  Anthropic turns use `tool_choice: auto`, so a thinking model thinks before it calls a tool; a
+  completed turn may then come back with no `toolCalls`, and the caller decides how to continue.
+  Each turn's `providerItems` (OpenAI output items, or Anthropic content blocks with their signed
+  thinking blocks) go back unchanged as the assistant message's `providerItems` on the next turn,
+  to the same provider.
 - `openAIBilledResponse` and `assertCompletedOpenAIResponse`: shared response bookkeeping.
 
 ## `@vouchington/ai/openai`

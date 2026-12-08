@@ -1,4 +1,4 @@
-import type { JsonSchema, ModelCallResult } from './types.mts'
+import type { JsonSchema, ModelCallResult, ModelEffort } from './types.mts'
 
 /** A function the model may call. The input schema is JSON Schema; arguments arrive parsed. */
 export type ToolDefinition = {
@@ -32,7 +32,9 @@ export type AgentTurnMessage =
       toolCalls: readonly ToolCall[]
       /**
        * The provider's raw output items from `ToolTurnOutput.providerItems`. When present they are
-       * replayed verbatim, so reasoning items survive between tool turns.
+       * replayed verbatim in place of `text` and `toolCalls`, so reasoning items (OpenAI) and
+       * signed thinking blocks (Anthropic) survive between tool turns. Replay them only to the
+       * provider that produced them.
        */
       providerItems?: readonly unknown[]
     }
@@ -47,13 +49,22 @@ export type ToolTurnRequest = {
   promptCacheKey?: string
   flex?: boolean
   maxRetries?: number
+  effort?: ModelEffort
 }
 
-/** What one model turn produced: free text, and the tool calls it requires an answer to. */
+/**
+ * What one model turn produced: free text, and the tool calls it requires an answer to. Anthropic
+ * turns use `tool_choice: auto`, so `toolCalls` may be empty: the model answered in text only, and
+ * the caller decides whether to nudge it toward a tool. The OpenAI adapter still requires a call.
+ */
 export type ToolTurnOutput = {
   text: string
   toolCalls: readonly ToolCall[]
-  /** The provider's raw output items (OpenAI: reasoning included), to replay on the next turn. */
+  /**
+   * The provider's raw output items, to replay on the next turn as the assistant message's
+   * `providerItems`: OpenAI output items (reasoning included), or Anthropic content blocks
+   * (thinking blocks and their signatures included).
+   */
   providerItems?: readonly unknown[]
 }
 

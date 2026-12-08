@@ -9,7 +9,11 @@ export type CreateAnthropicMessage = (
   options?: { signal?: AbortSignal; maxRetries?: number },
 ) => PromiseLike<Anthropic.Message>
 
-/** Builds the Messages params for a JSON answer constrained by `output_config.format`. */
+/**
+ * Builds the Messages params for a JSON answer constrained by `output_config.format`, with
+ * `output_config.effort` when the request sets one. `thinking` is never sent: models that think
+ * adaptively by default keep doing so, and their thinking counts against `max_tokens`.
+ */
 export function buildAnthropicJsonParams(
   model: string,
   request: GenerateJsonRequest<unknown>,
@@ -19,7 +23,10 @@ export function buildAnthropicJsonParams(
     max_tokens: request.maxOutputTokens,
     system: request.instructions,
     messages: [{ role: 'user', content: request.input }],
-    output_config: { format: { type: 'json_schema', schema: request.schema } },
+    output_config: {
+      format: { type: 'json_schema', schema: request.schema },
+      ...(request.effort ? { effort: request.effort } : {}),
+    },
     ...(request.safetyIdentifier ? { metadata: { user_id: request.safetyIdentifier } } : {}),
     ...(request.temperature === undefined ? {} : { temperature: request.temperature }),
     ...(request.topP === undefined ? {} : { top_p: request.topP }),

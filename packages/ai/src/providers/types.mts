@@ -14,6 +14,12 @@ export type ModelUsage = {
 
 export type JsonSchema = Record<string, unknown>
 
+/**
+ * How much the model should think before answering. Anthropic receives it as
+ * `output_config.effort`; the OpenAI adapters do not send it. Unset leaves the model's default.
+ */
+export type ModelEffort = 'low' | 'medium' | 'high'
+
 /** The provider and model a caller selected. Both are plain strings the application owns. */
 export type ModelSelection = { provider: string; model: string }
 
@@ -33,6 +39,7 @@ export type GenerateJsonRequest<T> = {
   /** Tolerates the slower, cheaper flex tier where a provider has one. */
   flex?: boolean
   maxRetries?: number
+  effort?: ModelEffort
   temperature?: number
   topP?: number
   topK?: number
