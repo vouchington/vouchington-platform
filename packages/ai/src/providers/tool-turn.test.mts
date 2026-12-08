@@ -48,7 +48,8 @@ function message(overrides: Partial<Anthropic.Message> = {}): Anthropic.Message 
 describe('anthropic tool turn', () => {
   it('maps the transcript', () => {
     const params = buildAnthropicToolTurnParams('m', { ...request, safetyIdentifier: 'u' })
-    expect(params.tool_choice).toEqual({ type: 'any' })
+    expect(params.tool_choice).toEqual({ type: 'auto' })
+    expect(params).not.toHaveProperty('output_config')
     expect(params.metadata).toEqual({ user_id: 'u' })
     expect(params.messages[1]?.content).toEqual([
       { type: 'text', text: 'ok' },
@@ -68,6 +69,7 @@ describe('anthropic tool turn', () => {
     expect(result.output).toEqual({
       text: 'think',
       toolCalls: [{ id: 'tu1', name: 'lookup', input: { q: 2 } }],
+      providerItems: message().content,
     })
     await callAnthropicToolTurn(create, 'm', request)
     expect(create.mock.calls[1]?.[1]).toBeUndefined()
@@ -84,7 +86,6 @@ describe('anthropic tool turn', () => {
     [{ stop_reason: 'refusal' }, 'refusal'],
     [{ stop_reason: 'max_tokens' }, 'output-truncated'],
     [{ stop_reason: 'model_context_window_exceeded' }, 'output-truncated'],
-    [{ content: [{ type: 'text', text: 'only', citations: null }] }, 'invalid-response'],
   ])('flags unusable turns (%#)', (overrides, code) => {
     try {
       parseAnthropicToolTurn(message(overrides as Partial<Anthropic.Message>))

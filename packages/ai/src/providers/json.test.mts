@@ -56,6 +56,11 @@ describe('anthropic JSON', () => {
     const params = buildAnthropicJsonParams('m', request)
     expect(params).toMatchObject({ model: 'm', max_tokens: 100, system: 'be nice' })
     expect('metadata' in params).toBe(false)
+    expect(params.output_config).toEqual({ format: { type: 'json_schema', schema } })
+    expect(buildAnthropicJsonParams('m', { ...request, effort: 'low' }).output_config).toEqual({
+      format: { type: 'json_schema', schema },
+      effort: 'low',
+    })
     expect(buildAnthropicJsonParams('m', { ...request, safetyIdentifier: 'u1' }).metadata).toEqual({
       user_id: 'u1',
     })
