@@ -1,13 +1,13 @@
 {
-  "changedManifests": ["packages/aws/package.json"],
+  "changedManifests": ["packages/oauth-client/package.json"],
   "releases": [
     {
-      "bump": "patch",
-      "directory": "aws",
-      "fromVersion": "0.2.0",
-      "name": "@vouchington/aws",
-      "toVersion": "0.2.1"
+      "bump": "minor",
+      "directory": "oauth-client",
+      "fromVersion": "0.1.0",
+      "name": "@vouchington/oauth-client",
+      "toVersion": "0.2.0"
     }
   ],
-  "selectedPackage": "@vouchington/aws"
+  "selectedPackage": "@vouchington/oauth-client"
 }
