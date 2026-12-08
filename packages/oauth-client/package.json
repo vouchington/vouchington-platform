@@ -33,7 +33,7 @@
   "dependencies": {
     "@atproto-labs/fetch-node": "^0.5.0",
     "@atproto-labs/handle-resolver-node": "^0.2.17",
-    "@atproto/jwk": "^0.7.4",
+    "@atproto/jwk": "^0.8.0",
     "@atproto/jwk-jose": "^0.2.4"
   },
   "devDependencies": {
