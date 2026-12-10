@@ -138,7 +138,10 @@ describe('runViews', () => {
           withTransaction: (handler) => psql.withTransaction(handler),
           retryBlocked: false,
         }),
-      ).rejects.toThrow(/missing_generated_dependency[\s\S]*Blocked views: 20-generated\.sql/u)
+      ).rejects.toMatchObject({
+        message: expect.stringMatching(/\nBlocked views: 20-generated\.sql$/u),
+        cause: expect.objectContaining({ code: '42P01' }),
+      })
       const { rows } = await psql.write<{ viewname: string }>(
         "/* read */ SELECT viewname FROM pg_views WHERE viewname IN ('committed_view', 'rolled_back_view', 'broken_view')",
       )
