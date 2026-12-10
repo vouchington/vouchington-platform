@@ -6,17 +6,25 @@ import { buildDropViewsStatement } from './drop.mts'
 
 export type ViewLogger = { error: typeof console.error; log: typeof console.log }
 
+export interface GeneratedViewSource {
+  /** Filename used for ordering and diagnostics. */
+  readonly name: string
+  readonly sql: string
+}
+
 export interface RunViewsOptions {
-  /** Folder of `.sql` view files, applied in name order and retried until dependencies resolve. */
+  /** Folder of `.sql` view files. */
   folder: string
+  /** Generated SQL interleaved with files in filename order. */
+  generated?: readonly GeneratedViewSource[]
   /** Executes each statement. Callers choose the pool or transaction. */
   writer: QueryExecutor
   /**
-   * Runs one file's statements atomically (e.g. `psql.withTransaction`), so a retried file never
+   * Runs one source's statements atomically (e.g. `psql.withTransaction`), so a retried source never
    * re-runs statements that already committed. Defaults to running directly on `writer`.
    */
   withTransaction?: <Result>(handler: (writer: QueryExecutor) => Promise<Result>) => Promise<Result>
-  /** Retry files that fail until a pass makes no progress. Set false to fail on first error. */
+  /** Retry sources that fail until a pass makes no progress. Set false to fail on first error. */
   retryBlocked?: boolean
   /** Drop every declared view first, dependents before dependencies. */
   forced?: boolean
@@ -24,28 +32,32 @@ export interface RunViewsOptions {
   logger?: ViewLogger
 }
 
-type PendingView = { view: string; sql: string }
-type Attempt = { pending: PendingView; success: boolean }
+type Attempt = { pending: GeneratedViewSource; success: boolean }
 
 const silentLogger: ViewLogger = { error: () => {}, log: () => {} }
 
 /**
- * Applies view files (`CREATE OR REPLACE VIEW`, materialized views, indexes) in repeated passes.
- * A file that fails because it depends on a view not yet created is retried after the others;
- * a pass that makes no progress throws the last error, naming the blocked files. Requires
+ * Applies view SQL (`CREATE OR REPLACE VIEW`, materialized views, indexes) in repeated passes.
+ * A source that fails because it depends on a view not yet created is retried after the others.
+ * A pass that makes no progress throws the last error, naming the blocked sources. Requires
  * `loadSqlParserModule()` to have resolved.
  */
 export async function runViews(options: RunViewsOptions): Promise<void> {
-  const { folder, writer, logger = silentLogger, retryBlocked = true } = options
+  const { folder, generated = [], writer, logger = silentLogger, retryBlocked = true } = options
   const inTransaction = options.withTransaction ?? ((handler) => handler(writer))
-  const files = getFilesFromFolder(folder, ['.sql'])
-  let pending: PendingView[] = await Promise.all(
-    files.map(async (view) => ({ view, sql: await readMigrationFile(folder, view) })),
+  const files = await Promise.all(
+    getFilesFromFolder(folder, ['.sql']).map(async (name) => ({
+      name,
+      sql: await readMigrationFile(folder, name),
+    })),
+  )
+  let pending = [...files, ...generated].toSorted((left, right) =>
+    left.name.localeCompare(right.name),
   )
 
   if (options.forced) {
     const declarations = uniqueViewDeclarations(
-      pending.flatMap((file) => extractViewDeclarations(file.sql)),
+      pending.flatMap((source) => extractViewDeclarations(source.sql)),
     )
     const dropStatement = buildDropViewsStatement(declarations)
     if (dropStatement) {
@@ -55,14 +67,14 @@ export async function runViews(options: RunViewsOptions): Promise<void> {
   }
 
   let lastError: unknown = null
-  const attempt = async (view: PendingView): Promise<Attempt> => {
+  const attempt = async (source: GeneratedViewSource): Promise<Attempt> => {
     try {
-      await inTransaction((target) => runViewStatements(target, view.sql))
-      logger.log('View %s updated!', view.view)
-      return { pending: view, success: true }
+      await inTransaction((target) => runViewStatements(target, source.sql))
+      logger.log('View %s updated!', source.name)
+      return { pending: source, success: true }
     } catch (err) {
       lastError = err
-      return { pending: view, success: false }
+      return { pending: source, success: false }
     }
   }
 
@@ -98,8 +110,12 @@ async function runViewStatements(writer: QueryExecutor, sql: string): Promise<vo
   )
 }
 
-function throwBlockedViews(blocked: PendingView[], lastError: unknown, logger: ViewLogger): never {
-  const names = blocked.map((view) => view.view).join(', ')
+function throwBlockedViews(
+  blocked: GeneratedViewSource[],
+  lastError: unknown,
+  logger: ViewLogger,
+): never {
+  const names = blocked.map((source) => source.name).join(', ')
   logger.error('ERROR: view recreation made no progress; blocked views: %s', names)
   logger.error(lastError)
   if (lastError instanceof Error) {
