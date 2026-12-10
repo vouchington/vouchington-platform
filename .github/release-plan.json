@@ -1,13 +1,13 @@
 {
-  "changedManifests": ["packages/ai/package.json"],
+  "changedManifests": ["packages/postgres/package.json"],
   "releases": [
     {
-      "bump": "minor",
-      "directory": "ai",
-      "fromVersion": "0.4.1",
-      "name": "@vouchington/ai",
-      "toVersion": "0.5.0"
+      "bump": "patch",
+      "directory": "postgres",
+      "fromVersion": "0.6.2",
+      "name": "@vouchington/postgres",
+      "toVersion": "0.6.3"
     }
   ],
-  "selectedPackage": "@vouchington/ai"
+  "selectedPackage": "@vouchington/postgres"
 }
