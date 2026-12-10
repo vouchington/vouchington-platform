@@ -207,11 +207,16 @@ Markdown location. The application owns moving previously generated files when c
 
 ## Views and query telemetry
 
-- `@vouchington/postgres/views` — `runViews({ folder, writer })` applies `.sql` view files in
-  repeated passes so views can depend on each other, optionally dropping every declared view
-  first (`forced`). `extractViewDeclarations` uses the PostgreSQL parser (call
-  `loadSqlParserModule()` first). `refreshMaterializedView({ pool, viewName, allowedViews })`
-  refreshes concurrently under a session advisory lock; the allowlist is injected.
+- `@vouchington/postgres/views` — `runViews({ folder, writer, generated })` applies `.sql` files
+  and optional generated sources (`readonly GeneratedViewSource[]`, each with a `name` and an
+  already-built `sql` string) together in filename order. Equal names keep files first and
+  generated sources in input order. The name is also used in diagnostics. Callers own generating
+  and validating their SQL. Pass `withTransaction` to apply each source atomically on each
+  attempt. By default the runner retries failed sources while a pass makes progress, allowing
+  dependencies across sources. `forced` first drops views declared by either source kind with
+  restricted drops. Call `loadSqlParserModule()` before `runViews` or `extractViewDeclarations`.
+  `refreshMaterializedView({ pool, viewName, allowedViews })` refreshes concurrently under a
+  session advisory lock with an injected allowlist.
 - `@vouchington/postgres/query-telemetry` — `createQueryTimingRecorder({ emit })` builds an
   `onQueryTiming` handler that samples and emits records, and names slow failing queries on stderr
   in test environments. `runWithQueryCompletionDiagnostics` and `observeQueryCompletion` capture

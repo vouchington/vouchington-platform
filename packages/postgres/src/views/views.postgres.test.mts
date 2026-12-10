@@ -73,6 +73,105 @@ describe('buildDropViewsStatement', () => {
 })
 
 describe('runViews', () => {
+  it('applies folder and generated sources in one filename order', async () => {
+    const folder = viewFolder({
+      '10-first.sql': "INSERT INTO view_source_order (name) VALUES ('first');",
+      '30-third.sql': "INSERT INTO view_source_order (name) VALUES ('third');",
+    })
+    await withPsql(async (psql) => {
+      await psql.write(`/* setup */ CREATE TABLE view_source_order (
+        position integer GENERATED ALWAYS AS IDENTITY, name text NOT NULL
+      )`)
+      await runViews({
+        folder,
+        generated: [
+          { name: '40-fourth.sql', sql: "INSERT INTO view_source_order (name) VALUES ('fourth');" },
+          { name: '20-second.sql', sql: "INSERT INTO view_source_order (name) VALUES ('second');" },
+        ],
+        writer: psql.write,
+      })
+      const { rows } = await psql.write<{ name: string }>(
+        '/* read */ SELECT name FROM view_source_order ORDER BY position',
+      )
+      expect(rows.map(({ name }) => name)).toEqual(['first', 'second', 'third', 'fourth'])
+    })
+  })
+
+  it('retries a generated source after a later SQL file creates its dependency', async () => {
+    const folder = viewFolder({ '20-base.sql': 'CREATE VIEW retry_base AS SELECT 42 AS id;' })
+    const logger = { error: vi.fn(), log: vi.fn() }
+    await withPsql(async (psql) => {
+      await runViews({
+        folder,
+        generated: [
+          {
+            name: '10-dependent.sql',
+            sql: 'CREATE VIEW retry_child AS SELECT id FROM retry_base;',
+          },
+        ],
+        writer: psql.write,
+        withTransaction: (handler) => psql.withTransaction(handler),
+        logger,
+      })
+      const { rows } = await psql.write<{ id: number }>('/* read */ SELECT id FROM retry_child')
+      expect(rows).toEqual([{ id: 42 }])
+    })
+    expect(logger.log.mock.calls).toEqual([
+      ['View %s updated!', '20-base.sql'],
+      ['View %s updated!', '10-dependent.sql'],
+    ])
+  })
+
+  it('rolls back earlier statements in a failed generated source', async () => {
+    const folder = viewFolder({ '10-committed.sql': 'CREATE VIEW committed_view AS SELECT 1;' })
+    await withPsql(async (psql) => {
+      await expect(
+        runViews({
+          folder,
+          generated: [
+            {
+              name: '20-generated.sql',
+              sql: 'CREATE VIEW rolled_back_view AS SELECT 1; CREATE VIEW broken_view AS SELECT * FROM missing_generated_dependency;',
+            },
+          ],
+          writer: psql.write,
+          withTransaction: (handler) => psql.withTransaction(handler),
+          retryBlocked: false,
+        }),
+      ).rejects.toThrow(/missing_generated_dependency[\s\S]*Blocked views: 20-generated\.sql/u)
+      const { rows } = await psql.write<{ viewname: string }>(
+        "/* read */ SELECT viewname FROM pg_views WHERE viewname IN ('committed_view', 'rolled_back_view', 'broken_view')",
+      )
+      expect(rows).toEqual([{ viewname: 'committed_view' }])
+    })
+  })
+
+  it('restricts forced drops across folder and generated sources', async () => {
+    const folder = viewFolder({ '10-base.sql': 'CREATE VIEW forced_base AS SELECT 1 AS id;' })
+    const generated = [
+      { name: '20-child.sql', sql: 'CREATE VIEW forced_child AS SELECT id FROM forced_base;' },
+    ]
+    await withPsql(async (psql) => {
+      const options = { folder, generated, writer: psql.write }
+      await runViews(options)
+      await psql.write('/* setup */ CREATE VIEW forced_unmanaged AS SELECT id FROM forced_base')
+      await expect(runViews({ ...options, forced: true })).rejects.toMatchObject({
+        code: '2BP01',
+        message:
+          'Forced view teardown made no progress; blocked views: "forced_base"; unmanaged dependents: forced_unmanaged (depends on forced_base)',
+      })
+      const remaining = await psql.write<{ id: number }>(
+        '/* read */ SELECT id FROM forced_child UNION ALL SELECT id FROM forced_unmanaged',
+      )
+      expect(remaining.rows).toEqual([{ id: 1 }, { id: 1 }])
+
+      await psql.write('/* setup */ DROP VIEW forced_unmanaged')
+      await runViews({ ...options, forced: true })
+      const rebuilt = await psql.write<{ id: number }>('/* read */ SELECT id FROM forced_child')
+      expect(rebuilt.rows).toEqual([{ id: 1 }])
+    })
+  })
+
   it('retries dependent views, rebuilds forcibly, and logs', async () => {
     const folder = viewFolder({
       'a_dependent.sql': 'CREATE OR REPLACE VIEW dependent AS SELECT id FROM base_view;',

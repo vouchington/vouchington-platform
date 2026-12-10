@@ -56,6 +56,9 @@ the migration advisory lock is per database, and `VITEST_MAX_WORKERS` overrides 
 
 - `@vouchington/auth` — injected WebAuthn passkey ceremony primitives
 - `@vouchington/postgres` — PostgreSQL runtime factory
+- `@vouchington/postgres/views` — `runViews` applies SQL files and optional named `generated`
+  SQL sources in filename order, with per-source transactions and dependency retries. Consumers
+  own generating and validating their SQL.
 - `@vouchington/utils` — dependency-free, runtime-portable explicit-subpath utilities; no source file imports a Node built-in
 - `@vouchington/server-utils` — dependency-free server-only explicit-subpath utilities for Node and Bun: `api-errors`, `child-process`, `error-tree`, `graceful-shutdown`, `http-signatures`, `jsonl-partition-writer` (buffered per-partition JSON Lines file appender with injected paths and error sink), `token-secrets`, `url-signing`, and `web-push-vapid`
 - `@vouchington/utils/sentry-envelope` and `/scopes` — injected envelope limits and scope catalogs
