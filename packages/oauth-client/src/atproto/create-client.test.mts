@@ -115,19 +115,15 @@ describe('createAtprotoOAuthClient', () => {
   })
 
   it('rejects a hostname that DNS resolves to loopback', async () => {
-    const lookup = vi.fn(
-      (
-        _hostname: string,
-        _options: unknown,
-        callback: (error: Error | null, addresses: { address: string; family: number }[]) => void,
-      ) => callback(null, [{ address: '127.0.0.1', family: 4 }]),
-    )
-    vi.spyOn(dns, 'lookup').mockImplementation(lookup as never)
-    syncBuiltinESMExports()
+    // fetch-node resolves through a c-ares `Resolver`, not `dns.lookup`.
+    const resolve4 = vi
+      .spyOn(dns.promises.Resolver.prototype, 'resolve4')
+      .mockResolvedValue(['127.0.0.1'] as never)
+    vi.spyOn(dns.promises.Resolver.prototype, 'resolve6').mockResolvedValue([] as never)
     const client = await build((input, init) => globalThis['fetch'](input, init))
     const error = await send(client, 'http://example.com/oauth').catch((e: unknown) => e)
     expect(error).toBeInstanceOf(TypeError)
     expect(causes(error)).toContain('Hostname resolved to non-unicast address')
-    expect(lookup).toHaveBeenCalledWith('example.com', expect.any(Object), expect.any(Function))
+    expect(resolve4).toHaveBeenCalledWith('example.com')
   })
 })
