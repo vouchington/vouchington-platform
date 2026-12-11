@@ -1,13 +1,13 @@
 {
-  "changedManifests": ["packages/postgres/package.json"],
+  "changedManifests": ["packages/oauth-client/package.json"],
   "releases": [
     {
-      "bump": "patch",
-      "directory": "postgres",
-      "fromVersion": "0.6.2",
-      "name": "@vouchington/postgres",
-      "toVersion": "0.6.3"
+      "bump": "minor",
+      "directory": "oauth-client",
+      "fromVersion": "0.2.0",
+      "name": "@vouchington/oauth-client",
+      "toVersion": "0.3.0"
     }
   ],
-  "selectedPackage": "@vouchington/postgres"
+  "selectedPackage": "@vouchington/oauth-client"
 }
