@@ -1,5 +1,5 @@
 import { NodeOAuthClient, type NodeOAuthClientOptions } from '@atproto/oauth-client-node'
-import { unicastFetchWrap, type Fetch } from '@atproto-labs/fetch-node'
+import { createUnicastFetch, type Fetch } from '@atproto-labs/fetch-node'
 import { AtprotoHandleResolverNode } from '@atproto-labs/handle-resolver-node'
 
 export interface AtprotoOAuthClientOptions {
@@ -16,7 +16,7 @@ export interface AtprotoOAuthClientOptions {
 }
 
 /**
- * Builds the SDK client. Requests use `unicastFetchWrap` over the injected fetch. The handle
+ * Builds the SDK client. Requests use `createUnicastFetch` over the injected fetch. The handle
  * resolver adds its own address checks, so it receives the unwrapped fetch and validation
  * happens exactly once.
  */
@@ -36,7 +36,7 @@ export function createAtprotoOAuthClient(options: AtprotoOAuthClientOptions): No
     keyset: options.keyset,
     stateStore: options.stateStore,
     sessionStore: options.sessionStore,
-    fetch: unicastFetchWrap({ fetch: baseFetch }),
+    fetch: createUnicastFetch({ fetch: baseFetch }),
     handleResolver: new AtprotoHandleResolverNode({ fetch: baseFetch }),
     ...(options.requestLock ? { requestLock: options.requestLock } : {}),
   })

@@ -31,7 +31,9 @@ const client = createAtprotoOAuthClient({
   value, and fallback key. `envName` only appears in error messages.
 - `createAtprotoOAuthClient({ clientMetadata, keyset, stateStore, sessionStore, fetch,
   operationSignal?, requestLock? })` builds a `NodeOAuthClient`. Requests use
-  `unicastFetchWrap` over your `fetch`, which rejects loopback and other non-unicast addresses.
+  `createUnicastFetch` over your `fetch`, which rejects loopback and other non-unicast addresses.
+  It resolves hostnames with a DNS resolver (2-second timeout, 2 tries), not `dns.lookup`, so
+  `/etc/hosts` entries and search domains do not apply.
   `operationSignal` is combined with each request's own signal. The handle resolver receives your
   unwrapped `fetch` because it applies its own address checks. Without `requestLock` the SDK uses
   an in-process lock, so supply one if several processes refresh the same session.
