@@ -299,11 +299,11 @@ importers:
   packages/oauth-client:
     dependencies:
       '@atproto-labs/fetch-node':
-        specifier: ^0.5.0
-        version: 0.5.0
+        specifier: ^0.6.0
+        version: 0.6.0
       '@atproto-labs/handle-resolver-node':
         specifier: ^0.2.17
-        version: 0.2.20
+        version: 0.2.21
       '@atproto/jwk':
         specifier: ^0.8.0
         version: 0.8.0
@@ -313,7 +313,7 @@ importers:
     devDependencies:
       '@atproto/oauth-client-node':
         specifier: ^0.5.22
-        version: 0.5.22
+        version: 0.5.23
 
   packages/oauth-server:
     dependencies:
@@ -517,16 +517,16 @@ packages:
     resolution: {integrity: sha512-/fOkgshumV95mb41qGpNTnWXJZop9hvSnXIA3PNThYYB2zryvMGgA09ZYVrh2Jl/pTQtZShnwjo02g3EdPOXdA==}
     engines: {node: '>=22'}
 
-  '@atproto-labs/fetch-node@0.5.0':
-    resolution: {integrity: sha512-ONcfpatw21g36tE9xjh7tPlF8sTu7nsevojEPSXGzDlFzM5oRRV12O7pdJDtnLvPaXiO1xxYt8A7h7oWvmtuLQ==}
+  '@atproto-labs/fetch-node@0.6.0':
+    resolution: {integrity: sha512-oG1616t3sidZliEuwkvhQ21GYzYuo6jy+7Ts8WdLcQCbwMk2IG7khrAp0bO5N29IP3mSW7YYAr1T6N5QzgbSSw==}
     engines: {node: '>=22'}
 
   '@atproto-labs/fetch@0.5.0':
     resolution: {integrity: sha512-/Fn+UdZlepm4fFzE0IYznkydxTuOMEJBQZtcHQBRwA3eB6u93RdShIvjC1CpK2UMt1R/H4W2aI9jOlRYmyuSyg==}
     engines: {node: '>=22'}
 
-  '@atproto-labs/handle-resolver-node@0.2.20':
-    resolution: {integrity: sha512-DSuT0ckDIex6Hu4kW9sXIN/6MG77Tivd7VYli0RarjAKk5Nkp4cHle+h9dekRtkGlbYR/7nNLQjSl/nJVpovjQ==}
+  '@atproto-labs/handle-resolver-node@0.2.21':
+    resolution: {integrity: sha512-9RI5ByETTggNKz8M/SPEwtscpKlgqbxHctOTv7l3HiLdyFJpzSyVH420hREkhFVfZjqcGGVFT/wyo5rJOLXOuA==}
     engines: {node: '>=22'}
 
   '@atproto-labs/handle-resolver@0.4.12':
@@ -581,8 +581,8 @@ packages:
     resolution: {integrity: sha512-DLglhtYsYRbY4H6y9mKc+E6bWQi7xnMoTazWNaZXLFQAvksCYPMjcZ0D+tmPlbSOu+hBL+UYHs6G1eCW6kqVvA==}
     engines: {node: '>=22'}
 
-  '@atproto/oauth-client-node@0.5.22':
-    resolution: {integrity: sha512-Jq3Xyi31DhVgBXSDhm6FYn+oePtu3lR9yAGZJh5pkP7dVWbVSxiA4OGT197JjWQ2HInGfuJMw9j77881snRQog==}
+  '@atproto/oauth-client-node@0.5.23':
+    resolution: {integrity: sha512-dnLbU0Gf1qYEREnH7eq/Hh1FsHaYpyYnGg6FamhPmE4bhqRk/ovvf4n2Oo1EmyWq4uD5YFMj5YvP85Sxq66GbA==}
     engines: {node: '>=22'}
 
   '@atproto/oauth-client@0.10.0':
@@ -4096,7 +4096,7 @@ snapshots:
       '@atproto/did': 0.5.7
       zod: 3.25.76
 
-  '@atproto-labs/fetch-node@0.5.0':
+  '@atproto-labs/fetch-node@0.6.0':
     dependencies:
       '@atproto-labs/fetch': 0.5.0
       '@atproto-labs/pipe': 0.2.5
@@ -4109,9 +4109,9 @@ snapshots:
     dependencies:
       '@atproto-labs/pipe': 0.2.5
 
-  '@atproto-labs/handle-resolver-node@0.2.20':
+  '@atproto-labs/handle-resolver-node@0.2.21':
     dependencies:
-      '@atproto-labs/fetch-node': 0.5.0
+      '@atproto-labs/fetch-node': 0.6.0
       '@atproto-labs/handle-resolver': 0.4.12
       '@atproto/did': 0.5.7
 
@@ -4181,10 +4181,10 @@ snapshots:
       multiformats: 13.4.2
       zod: 3.25.76
 
-  '@atproto/oauth-client-node@0.5.22':
+  '@atproto/oauth-client-node@0.5.23':
     dependencies:
       '@atproto-labs/did-resolver': 0.4.0
-      '@atproto-labs/handle-resolver-node': 0.2.20
+      '@atproto-labs/handle-resolver-node': 0.2.21
       '@atproto-labs/simple-store': 0.5.2
       '@atproto/did': 0.5.7
       '@atproto/jwk': 0.8.0
