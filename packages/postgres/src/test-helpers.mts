@@ -39,12 +39,23 @@ export async function withPsql<Result>(
  * across parallel workers or concurrent runs therefore deadlock.
  */
 export function useIsolatedDatabase(): typeof withPsql {
-  const name = `vouchington_test_${crypto.randomUUID().replaceAll('-', '')}`
+  const connectionString = useIsolatedDatabaseUrl()
+  return (run, options) => withPsql(run, { connectionString, ...options })
+}
+
+export function useIsolatedDatabaseUrl(beforeDrop?: () => Promise<void>): string {
+  const name = `voucha_tmp_${crypto.randomUUID().replaceAll('-', '')}`
   const url = new URL(databaseUrl())
   url.pathname = `/${name}`
   beforeAll(() => withAdminClient(`CREATE DATABASE ${name}`))
-  afterAll(() => withAdminClient(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`))
-  return (run, options) => withPsql(run, { connectionString: url.href, ...options })
+  afterAll(async () => {
+    try {
+      await beforeDrop?.()
+    } finally {
+      await withAdminClient(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`)
+    }
+  })
+  return url.href
 }
 
 async function withAdminClient(statement: string): Promise<void> {
