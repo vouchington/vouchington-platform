@@ -35,6 +35,47 @@ from `pg_prepared_statements`, and `pg_stat_xact_user_functions` deltas are retu
 `onCleanupError`. `client` needs only `query(text, values?) => Promise<{ rows }>`, which a `pg`
 client satisfies.
 
+## Probes
+
+`explainProbe(options)` plans a statement without running it under `localSettings` that force an
+alternative, such as `{ enable_seqscan: 'off' }`, and returns `{ settings, total_cost }`. Store
+probes on a result as `probes: { [name]: probe }`; comparing a probe's cost with the captured
+plan's (`planTotalCost(result.plan)`) shows how near the planner's alternative is.
+
+## Capture files
+
+A capture file stores one run's plans as data, so checks can judge them later without a database.
+
+```ts
+import {
+  createPlanCapture,
+  readPlanCaptureFile,
+  writePlanCaptureFile,
+} from '@vouchington/explain-plan'
+
+await writePlanCaptureFile(
+  'output/plans.json.gz',
+  createPlanCapture({
+    passes: [firstPass, repeatPass],
+    completedScenarioIds,
+    metadata: { shard: 'main-1' },
+  }),
+)
+const capture = await readPlanCaptureFile('output/plans.json.gz')
+```
+
+The document is `{ format: 'vouchington-explain-plan-capture', version: 1, created_at,
+completed_scenario_ids, passes, metadata? }`. `passes` holds one array of `ExplainResult` per
+capture pass in capture order; a repeat pass lets a check require a finding to recur. A path ending
+in `.gz` is gzip-compressed. `readPlanCaptureFile` and `parsePlanCapture` reject another format or
+version and malformed results with a `PlanCaptureFormatError` whose `path` names the bad value
+(such as `$.passes[0][3].name`). Fields the format does not define are kept, so an application can
+store its own per-result facts and plan contracts beside the standard ones.
+`mergePlanCaptures(captures)` joins shard captures pass by pass and rejects a mismatched pass count
+or a scenario that appears in two shards.
+
+Version 1 changes only by adding optional fields. Anything else gets a new version number.
+
 ## Analyze
 
 - `collectNodes(plan)` returns per-node `NodeStats`. Temp blocks and WAL bytes are exclusive to

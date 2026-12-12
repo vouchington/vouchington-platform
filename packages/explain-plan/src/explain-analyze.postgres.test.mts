@@ -2,6 +2,7 @@ import pg from 'pg'
 import { describe, expect, it } from 'vitest'
 import { explainAnalyze } from './explain-analyze.mts'
 import { buildExplainPreparedStatementText } from './prepared.mts'
+import { explainProbe } from './probe.mts'
 import { functionCallsSince } from './function-calls.mts'
 import type { ExplainClient, WithExplainClient } from './types.mts'
 
@@ -79,6 +80,26 @@ describe('explainAnalyze against Postgres', () => {
     } finally {
       await client.end()
     }
+  })
+
+  it('prices the forced alternative plan with a probe', async () => {
+    const text = 'SELECT n FROM generate_series(1, $1::int) AS n ORDER BY n'
+    const normal = await explainProbe({
+      withClient: withPg,
+      name: 'p',
+      text,
+      values: [10],
+      localSettings: {},
+    })
+    const forced = await explainProbe({
+      withClient: withPg,
+      name: 'p',
+      text,
+      values: [10],
+      localSettings: { enable_sort: 'off' },
+    })
+    expect(forced.settings).toEqual({ enable_sort: 'off' })
+    expect(forced.total_cost).toBeGreaterThan(normal.total_cost)
   })
 
   it('rejects a parameter-count mismatch and leaves no open transaction', async () => {
