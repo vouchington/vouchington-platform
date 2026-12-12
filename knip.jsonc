@@ -65,6 +65,7 @@
       "entry": [
         "src/api-errors.mts!",
         "src/child-process.mts!",
+        "src/provider-replay.mts!",
         "src/error-tree.mts!",
         "src/http-signatures.mts!",
         "src/jsonl-partition-writer.mts!",
