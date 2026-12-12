@@ -63,9 +63,9 @@
       "default": "./dist/web-push-vapid.mjs"
     },
     "./provider-replay": {
-      "types": "./dist/provider-replay/index.d.mts",
-      "import": "./dist/provider-replay/index.mjs",
-      "default": "./dist/provider-replay/index.mjs"
+      "types": "./dist/provider-replay.d.mts",
+      "import": "./dist/provider-replay.mjs",
+      "default": "./dist/provider-replay.mjs"
     }
   },
   "publishConfig": {

@@ -17,7 +17,7 @@ export type ReplayedRequest = {
 
 export type ProviderReplay = {
   /** Pass this as the SDK's `fetch` option. It answers each request with the next queued response. */
-  fetch: typeof fetch
+  fetch: (input: string | URL | Request, init?: RequestInit) => Promise<Response>
   /** Raw HTTP transport: preserve serialized URL bytes instead of fetch URL normalization. */
   sendHttpRequest: (url: string, init?: RequestInit) => Promise<Response>
   /** Every request the SDK sent, in order. */
