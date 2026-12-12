@@ -7,13 +7,23 @@ export function onAbort(signal: AbortSignal | null | undefined, handler: () => v
 /** Reads the request body, rejecting with the signal's reason if it aborts before the body ends. */
 export async function readUntilAborted(request: Request, signal: AbortSignal): Promise<Buffer> {
   signal.throwIfAborted()
-  let detach!: () => void
-  const aborted = new Promise<never>((_resolve, reject) => {
-    detach = onAbort(signal, () => reject(signal.reason as Error))
+  if (!request.body) return Buffer.alloc(0)
+  const reader = request.body.getReader()
+  const chunks: Buffer[] = []
+  const detach = onAbort(signal, () => {
+    // A producer's cleanup failure must not replace the original abort reason.
+    void reader.cancel(signal.reason).catch(() => undefined)
   })
   try {
-    return Buffer.from(await Promise.race([request.arrayBuffer(), aborted]))
+    for (;;) {
+      // oxlint-disable-next-line no-await-in-loop -- read chunks in wire order
+      const result = await reader.read()
+      signal.throwIfAborted()
+      if (result.done) return Buffer.concat(chunks)
+      chunks.push(Buffer.from(result.value))
+    }
   } finally {
     detach()
+    reader.releaseLock()
   }
 }

@@ -14,7 +14,6 @@ export type RecordedResponse = {
 const FRAMING_HEADERS = new Set([
   'connection',
   'content-encoding',
-  'content-length',
   'keep-alive',
   'transfer-encoding',
 ])
@@ -35,7 +34,8 @@ export function loadRecordedResponse(
   const root = typeof fixtureRoot === 'string' ? fixtureRoot : fileURLToPath(fixtureRoot)
   let raw = readFileSync(resolve(root, name)).toString('latin1')
   for (const [token, value] of Object.entries(options.replace ?? {})) {
-    raw = raw.replaceAll(token, value)
+    const replacement = Buffer.from(value).toString('latin1')
+    raw = raw.replaceAll(Buffer.from(token).toString('latin1'), () => replacement)
   }
   return parseRecordedResponse(Buffer.from(raw, 'latin1'))
 }
@@ -51,10 +51,16 @@ export function parseRecordedResponse(raw: Buffer): RecordedResponse {
   const [statusLine = '', ...headerLines] = head.toString('latin1').split(/\r?\n/)
   const status = /^HTTP\/\S+ (\d{3})(?: (.*))?$/.exec(statusLine)
   if (!status) throw new Error(`Recorded response has no HTTP status line: ${statusLine}`)
+  const encoded = headerLines.some((line) => /^(?:transfer|content)-encoding:/i.test(line))
   const headers = headerLines.flatMap((line): Array<[string, string]> => {
     const colon = line.indexOf(':')
     const name = line.slice(0, colon).trim().toLowerCase()
     if (colon < 1 || FRAMING_HEADERS.has(name)) return []
+    if (name === 'content-length') {
+      if (encoded) return []
+      // A HEAD response carries the length of the corresponding GET representation.
+      if (body.length) return [[name, String(body.length)]]
+    }
     return [[name, line.slice(colon + 1).trim()]]
   })
   return { status: Number(status[1]), statusText: status[2] ?? '', headers, body }

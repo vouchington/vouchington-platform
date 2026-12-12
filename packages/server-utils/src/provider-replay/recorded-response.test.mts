@@ -1,3 +1,4 @@
+import { getEventListeners } from 'node:events'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -103,4 +104,43 @@ describe('recorded provider responses', () => {
     expect(Buffer.concat(chunks).equals(recorded.body)).toBe(true)
     expect(chunks.some((chunk) => chunk.toString('utf8').includes('�'))).toBe(true)
   })
+})
+
+it('keeps literal UTF-8 substitutions and entity lengths', () => {
+  writeFileSync(join(fixtureRoot, 'length.http'), 'HTTP/1.1 200 OK\nContent-Length: 3\n\né!')
+  const result = loadRecordedResponse('length.http', { fixtureRoot, replace: { 'é!': '$&☕' } })
+  expect(result.body.toString()).toBe('$&☕')
+  expect(result.headers).toEqual([['content-length', '5']])
+  expect(wire('HTTP/1.1 200 OK\nContent-Length: 42\n\n').headers).toEqual([
+    ['content-length', '42'],
+  ])
+})
+
+it('isolates fixture bytes and releases listeners after stream cancellation', async () => {
+  const recorded = wire('HTTP/1.1 200 OK\n\noriginal')
+  const controller = new AbortController()
+  const reader = toReplayResponse(recorded, 1, controller.signal).body!.getReader()
+  const first = await reader.read()
+  first.value!.fill(0)
+  await reader.cancel()
+  expect(getEventListeners(controller.signal, 'abort')).toHaveLength(0)
+  expect(await toReplayResponse(recorded).text()).toBe('original')
+})
+
+it('cancels a stalled producer and preserves the original abort reason if cleanup fails', async () => {
+  const controller = new AbortController()
+  let cancelled: unknown
+  const stream = new ReadableStream<Uint8Array>({
+    cancel(reason) {
+      cancelled = reason
+      throw new Error('cleanup')
+    },
+  })
+  const init = { method: 'POST', body: stream, duplex: 'half' as const }
+  const request = new Request('https://example.org', init)
+  const pending = readUntilAborted(request, controller.signal)
+  controller.abort(new Error('stop'))
+  await expect(pending).rejects.toBe(controller.signal.reason)
+  expect(cancelled).toBe(controller.signal.reason)
+  expect(stream.locked).toBe(false)
 })

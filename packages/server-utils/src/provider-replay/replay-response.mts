@@ -31,10 +31,10 @@ export function toReplayResponse(
               detach()
               return controller.close()
             }
-            controller.enqueue(recorded.body.subarray(offset, offset + size))
+            controller.enqueue(Uint8Array.from(recorded.body.subarray(offset, offset + size)))
             offset += size
           },
-          cancel: detach,
+          cancel: () => detach(),
         })
   return new Response(body, {
     status: recorded.status,
