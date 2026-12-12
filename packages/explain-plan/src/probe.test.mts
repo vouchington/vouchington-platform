@@ -46,6 +46,8 @@ describe('explainProbe', () => {
     [{ jit: 'on' }, undefined, 'jit'],
     [{ plan_cache_mode: 'force_generic_plan' }, undefined, 'plan_cache_mode'],
     [{ work_mem: '1MB' }, '2MB', 'work_mem'],
+    [{ JIT: 'on' }, undefined, 'jit'],
+    [{ Work_Mem: '1MB' }, '2MB', 'work_mem'],
   ])('rejects %j that explainAnalyze would override', async (localSettings, workMem, key) => {
     const { withClient, statements } = returningPlan({ Plan: { 'Total Cost': 7 } })
     await expect(
@@ -69,6 +71,28 @@ describe('explainProbe', () => {
       localSettings: { work_mem: '1MB' },
     })
     expect(probe.settings).toEqual({ work_mem: '1MB' })
+  })
+
+  it('records the settings as applied when the caller mutates them mid-capture', async () => {
+    const settings: Record<string, string> = { enable_seqscan: 'off' }
+    const withClient: WithExplainClient = (run) =>
+      run({
+        async query(text) {
+          settings['enable_seqscan'] = 'on'
+          return {
+            rows: text.startsWith('EXPLAIN')
+              ? [{ 'QUERY PLAN': [{ Plan: { 'Total Cost': 1 } }] }]
+              : [],
+          }
+        },
+      })
+    const probe = await explainProbe({
+      withClient,
+      name: 'q',
+      text: 'SELECT 1',
+      localSettings: settings,
+    })
+    expect(probe.settings).toEqual({ enable_seqscan: 'off' })
   })
 
   it('rejects a plan without a cost', async () => {

@@ -26,13 +26,17 @@ export async function explainProbe(options: ExplainProbeOptions): Promise<Explai
     options.workMem === undefined
       ? ['jit', 'plan_cache_mode']
       : ['jit', 'plan_cache_mode', 'work_mem']
+  // Snapshot first, so the recorded settings are the ones applied even if the caller mutates its
+  // object while the capture runs. PostgreSQL setting names are case-insensitive.
+  const settings = { ...options.localSettings }
+  const names = new Set(Object.keys(settings).map((key) => key.toLowerCase()))
   for (const key of overridden) {
-    if (key in options.localSettings) {
+    if (names.has(key)) {
       throw new Error(`Probe ${options.name}: set ${key} through its own option, not localSettings`)
     }
   }
-  const result = await explainAnalyze({ ...options, planOnly: true })
+  const result = await explainAnalyze({ ...options, localSettings: settings, planOnly: true })
   const totalCost = planTotalCost(result.plan)
   if (totalCost === undefined) throw new Error(`Probe ${options.name} returned no plan cost`)
-  return { settings: { ...options.localSettings }, total_cost: totalCost }
+  return { settings, total_cost: totalCost }
 }
