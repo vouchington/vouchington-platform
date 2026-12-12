@@ -15,6 +15,12 @@ export interface FunctionCall {
   self_time: number
 }
 
+/** A plan-only probe: the plan's total cost under settings that force an alternative plan. */
+export interface ExplainProbe {
+  settings: Record<string, string>
+  total_cost: number
+}
+
 export interface ExplainResult {
   name: string
   query_text: string
@@ -28,4 +34,6 @@ export interface ExplainResult {
   capture_index?: number
   function_calls?: FunctionCall[]
   function_calls_serial?: boolean
+  /** Probe costs keyed by a caller-chosen name, such as `no_seq_scan`. */
+  probes?: Record<string, ExplainProbe>
 }

@@ -2,6 +2,7 @@ import pg from 'pg'
 import { describe, expect, it } from 'vitest'
 import { explainAnalyze } from './explain-analyze.mts'
 import { buildExplainPreparedStatementText } from './prepared.mts'
+import { explainProbe } from './probe.mts'
 import { functionCallsSince } from './function-calls.mts'
 import type { ExplainClient, WithExplainClient } from './types.mts'
 
@@ -79,6 +80,32 @@ describe('explainAnalyze against Postgres', () => {
     } finally {
       await client.end()
     }
+  })
+
+  it('prices the forced alternative plan with a probe', async () => {
+    // An indexed point lookup is cheapest; disabling index paths forces a costlier full scan.
+    const setupSql = `CREATE TEMP TABLE probe_rows ON COMMIT DROP AS
+        SELECT g AS id FROM generate_series(1, 10000) AS g;
+      CREATE INDEX ON probe_rows (id);
+      ANALYZE probe_rows`
+    const probe = (localSettings: Record<string, string>) =>
+      explainProbe({
+        withClient: withPg,
+        name: 'p',
+        text: 'SELECT id FROM probe_rows WHERE id = $1',
+        values: [42],
+        setupSql,
+        localSettings,
+      })
+    const normal = await probe({})
+    const settings = {
+      enable_indexscan: 'off',
+      enable_bitmapscan: 'off',
+      enable_indexonlyscan: 'off',
+    }
+    const forced = await probe(settings)
+    expect(forced.settings).toEqual(settings)
+    expect(forced.total_cost).toBeGreaterThan(normal.total_cost)
   })
 
   it('rejects a parameter-count mismatch and leaves no open transaction', async () => {
