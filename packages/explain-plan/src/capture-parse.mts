@@ -54,16 +54,32 @@ function checkProbes(value: unknown, path: string): void {
   }
 }
 
+function checkFunctionCalls(value: unknown, path: string): void {
+  if (value === undefined) return
+  expectArray(value, path).forEach((call, index) => {
+    const callPath = `${path}[${index}]`
+    const record = expectRecord(call, callPath)
+    expectType(record, 'funcname', 'string', callPath)
+    for (const key of ['calls', 'total_time', 'self_time']) {
+      expectType(record, key, 'number', callPath)
+    }
+  })
+}
+
+// `plan` is not required: a capture whose EXPLAIN returned no rows has an undefined plan, which
+// JSON omits.
 function checkResult(value: unknown, path: string): void {
   const record = expectRecord(value, path)
   for (const key of ['name', 'query_text', 'timestamp']) expectType(record, key, 'string', path)
   for (const key of ['execution_time_ms', 'planning_time_ms']) {
     expectType(record, key, 'number', path)
   }
-  if (!('plan' in record)) throw new PlanCaptureFormatError(`${path}.plan`, 'is missing')
   expectOptionalType(record, 'scenario_id', 'string', path)
   expectOptionalType(record, 'capture_index', 'number', path)
   expectOptionalType(record, 'plan_cache_mode', 'string', path)
+  expectOptionalType(record, 'jit_mode', 'string', path)
+  expectOptionalType(record, 'function_calls_serial', 'boolean', path)
+  checkFunctionCalls(record['function_calls'], `${path}.function_calls`)
   checkProbes(record['probes'], `${path}.probes`)
 }
 

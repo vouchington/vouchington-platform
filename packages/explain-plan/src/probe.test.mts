@@ -42,6 +42,35 @@ describe('explainProbe', () => {
     expect(statements.find((s) => s.startsWith('EXPLAIN'))).toMatch(/^EXPLAIN \(FORMAT JSON\)/)
   })
 
+  it.each([
+    [{ jit: 'on' }, undefined, 'jit'],
+    [{ plan_cache_mode: 'force_generic_plan' }, undefined, 'plan_cache_mode'],
+    [{ work_mem: '1MB' }, '2MB', 'work_mem'],
+  ])('rejects %j that explainAnalyze would override', async (localSettings, workMem, key) => {
+    const { withClient, statements } = returningPlan({ Plan: { 'Total Cost': 7 } })
+    await expect(
+      explainProbe({
+        withClient,
+        name: 'q',
+        text: 'SELECT 1',
+        localSettings,
+        ...(workMem === undefined ? {} : { workMem }),
+      }),
+    ).rejects.toThrow(`Probe q: set ${key} through its own option, not localSettings`)
+    expect(statements).toEqual([])
+  })
+
+  it('records work_mem from localSettings when no workMem option replaces it', async () => {
+    const { withClient } = returningPlan({ Plan: { 'Total Cost': 7 } })
+    const probe = await explainProbe({
+      withClient,
+      name: 'q',
+      text: 'SELECT 1',
+      localSettings: { work_mem: '1MB' },
+    })
+    expect(probe.settings).toEqual({ work_mem: '1MB' })
+  })
+
   it('rejects a plan without a cost', async () => {
     const { withClient } = returningPlan({})
     await expect(

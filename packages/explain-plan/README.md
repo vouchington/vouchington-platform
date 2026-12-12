@@ -38,7 +38,9 @@ client satisfies.
 ## Probes
 
 `explainProbe(options)` plans a statement without running it under `localSettings` that force an
-alternative, such as `{ enable_seqscan: 'off' }`, and returns `{ settings, total_cost }`. Store
+alternative, such as `{ enable_seqscan: 'off' }`, and returns `{ settings, total_cost }`. It rejects
+`jit`, `plan_cache_mode`, and (with `workMem`) `work_mem` in `localSettings`, because
+`explainAnalyze` sets those from its own options and the probe would record settings it never applied. Store
 probes on a result as `probes: { [name]: probe }`; comparing a probe's cost with the captured
 plan's (`planTotalCost(result.plan)`) shows how near the planner's alternative is.
 

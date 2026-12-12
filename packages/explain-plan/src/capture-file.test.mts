@@ -108,6 +108,16 @@ describe('parsePlanCapture', () => {
     expect(parsed.passes[0]![0]).toMatchObject({ no_seq_scan_total_cost: 3 })
   })
 
+  it('reads back a result whose plan is undefined', async () => {
+    const planless = result(undefined, {
+      function_calls: [{ funcname: 'f', calls: 1, total_time: 0, self_time: 0 }],
+      function_calls_serial: true,
+    })
+    const parsed = parsePlanCapture(JSON.stringify({ ...valid, passes: [[planless]] }))
+    expect(parsed.passes[0]![0]!.plan).toBeUndefined()
+    expect(parsed.passes[0]![0]!.function_calls_serial).toBe(true)
+  })
+
   it('accepts a result without optional fields', () => {
     const bare = result(null)
     expect(parsePlanCapture(JSON.stringify({ ...valid, passes: [[bare]] })).passes).toEqual([
@@ -148,10 +158,24 @@ describe('parsePlanCapture', () => {
       'expected a number',
     ],
     [
-      'a missing plan',
-      parseWith((d) => delete d.passes[0][0].plan),
-      '$.passes[0][0].plan',
-      'is missing',
+      'a non-array function_calls',
+      parseWith((d) => (d.passes[0][0].function_calls = {})),
+      '$.passes[0][0].function_calls',
+      'expected an array',
+    ],
+    [
+      'a function call without a count',
+      parseWith(
+        (d) => (d.passes[0][0].function_calls = [{ funcname: 'f', total_time: 0, self_time: 0 }]),
+      ),
+      '$.passes[0][0].function_calls[0].calls',
+      'expected a number',
+    ],
+    [
+      'a non-boolean function_calls_serial',
+      parseWith((d) => (d.passes[0][0].function_calls_serial = 'false')),
+      '$.passes[0][0].function_calls_serial',
+      'expected a boolean',
     ],
     [
       'a non-string scenario id',

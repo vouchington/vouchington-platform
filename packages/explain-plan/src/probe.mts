@@ -20,6 +20,17 @@ export interface ExplainProbeOptions extends Omit<ExplainAnalyzeOptions, 'planOn
  * cost. Comparing it with the normal plan's cost shows how close the planner's alternative is.
  */
 export async function explainProbe(options: ExplainProbeOptions): Promise<ExplainProbe> {
+  // explainAnalyze overrides these keys from its own options, so recording them here would
+  // label the probe with settings that were never applied.
+  const overridden =
+    options.workMem === undefined
+      ? ['jit', 'plan_cache_mode']
+      : ['jit', 'plan_cache_mode', 'work_mem']
+  for (const key of overridden) {
+    if (key in options.localSettings) {
+      throw new Error(`Probe ${options.name}: set ${key} through its own option, not localSettings`)
+    }
+  }
   const result = await explainAnalyze({ ...options, planOnly: true })
   const totalCost = planTotalCost(result.plan)
   if (totalCost === undefined) throw new Error(`Probe ${options.name} returned no plan cost`)

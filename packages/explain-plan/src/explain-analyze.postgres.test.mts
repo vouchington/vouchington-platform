@@ -83,22 +83,28 @@ describe('explainAnalyze against Postgres', () => {
   })
 
   it('prices the forced alternative plan with a probe', async () => {
-    const text = 'SELECT n FROM generate_series(1, $1::int) AS n ORDER BY n'
-    const normal = await explainProbe({
-      withClient: withPg,
-      name: 'p',
-      text,
-      values: [10],
-      localSettings: {},
-    })
-    const forced = await explainProbe({
-      withClient: withPg,
-      name: 'p',
-      text,
-      values: [10],
-      localSettings: { enable_sort: 'off' },
-    })
-    expect(forced.settings).toEqual({ enable_sort: 'off' })
+    // An indexed point lookup is cheapest; disabling index paths forces a costlier full scan.
+    const setupSql = `CREATE TEMP TABLE probe_rows ON COMMIT DROP AS
+        SELECT g AS id FROM generate_series(1, 10000) AS g;
+      CREATE INDEX ON probe_rows (id);
+      ANALYZE probe_rows`
+    const probe = (localSettings: Record<string, string>) =>
+      explainProbe({
+        withClient: withPg,
+        name: 'p',
+        text: 'SELECT id FROM probe_rows WHERE id = $1',
+        values: [42],
+        setupSql,
+        localSettings,
+      })
+    const normal = await probe({})
+    const settings = {
+      enable_indexscan: 'off',
+      enable_bitmapscan: 'off',
+      enable_indexonlyscan: 'off',
+    }
+    const forced = await probe(settings)
+    expect(forced.settings).toEqual(settings)
     expect(forced.total_cost).toBeGreaterThan(normal.total_cost)
   })
 
