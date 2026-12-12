@@ -64,3 +64,23 @@ import { runCommand } from '@vouchington/server-utils/child-process'
   Applications own key storage, subject, and delivery.
 
 Applications supply all product identifiers, policy, keys, and persistence.
+
+## Provider replay
+
+Use `@vouchington/server-utils/provider-replay` to test SDKs against recorded HTTP responses.
+Each replay owns a response queue. Supply the fixture directory and inject the replay into the client.
+
+```ts
+import {
+  createProviderReplay,
+  loadRecordedResponse,
+} from '@vouchington/server-utils/provider-replay'
+
+const replay = createProviderReplay()
+replay.respondWith(
+  loadRecordedResponse('ok.http', { fixtureRoot: new URL('./fixtures/', import.meta.url) }),
+)
+const response = await replay.fetch('https://example.org/')
+```
+
+For AWS SDK v3 clients, pass `createAwsReplayRequestHandler(replay)` as the request handler.
