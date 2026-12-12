@@ -110,6 +110,8 @@ it('keeps literal UTF-8 substitutions and entity lengths', () => {
   writeFileSync(join(fixtureRoot, 'length.http'), 'HTTP/1.1 200 OK\nContent-Length: 3\n\né!')
   const result = loadRecordedResponse('length.http', { fixtureRoot, replace: { 'é!': '$&☕' } })
   expect(result.body.toString()).toBe('$&☕')
+  const empty = loadRecordedResponse('length.http', { fixtureRoot, replace: { 'é!': '' } })
+  expect(empty.headers).toEqual([['content-length', '0']])
   expect(result.headers).toEqual([['content-length', '5']])
   expect(wire('HTTP/1.1 200 OK\nContent-Length: 42\n\n').headers).toEqual([
     ['content-length', '42'],

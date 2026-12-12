@@ -33,15 +33,20 @@ export function loadRecordedResponse(
   const { fixtureRoot } = options
   const root = typeof fixtureRoot === 'string' ? fixtureRoot : fileURLToPath(fixtureRoot)
   let raw = readFileSync(resolve(root, name)).toString('latin1')
+  const hadBody = /\r?\n\r?\n[\s\S]/.test(raw)
   for (const [token, value] of Object.entries(options.replace ?? {})) {
     const replacement = Buffer.from(value).toString('latin1')
     raw = raw.replaceAll(Buffer.from(token).toString('latin1'), () => replacement)
   }
-  return parseRecordedResponse(Buffer.from(raw, 'latin1'))
+  return parseWireResponse(Buffer.from(raw, 'latin1'), hadBody)
 }
 
 /** Parses raw HTTP response text: a status line, headers, a blank line, then the body bytes. */
 export function parseRecordedResponse(raw: Buffer): RecordedResponse {
+  return parseWireResponse(raw, false)
+}
+
+function parseWireResponse(raw: Buffer, hadBody: boolean): RecordedResponse {
   const crlf = raw.indexOf('\r\n\r\n')
   const lf = raw.indexOf('\n\n')
   const useCrlf = crlf !== -1 && (lf === -1 || crlf < lf)
@@ -59,7 +64,7 @@ export function parseRecordedResponse(raw: Buffer): RecordedResponse {
     if (name === 'content-length') {
       if (encoded) return []
       // A HEAD response carries the length of the corresponding GET representation.
-      if (body.length) return [[name, String(body.length)]]
+      if (body.length || hadBody) return [[name, String(body.length)]]
     }
     return [[name, line.slice(colon + 1).trim()]]
   })
