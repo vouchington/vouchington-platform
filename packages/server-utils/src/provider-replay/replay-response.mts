@@ -11,6 +11,7 @@ export function toReplayResponse(
   recorded: RecordedResponse,
   chunkBytes?: number,
   signal?: AbortSignal | null,
+  method?: string,
 ): Response {
   const size = chunkBytes ?? Math.max(recorded.body.length, 1)
   if (!Number.isSafeInteger(size) || size < 1) {
@@ -19,14 +20,17 @@ export function toReplayResponse(
   let offset = 0
   let detach!: () => void
   const body =
-    recorded.body.length === 0
+    method === 'HEAD' || [204, 205, 304].includes(recorded.status)
       ? null
       : new ReadableStream<Uint8Array>({
           start(controller) {
             detach = onAbort(signal, () => controller.error(signal?.reason))
           },
           pull(controller) {
-            if (signal?.aborted) return controller.error(signal.reason)
+            if (signal?.aborted) {
+              detach()
+              return controller.error(signal.reason)
+            }
             if (offset >= recorded.body.length) {
               detach()
               return controller.close()

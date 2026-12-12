@@ -39,3 +39,32 @@ describe('AWS replay edge cases', () => {
     expect(client.config.requestHandler).toHaveProperty('handle')
   })
 })
+
+it('wraps active upload cancellation with the SDK abort name', async () => {
+  const replay = createProviderReplay()
+  replay.respondWith(wire('HTTP/1.1 200 OK\n\n'))
+  const controller = new AbortController()
+  const pending = createAwsReplayRequestHandler(replay).handle(
+    {
+      method: 'POST',
+      protocol: 'https:',
+      hostname: 'example.org',
+      path: '/',
+      headers: {},
+      body: new ReadableStream<Uint8Array>(),
+    },
+    { abortSignal: controller.signal },
+  )
+  const reason = new Error('cancelled')
+  controller.abort(reason)
+  await expect(pending).rejects.toMatchObject({ name: 'AbortError', cause: reason })
+})
+
+it('consumes an empty GET once and omits a HEAD body', async () => {
+  const replay = createProviderReplay()
+  replay.respondWith(wire('HTTP/1.1 200 OK\n\n'), wire('HTTP/1.1 200 OK\n\ntext'))
+  const response = await replay.fetch('https://example.org')
+  expect(await response.text()).toBe('')
+  await expect(response.text()).rejects.toThrow(TypeError)
+  expect((await replay.fetch('https://example.org', { method: 'HEAD' })).body).toBeNull()
+})

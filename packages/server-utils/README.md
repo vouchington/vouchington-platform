@@ -67,7 +67,7 @@ Applications supply all product identifiers, policy, keys, and persistence.
 
 ## Provider replay
 
-Use `@vouchington/server-utils/provider-replay` to test SDKs against recorded HTTP responses.
+Use `@vouchington/server-utils/provider-replay` to test SDKs against recorded HTTP responses. Fixtures contain HTTP headers followed by decoded body bytes. Remove chunk framing and decompress the payload before recording.
 Each replay owns a response queue. Supply the fixture directory and inject the replay into the client.
 
 ```ts

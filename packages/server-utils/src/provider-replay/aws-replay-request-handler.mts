@@ -48,6 +48,7 @@ export function createAwsReplayRequestHandler(replay: ProviderReplay): AwsReplay
       const query = serializeAwsReplayQuery(request.query ?? {})
       const url = `${origin.origin}${request.path}${query ? `?${query}` : ''}`
       const { signal, detach } = observeAwsReplayAbort(options?.abortSignal)
+      const alreadyAborted = signal?.aborted
       try {
         const response = await replay.sendHttpRequest(url, {
           method: request.method,
@@ -69,6 +70,11 @@ export function createAwsReplayRequestHandler(replay: ProviderReplay): AwsReplay
         }
       } catch (err) {
         detach()
+        if (!alreadyAborted && signal?.aborted && err === signal.reason) {
+          const aborted = new Error('Request aborted', { cause: err })
+          aborted.name = 'AbortError'
+          throw aborted
+        }
         throw err
       }
     },

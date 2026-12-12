@@ -68,9 +68,11 @@ describe('recorded provider responses', () => {
     const recorded = wire('HTTP/1.1 200 OK\n\nbody')
     const reason = new Error('already aborted')
 
-    const response = toReplayResponse(recorded, undefined, AbortSignal.abort(reason))
+    const signal = AbortSignal.abort(reason)
+    const response = toReplayResponse(recorded, undefined, signal)
 
     await expect(readChunks(response)).rejects.toBe(reason)
+    expect(getEventListeners(signal, 'abort')).toHaveLength(0)
   })
 
   it('rejects a file that does not start with a status line', () => {

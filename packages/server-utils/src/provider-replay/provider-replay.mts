@@ -62,7 +62,7 @@ export function createProviderReplay(options: { chunkBytes?: number } = {}): Pro
     }
     const bytes = await readUntilAborted(request, signal)
     sent.body = bytes.length === 0 ? undefined : bytes
-    return toReplayResponse(next, options.chunkBytes, signal)
+    return toReplayResponse(next, options.chunkBytes, signal, request.method)
   }
 
   return {
