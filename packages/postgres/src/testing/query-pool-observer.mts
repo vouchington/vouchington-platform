@@ -110,9 +110,12 @@ function wrapPoolQuery(
       const wrappedArgs = [...args]
       wrappedArgs[callbackIndex] = function (this: unknown, ...cbArgs: unknown[]) {
         if (cbArgs[0] == null && expectedContext.active) {
-          void Promise.resolve(expectedContext.onQueryComplete?.()).then(() =>
-            Reflect.apply(callback, this, cbArgs),
-          )
+          void Promise.resolve()
+            .then(() => expectedContext.onQueryComplete?.())
+            .then(
+              () => Reflect.apply(callback, this, cbArgs),
+              (error: unknown) => Reflect.apply(callback, this, [error]),
+            )
           return
         }
         return Reflect.apply(callback, this, cbArgs)

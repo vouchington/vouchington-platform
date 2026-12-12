@@ -182,6 +182,11 @@ export async function createTestPostgresMultiWait(
       }
     },
   }
-  registerCleanup(() => (cleanupReported ? undefined : owner[Symbol.asyncDispose]()))
+  try {
+    registerCleanup(() => (cleanupReported ? undefined : owner[Symbol.asyncDispose]()))
+  } catch (error) {
+    await owner[Symbol.asyncDispose]()
+    throw error
+  }
   return owner
 }

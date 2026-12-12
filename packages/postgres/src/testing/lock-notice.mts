@@ -59,11 +59,11 @@ export function observePostgresLockNotice(
         }),
       ])
     },
-    close() {
+    close(discard = false) {
       return (closing ??= (async () => {
         await Promise.allSettled([ready])
         client.off('notice', notice)
-        if (original) await restoreNoticeSession(client, original)
+        if (original && !discard) await restoreNoticeSession(client, original)
       })())
     },
   }

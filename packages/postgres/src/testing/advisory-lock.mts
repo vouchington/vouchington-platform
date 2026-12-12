@@ -32,7 +32,8 @@ export async function acquireTestPostgresAdvisoryLock(
         : '/* acquireTestPostgresAdvisoryLock */ SELECT pg_advisory_lock($1, $2)',
       [namespace, key],
     )
-    await client.query('COMMIT')
+    // Session locks survive rollback. Never commit a previous borrower's unfinished work.
+    await client.query('ROLLBACK')
   } catch (err) {
     client.release(toError(err))
     throw err

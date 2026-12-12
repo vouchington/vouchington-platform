@@ -42,7 +42,7 @@ describe('acquireTestPostgresAdvisoryLock', () => {
         mode === 'shared'
           ? '/* acquireTestPostgresAdvisoryLock */ SELECT pg_advisory_lock_shared($1, $2)'
           : '/* acquireTestPostgresAdvisoryLock */ SELECT pg_advisory_lock($1, $2)',
-        'COMMIT',
+        'ROLLBACK',
       ])
 
       await lock.release()

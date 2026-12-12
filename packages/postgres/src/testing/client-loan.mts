@@ -38,7 +38,7 @@ export function createTestPostgresClientLoan(
     return (finishing ??= (async () => {
       let restorationFailure: { reason: unknown } | undefined
       try {
-        await observation.close()
+        await observation.close(Boolean(args[0]))
       } catch (err) {
         /* v8 ignore next 2 -- only a connection lost mid-restore reaches this; the release then destroys it. */
         restorationFailure = { reason: err }
