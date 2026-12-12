@@ -27,6 +27,11 @@
       "import": "./dist/index.mjs",
       "default": "./dist/index.mjs"
     },
+    "./testing": {
+      "types": "./dist/testing/index.d.mts",
+      "import": "./dist/testing/index.mjs",
+      "default": "./dist/testing/index.mjs"
+    },
     "./pg-schema-snapshot": {
       "types": "./dist/pg-schema-snapshot/index.d.mts",
       "import": "./dist/pg-schema-snapshot/index.mjs",

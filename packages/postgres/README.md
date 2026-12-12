@@ -311,3 +311,19 @@ the same way as PostgreSQL's `uuid` ordering, so SQL that orders by a `uuid` col
 - Every foreign key declares `ON DELETE`
 - No `OFFSET` — use application cursors
 - Authorization is application-layer; this runtime does not enable RLS
+
+## Test helpers
+
+Import `@vouchington/postgres/testing` only in tests. It provides query failure injection,
+read routing observation, session diagnostics and lock witnesses for real `pg` clients.
+The entry point has no test framework dependency. Keep all instrumentation of the same pool
+on one installed copy of this entry point so overlapping operations share the same queue.
+Use `runPoolObservationExclusively` for custom observations. Nesting observations is rejected.
+
+For a single lock wait, pass the test runner's cleanup registrar (such as Vitest's
+`onTestFinished`) as `registerCleanup` in the options to `withTestOwnedPostgresWait`.
+For several waits, pass the registrar as the second argument to
+`createTestPostgresMultiWait(pools, registerCleanup)` and dispose the owner with
+`await using`. Supply a separate observer pool with room for each concurrent witness.
+Use an isolated PostgreSQL test instance where the role can set `log_lock_waits` and
+`deadlock_timeout`. These helpers change session settings and restore them before release.
