@@ -55,6 +55,22 @@ describe('createTestPostgresMultiWait (real PostgreSQL)', () => {
     await expect(action.operation).resolves.toMatchObject({ rowCount: 1 })
   })
 
+  it('rejects a request-id checkout waiting on the right lock with the wrong query marker', async () => {
+    const { pool, holder, options } = await setup()
+    const held = await holder([ADVISORY_SQL])
+    const outside = AsyncResource.bind(() => pool.query(WAITER_SQL))
+    await using multi = await createTestPostgresMultiWait([pool], onTestFinished)
+    const action = await multi.start(
+      options(held, { lock: advisory, requestId: 'req-1', isOwnedRequest: (id) => id === 'req-1' }),
+      () => outside(),
+    )
+    await expect(action.waitForLock()).rejects.toMatchObject({
+      cause: { observed: { query_matches: false, lock_queued: true } },
+    })
+    await held.release()
+    await action.operation
+  })
+
   it('fails the witness when the action settles without waiting', async () => {
     const { pool, holder, options } = await setup()
     const held = await holder([ADVISORY_SQL])
