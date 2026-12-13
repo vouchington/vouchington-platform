@@ -1,7 +1,11 @@
 import { EventEmitter } from 'node:events'
 import { createServer } from 'node:http'
 import { expect, it } from 'vitest'
-import { listenOnFetchSafeEphemeralPort, listenOnFetchSafeLoopback } from './fetch-ports.mts'
+import {
+  FetchSafePortExhaustedError,
+  listenOnFetchSafeEphemeralPort,
+  listenOnFetchSafeLoopback,
+} from './fetch-ports.mts'
 
 class Server extends EventEmitter {
   closed = 0
@@ -48,9 +52,9 @@ it('closes invalid, forbidden and reserved bindings before accepting a port', as
 
 it('closes the final rejected binding', async () => {
   const server = new Server([{ port: 22 }])
-  await expect(listenOnFetchSafeEphemeralPort(server, { maxBindAttempts: 1 })).rejects.toThrow(
-    'after 1 attempts',
-  )
+  const binding = listenOnFetchSafeEphemeralPort(server, { maxBindAttempts: 1 })
+  await expect(binding).rejects.toBeInstanceOf(FetchSafePortExhaustedError)
+  await expect(binding).rejects.toMatchObject({ maxBindAttempts: 1 })
   expect(server.closed).toBe(1)
 })
 

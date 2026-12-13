@@ -126,6 +126,8 @@ import { createScopeCatalog } from '@vouchington/utils/scopes'
   `127.0.0.1` and returns its port. `listenOnFetchSafeLoopback` returns the HTTP origin instead.
   Pass `{ reservedRanges: [{ first: 2000, last: 3000 }], maxBindAttempts: 100 }` to exclude
   inclusive host ranges and bound retries. Rejected ports are closed before retrying.
+  If every port is rejected, both helpers throw `FetchSafePortExhaustedError` with the
+  configured `maxBindAttempts` (default 100). Bind and close errors propagate unchanged.
   Close the server after use.
 - `turnstile-siteverify`, `recaptcha-enterprise`, and `web-risk`: provider clients for Cloudflare
   Turnstile siteverify, Google reCAPTCHA Enterprise assessments, and Google Web Risk URI lookups.
