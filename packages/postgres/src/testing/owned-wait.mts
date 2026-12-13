@@ -95,7 +95,6 @@ export async function withTestOwnedPostgresWait<Result>(
       if (primary) failures.delete(primary.reason)
       if (failures.size)
         throw new AggregateError(
-          /* v8 ignore next -- a primary failure alongside cleanup failures needs a lost connection. */
           [...(primary ? [primary.reason] : []), ...failures],
           'Owned PostgreSQL action and cleanup failed',
           { cause: failures.values().next().value },
@@ -109,7 +108,6 @@ export async function withTestOwnedPostgresWait<Result>(
       cleanupReported = true
     }
   }
-  /* v8 ignore next -- dispose always reports before the test finishes. */
   options.registerCleanup(() => (cleanupReported ? undefined : dispose()))
   async function waitForLock(operation: Promise<unknown>): Promise<void> {
     if (operationOutcome) throw new Error('Owned PostgreSQL action was registered more than once')

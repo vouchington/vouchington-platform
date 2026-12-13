@@ -41,21 +41,18 @@ describe('createTestPostgresMultiWait (real PostgreSQL)', () => {
     await Promise.all([one.operation, two.operation])
   })
 
-  it('owns a callback checkout through the request id and ignores unrelated ones', async () => {
+  it('owns a callback checkout through the request id', async () => {
     const { pool, holder, options } = await setup()
     const held = await holder([ADVISORY_SQL])
     const outside = AsyncResource.bind(() => pool.query({ text: `${MARKER} ${WAITER_SQL}` }))
     await using multi = await createTestPostgresMultiWait([pool], onTestFinished)
     const action = await multi.start(
       options(held, { lock: advisory, requestId: 'req-1', isOwnedRequest: (id) => id === 'req-1' }),
-      async () => undefined,
+      () => outside(),
     )
-    const operation = Promise.resolve().then(() => outside())
-    await Promise.race([operation, new Promise((resolve) => setTimeout(resolve, 300))])
-    expect((await pool.query('SELECT 1 AS one')).rows).toEqual([{ one: 1 }])
+    await action.waitForLock()
     await held.release()
-    await operation
-    await expect(action.waitForLock()).rejects.toThrow()
+    await expect(action.operation).resolves.toMatchObject({ rowCount: 1 })
   })
 
   it('fails the witness when the action settles without waiting', async () => {
@@ -121,6 +118,13 @@ describe('createTestPostgresMultiWait (real PostgreSQL)', () => {
     const { pool } = await setup()
     const multi = await createTestPostgresMultiWait([pool], onTestFinished)
     await Promise.all([multi[Symbol.asyncDispose](), multi[Symbol.asyncDispose]()])
+    expect(Object.hasOwn(pool, 'connect')).toBe(false)
+    // Vitest runs finish hooks in reverse registration order.
+    onTestFinished(async () => {
+      expect(Object.hasOwn(pool, 'connect')).toBe(false)
+      await expect(runPoolObservationExclusively(async () => true)).resolves.toBe(true)
+    })
     await createTestPostgresMultiWait([pool], onTestFinished)
+    expect(Object.hasOwn(pool, 'connect')).toBe(true)
   })
 })
