@@ -105,6 +105,9 @@ describe('explainAnalyze against Postgres', () => {
       enable_indexonlyscan: 'off',
     }
     const forced = await probe(settings)
+    expect(forced.plan).toMatchObject({
+      Plan: { 'Node Type': 'Seq Scan', 'Total Cost': forced.total_cost },
+    })
     expect(forced.settings).toEqual(settings)
     expect(forced.total_cost).toBeGreaterThan(normal.total_cost)
   })

@@ -15,11 +15,10 @@ export interface ExplainProbeOptions extends Omit<ExplainAnalyzeOptions, 'planOn
   localSettings: Readonly<Record<string, string>>
 }
 
-/**
- * Plans the statement without executing it under `localSettings` and returns the plan's total
- * cost. Comparing it with the normal plan's cost shows how close the planner's alternative is.
- */
-export async function explainProbe(options: ExplainProbeOptions): Promise<ExplainProbe> {
+export type ExplainProbeResult = ExplainProbe & { plan: unknown }
+
+/** Plans without executing under `localSettings` and returns the plan and its root cost. */
+export async function explainProbe(options: ExplainProbeOptions): Promise<ExplainProbeResult> {
   // explainAnalyze overrides these keys from its own options, so recording them here would
   // label the probe with settings that were never applied.
   const overridden =
@@ -38,5 +37,5 @@ export async function explainProbe(options: ExplainProbeOptions): Promise<Explai
   const result = await explainAnalyze({ ...options, localSettings: settings, planOnly: true })
   const totalCost = planTotalCost(result.plan)
   if (totalCost === undefined) throw new Error(`Probe ${options.name} returned no plan cost`)
-  return { settings, total_cost: totalCost }
+  return { settings, total_cost: totalCost, plan: result.plan }
 }

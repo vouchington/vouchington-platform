@@ -30,7 +30,8 @@ describe('planTotalCost', () => {
 
 describe('explainProbe', () => {
   it('plans without executing under the given settings', async () => {
-    const { withClient, statements } = returningPlan({ Plan: { 'Total Cost': 7 } })
+    const plan = { Plan: { 'Node Type': 'Result', 'Total Cost': 7 } }
+    const { withClient, statements } = returningPlan(plan)
     const settings = { enable_seqscan: 'off' }
     const probe = await explainProbe({
       withClient,
@@ -38,10 +39,12 @@ describe('explainProbe', () => {
       text: 'SELECT 1',
       localSettings: settings,
     })
-    expect(probe).toEqual({ settings: { enable_seqscan: 'off' }, total_cost: 7 })
+    expect(probe).toEqual({ settings, total_cost: 7, plan })
     expect(probe.settings).not.toBe(settings)
     expect(statements.join(' ')).not.toContain('pg_stat_xact_user_functions')
-    expect(statements.find((s) => s.startsWith('EXPLAIN'))).toMatch(/^EXPLAIN \(FORMAT JSON\)/)
+    expect(statements.filter((s) => s.startsWith('EXPLAIN'))).toEqual([
+      expect.stringMatching(/^EXPLAIN \(FORMAT JSON\)/),
+    ])
   })
 
   it.each([

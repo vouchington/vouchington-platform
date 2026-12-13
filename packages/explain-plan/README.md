@@ -41,12 +41,21 @@ With `planOnly: true`, captures skip function tracking and statistics reads and 
 
 ## Probes
 
-`explainProbe(options)` plans a statement without running it under `localSettings` that force an
-alternative, such as `{ enable_seqscan: 'off' }`, and returns `{ settings, total_cost }`. It rejects
-`jit`, `plan_cache_mode`, and (with `workMem`) `work_mem` in `localSettings`, because
-`explainAnalyze` sets those from its own options and the probe would record settings it never applied. Store
-probes on a result as `probes: { [name]: probe }`; comparing a probe's cost with the captured
-plan's (`planTotalCost(result.plan)`) shows how near the planner's alternative is.
+`explainProbe(options)` applies `localSettings` such as `{ enable_seqscan: 'off' }` and plans the
+statement without executing it. It returns an `ExplainProbeResult` with `{ settings, total_cost, plan }`.
+The root node's `Total Cost` supplies `total_cost`, so you can inspect scan nodes and compare costs
+without a second planning pass.
+
+Capture files store only `settings` and `total_cost` for each `ExplainProbe`. Keep the plan separate
+when adding a probe to `ExplainResult.probes`.
+
+```ts
+const { plan, ...probe } = await explainProbe(options)
+result.probes = { ...result.probes, [name]: probe }
+```
+
+The probe rejects `jit`, `plan_cache_mode`, and (with `workMem`) `work_mem` in `localSettings` because
+`explainAnalyze` sets those from its own options.
 
 ## Capture files
 
