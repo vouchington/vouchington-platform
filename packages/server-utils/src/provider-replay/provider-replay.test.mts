@@ -1,3 +1,6 @@
+import { setImmediate } from 'node:timers/promises'
+import { setFlagsFromString } from 'node:v8'
+import { runInNewContext } from 'node:vm'
 import { describe, expect, it } from 'vitest'
 import { createProviderReplay, replayClient } from './provider-replay.mts'
 import { parseRecordedResponse } from './recorded-response.mts'
@@ -191,6 +194,33 @@ describe('provider replay transport', () => {
     controller.abort()
 
     await expect(reader.read()).rejects.toMatchObject({ name: 'AbortError' })
+  })
+
+  it('forwards caller aborts after garbage collection while the body is live', async () => {
+    const replay = createProviderReplay({ chunkBytes: 1 })
+    replay.respondWith(ok)
+    const controller = new AbortController()
+    const response = await replay.fetch('https://provider.example.com/a', {
+      signal: controller.signal,
+    })
+    const reader = (response.body as ReadableStream<Uint8Array>).getReader()
+    expect((await reader.read()).done).toBe(false)
+
+    setFlagsFromString('--expose-gc')
+    let collect: () => void
+    try {
+      collect = runInNewContext('gc') as () => void
+    } finally {
+      setFlagsFromString('--no-expose-gc')
+    }
+    // Weak references stay alive through the current turn.
+    for (let turn = 0; turn < 3; turn++) {
+      await setImmediate()
+      collect()
+    }
+    controller.abort()
+
+    await expect(reader.read()).rejects.toBe(controller.signal.reason)
   })
 
   it('forces every client instance through the replay', async () => {
