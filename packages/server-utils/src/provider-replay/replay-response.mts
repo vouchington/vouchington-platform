@@ -13,6 +13,14 @@ export function toReplayResponse(
   signal?: AbortSignal | null,
   method?: string,
 ): Response {
+  return replayResponseForRequest(recorded, chunkBytes, { signal, method })
+}
+
+export function replayResponseForRequest(
+  recorded: RecordedResponse,
+  chunkBytes: number | undefined,
+  request: { signal: AbortSignal | null | undefined; method: string | undefined },
+): Response {
   const size = chunkBytes ?? Math.max(recorded.body.length, 1)
   if (!Number.isSafeInteger(size) || size < 1) {
     throw new RangeError(`chunkBytes must be a positive integer, received ${chunkBytes}`)
@@ -20,13 +28,15 @@ export function toReplayResponse(
   let offset = 0
   let detach!: () => void
   const body =
-    method === 'HEAD' || [204, 205, 304].includes(recorded.status)
+    request.method === 'HEAD' || [204, 205, 304].includes(recorded.status)
       ? null
       : new ReadableStream<Uint8Array>({
           start(controller) {
-            detach = onAbort(signal, () => controller.error(signal?.reason))
+            detach = onAbort(request.signal, () => controller.error(request.signal?.reason))
           },
           pull(controller) {
+            // Keep the Request alive so undici continues forwarding caller aborts after GC.
+            const { signal } = request
             if (signal?.aborted) {
               detach()
               return controller.error(signal.reason)

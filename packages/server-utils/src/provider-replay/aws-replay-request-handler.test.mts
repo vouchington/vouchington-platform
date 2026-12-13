@@ -11,7 +11,9 @@ const wire = (raw: string) => parseRecordedResponse(Buffer.from(raw, 'utf8'))
 describe('AWS replay request handler', () => {
   it('forwards the SDK request to the replay and returns the recorded response in the shape the SDK reads', async () => {
     const replay = createProviderReplay()
-    replay.respondWith(wire('HTTP/1.1 200 OK\nx-amzn-requestid: req-1\n\nhello'))
+    replay.respondWith(
+      wire('HTTP/1.1 200 OK\nx-amzn-requestid: req-1\nSet-Cookie: a=1\nSet-Cookie: b=2\n\nhello'),
+    )
 
     const { response } = await createAwsReplayRequestHandler(replay).handle({
       method: 'POST',
@@ -34,13 +36,13 @@ describe('AWS replay request handler', () => {
     expect(response).toMatchObject({
       statusCode: 200,
       reason: 'OK',
-      headers: { 'x-amzn-requestid': 'req-1' },
+      headers: { 'x-amzn-requestid': 'req-1', 'set-cookie': 'a=1,b=2' },
     })
     expect(await text(response.body)).toBe('hello')
     replay.assertDrained()
   })
 
-  it('rejects with the abort reason when the SDK request was already aborted', async () => {
+  it('wraps the abort reason when the SDK request was already aborted', async () => {
     const replay = createProviderReplay()
     const controller = new AbortController()
     controller.abort(new Error('caller aborted'))
@@ -56,7 +58,7 @@ describe('AWS replay request handler', () => {
         },
         { abortSignal: controller.signal },
       ),
-    ).rejects.toThrow('caller aborted')
+    ).rejects.toMatchObject({ name: 'AbortError', cause: controller.signal.reason })
   })
 
   it('has the lifecycle methods the SDK calls on a handler', () => {
@@ -158,7 +160,7 @@ describe('AWS replay request handler', () => {
         },
         { abortSignal: signal },
       ),
-    ).rejects.toBe(reason)
+    ).rejects.toMatchObject({ name: 'AbortError', cause: reason })
     expect(replay.requests).toEqual([])
   })
 

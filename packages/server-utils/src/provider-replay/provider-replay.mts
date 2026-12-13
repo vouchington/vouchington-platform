@@ -1,7 +1,7 @@
 import { readUntilAborted } from './abort-listeners.mts'
 import { forceClientOption } from './force-client-option.mts'
 import type { RecordedResponse } from './recorded-response.mts'
-import { toReplayResponse } from './replay-response.mts'
+import { replayResponseForRequest } from './replay-response.mts'
 
 // Replays a recorded provider response through the SDK's own `fetch` hook, so the SDK parses real
 // wire bytes and no network is touched.
@@ -62,7 +62,8 @@ export function createProviderReplay(options: { chunkBytes?: number } = {}): Pro
     }
     const bytes = await readUntilAborted(request, signal)
     sent.body = bytes.length === 0 ? undefined : bytes
-    return toReplayResponse(next, options.chunkBytes, signal, request.method)
+    signal.throwIfAborted()
+    return replayResponseForRequest(next, options.chunkBytes, request)
   }
 
   return {

@@ -140,6 +140,22 @@ describe('provider replay transport', () => {
     expect(replay.requests).toEqual([])
   })
 
+  it.each([
+    ['GET', 200],
+    ['HEAD', 200],
+    ['GET', 204],
+  ] as const)('rejects an immediate abort for %s with status %i', async (method, status) => {
+    const replay = createProviderReplay()
+    replay.respondWith(wire(`HTTP/1.1 ${status}\n\n`))
+    const controller = new AbortController()
+    const pending = replay.fetch('https://provider.example.com/a', {
+      method,
+      signal: controller.signal,
+    })
+    controller.abort()
+    await expect(pending).rejects.toBe(controller.signal.reason)
+  })
+
   it('rejects an aborted request before recording it', async () => {
     const replay = createProviderReplay()
     replay.respondWith(ok)

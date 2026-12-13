@@ -1,9 +1,7 @@
 import { getEventListeners } from 'node:events'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { readUntilAborted } from './abort-listeners.mts'
 import { loadRecordedResponse, parseRecordedResponse } from './recorded-response.mts'
 import { toReplayResponse } from './replay-response.mts'
@@ -18,15 +16,7 @@ async function readChunks(response: Response): Promise<Buffer[]> {
   return chunks
 }
 
-let fixtureRoot = ''
-beforeAll(() => {
-  fixtureRoot = mkdtempSync(join(tmpdir(), 'provider-replay-'))
-  writeFileSync(
-    join(fixtureRoot, 'cancelled.http'),
-    'HTTP/1.1 200 OK\ncontent-type: application/json\n\n{"id":"resp_fixture"}',
-  )
-})
-afterAll(() => rmSync(fixtureRoot, { recursive: true, force: true }))
+const fixtureRoot = join(import.meta.dirname, 'fixtures')
 
 describe('recorded provider responses', () => {
   it('parses the status line and headers and keeps the body bytes untouched', () => {
@@ -109,7 +99,6 @@ describe('recorded provider responses', () => {
 })
 
 it('keeps literal UTF-8 substitutions and entity lengths', () => {
-  writeFileSync(join(fixtureRoot, 'length.http'), 'HTTP/1.1 200 OK\nContent-Length: 3\n\né!')
   const result = loadRecordedResponse('length.http', { fixtureRoot, replace: { 'é!': '$&☕' } })
   expect(result.body.toString()).toBe('$&☕')
   const empty = loadRecordedResponse('length.http', { fixtureRoot, replace: { 'é!': '' } })
