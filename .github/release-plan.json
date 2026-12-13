@@ -1,47 +1,13 @@
 {
-  "changedManifests": [
-    "packages/edge/package.json",
-    "packages/oauth-server/package.json",
-    "packages/sentry/package.json",
-    "packages/typed-entities/package.json",
-    "packages/utils/package.json"
-  ],
+  "changedManifests": ["packages/explain-plan/package.json"],
   "releases": [
     {
       "bump": "minor",
-      "directory": "utils",
-      "fromVersion": "0.15.0",
-      "name": "@vouchington/utils",
-      "toVersion": "0.16.0"
-    },
-    {
-      "bump": "minor",
-      "directory": "edge",
-      "fromVersion": "0.11.0",
-      "name": "@vouchington/edge",
-      "toVersion": "0.12.0"
-    },
-    {
-      "bump": "minor",
-      "directory": "oauth-server",
-      "fromVersion": "0.11.0",
-      "name": "@vouchington/oauth-server",
-      "toVersion": "0.12.0"
-    },
-    {
-      "bump": "minor",
-      "directory": "sentry",
-      "fromVersion": "0.9.0",
-      "name": "@vouchington/sentry",
-      "toVersion": "0.10.0"
-    },
-    {
-      "bump": "minor",
-      "directory": "typed-entities",
-      "fromVersion": "0.11.0",
-      "name": "@vouchington/typed-entities",
-      "toVersion": "0.12.0"
+      "directory": "explain-plan",
+      "fromVersion": "0.1.0",
+      "name": "@vouchington/explain-plan",
+      "toVersion": "0.2.0"
     }
   ],
-  "selectedPackage": "@vouchington/utils"
+  "selectedPackage": "@vouchington/explain-plan"
 }
