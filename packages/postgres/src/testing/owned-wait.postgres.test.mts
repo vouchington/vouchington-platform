@@ -31,6 +31,55 @@ describe('withTestOwnedPostgresWait (real PostgreSQL)', () => {
     expect(Object.getOwnPropertyDescriptor(pool, 'connect')).toBeUndefined()
   })
 
+  it('releases the holder and restores the pool when the test ends during a wait', async () => {
+    const { pool, holder, options } = await setup()
+    const held = await holder([ADVISORY_SQL])
+    const waiting = Promise.withResolvers<void>()
+    const registered = Promise.withResolvers<() => Promise<void> | undefined>()
+    const action = withTestOwnedPostgresWait(
+      { ...options(held, { lock: advisory }), registerCleanup: registered.resolve },
+      async (waitForLock) => {
+        const operation = pool.query({ text: `${MARKER} ${WAITER_SQL}` })
+        await waitForLock(operation)
+        waiting.resolve()
+        return operation
+      },
+    )
+    const cleanup = await registered.promise
+    await Promise.race([waiting.promise, action])
+    expect(Object.hasOwn(pool, 'connect')).toBe(true)
+    await cleanup()
+    await expect(action).resolves.toMatchObject({ rowCount: 1 })
+    expect(Object.hasOwn(pool, 'connect')).toBe(false)
+    const locks = await held.client.query(
+      "SELECT 1 FROM pg_locks WHERE pid = pg_backend_pid() AND locktype = 'advisory'",
+    )
+    expect(locks.rows).toEqual([])
+  })
+
+  it('reports only the release error after a successful action', async () => {
+    const { pool, holder, options } = await setup()
+    const held = await holder([ADVISORY_SQL])
+    const failure = new Error('release failed')
+    await expect(
+      withTestOwnedPostgresWait(
+        options(held, {
+          lock: advisory,
+          releaseHolder: async () => {
+            await held.release()
+            throw failure
+          },
+        }),
+        async (waitForLock) => {
+          const operation = pool.query({ text: `${MARKER} ${WAITER_SQL}` })
+          await waitForLock(operation)
+          await held.release()
+          await operation
+        },
+      ),
+    ).rejects.toMatchObject({ errors: [failure] })
+  })
+
   it('witnesses a promise checkout against a shared holder, then a shared waiter', async () => {
     const { pool, holder, options } = await setup()
     const shared = await holder(["SELECT pg_advisory_lock_shared(7, hashtext('owned-wait'))"])
