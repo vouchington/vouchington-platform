@@ -2,11 +2,11 @@
   "changedManifests": ["packages/server-utils/package.json"],
   "releases": [
     {
-      "bump": "patch",
+      "bump": "minor",
       "directory": "server-utils",
-      "fromVersion": "0.1.0",
+      "fromVersion": "0.1.1",
       "name": "@vouchington/server-utils",
-      "toVersion": "0.1.1"
+      "toVersion": "0.2.0"
     }
   ],
   "selectedPackage": "@vouchington/server-utils"
