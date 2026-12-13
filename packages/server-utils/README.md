@@ -67,7 +67,7 @@ Applications supply all product identifiers, policy, keys, and persistence.
 
 ## Provider replay
 
-Use `@vouchington/server-utils/provider-replay` to test SDKs against recorded HTTP responses. Fixtures contain HTTP headers followed by decoded body bytes. Remove chunk framing and decompress the payload before recording.
+Use `@vouchington/server-utils/provider-replay` to test SDKs against recorded HTTP responses. Fixtures contain HTTP headers followed by decoded body bytes. Remove chunk framing and decompress the payload before recording. Scrub `set-cookie`, `authorization`, and token headers before committing fixtures.
 Each replay owns a response queue. Supply the fixture directory and inject the replay into the client.
 
 ```ts
@@ -83,4 +83,4 @@ replay.respondWith(
 const response = await replay.fetch('https://example.org/')
 ```
 
-For AWS SDK v3 clients, pass `createAwsReplayRequestHandler(replay)` as the request handler.
+For AWS SDK v3 clients, pass `createAwsReplayRequestHandler(replay)` as the request handler. It joins repeated `set-cookie` values with commas and rejects cancelled requests with an `AbortError` whose `cause` is the abort reason.

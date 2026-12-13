@@ -48,7 +48,6 @@ export function createAwsReplayRequestHandler(replay: ProviderReplay): AwsReplay
       const query = serializeAwsReplayQuery(request.query ?? {})
       const url = `${origin.origin}${request.path}${query ? `?${query}` : ''}`
       const { signal, detach } = observeAwsReplayAbort(options?.abortSignal)
-      const alreadyAborted = signal?.aborted
       try {
         const response = await replay.sendHttpRequest(url, {
           method: request.method,
@@ -57,6 +56,9 @@ export function createAwsReplayRequestHandler(replay: ProviderReplay): AwsReplay
           duplex: 'half',
           signal: signal ?? null,
         })
+        const headers = Object.fromEntries(response.headers.entries())
+        const cookies = response.headers.getSetCookie()
+        if (cookies.length > 1) headers['set-cookie'] = cookies.join(',')
         const body = response.body ? Readable.fromWeb(response.body) : Readable.from([])
         if (response.body) body.once('close', detach)
         else detach()
@@ -64,13 +66,13 @@ export function createAwsReplayRequestHandler(replay: ProviderReplay): AwsReplay
           response: {
             statusCode: response.status,
             reason: response.statusText,
-            headers: Object.fromEntries(response.headers.entries()),
+            headers,
             body,
           },
         }
       } catch (err) {
         detach()
-        if (!alreadyAborted && signal?.aborted && err === signal.reason) {
+        if (signal?.aborted && err === signal.reason) {
           const aborted = new Error('Request aborted', { cause: err })
           aborted.name = 'AbortError'
           throw aborted
