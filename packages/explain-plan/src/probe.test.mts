@@ -8,6 +8,7 @@ function returningPlan(plan: unknown): { withClient: WithExplainClient; statemen
     run({
       async query(text) {
         statements.push(text)
+        if (text.includes('track_functions')) throw new Error('denied')
         return { rows: text.startsWith('EXPLAIN') ? [{ 'QUERY PLAN': [plan] }] : [] }
       },
     })
@@ -39,6 +40,7 @@ describe('explainProbe', () => {
     })
     expect(probe).toEqual({ settings: { enable_seqscan: 'off' }, total_cost: 7 })
     expect(probe.settings).not.toBe(settings)
+    expect(statements.join(' ')).not.toContain('pg_stat_xact_user_functions')
     expect(statements.find((s) => s.startsWith('EXPLAIN'))).toMatch(/^EXPLAIN \(FORMAT JSON\)/)
   })
 
