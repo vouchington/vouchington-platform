@@ -35,6 +35,10 @@ from `pg_prepared_statements`, and `pg_stat_xact_user_functions` deltas are retu
 `onCleanupError`. `client` needs only `query(text, values?) => Promise<{ rows }>`, which a `pg`
 client satisfies.
 
+With `planOnly: true`, captures skip function tracking and statistics reads and return
+`function_calls: []`. Plan-only captures and `explainProbe` therefore need no SET privilege on
+`track_functions` unless you explicitly request that setting.
+
 ## Probes
 
 `explainProbe(options)` plans a statement without running it under `localSettings` that force an

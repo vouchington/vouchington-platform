@@ -33,7 +33,7 @@ export interface ExplainAnalyzeOptions {
  * that is always rolled back, so data-modifying statements leave no trace.
  */
 export async function explainAnalyze(options: ExplainAnalyzeOptions): Promise<ExplainResult> {
-  const { name, text, values = [], onCleanupError = () => {} } = options
+  const { name, text, planOnly = false, values = [], onCleanupError = () => {} } = options
   const tag = `/* ${options.statementTag ?? 'explain-plan'} */`
   const jit = options.jit ?? 'off'
   const planCacheMode = options.planCacheMode ?? 'auto'
@@ -50,10 +50,12 @@ export async function explainAnalyze(options: ExplainAnalyzeOptions): Promise<Ex
     let prepared = false
     try {
       await client.query(`${tag} BEGIN`)
-      try {
-        await client.query(`${tag} SET LOCAL track_functions = 'all'`)
-      } catch (cause) {
-        throw new Error('EXPLAIN requires SET privilege on track_functions', { cause })
+      if (!planOnly) {
+        try {
+          await client.query(`${tag} SET LOCAL track_functions = 'all'`)
+        } catch (cause) {
+          throw new Error('EXPLAIN requires SET privilege on track_functions', { cause })
+        }
       }
       // Configure before PREPARE so generic planning and execution use identical settings.
       await client.query(
@@ -64,14 +66,13 @@ export async function explainAnalyze(options: ExplainAnalyzeOptions): Promise<Ex
       await client.query(`${tag} PREPARE ${preparedName} AS ${cleanText}`)
       prepared = true
       const argumentSql = await buildPreparedArgumentSql(client, preparedName, values, tag)
-      const explainText = buildExplainPreparedStatementText(
-        preparedName,
-        argumentSql,
-        options.planOnly,
-      )
-      const before = await readTransactionFunctionCalls(client, tag)
+      const explainText = buildExplainPreparedStatementText(preparedName, argumentSql, planOnly)
+      const before = planOnly ? undefined : await readTransactionFunctionCalls(client, tag)
       const queryResult = await client.query(explainText)
-      const calls = functionCallsSince(before, await readTransactionFunctionCalls(client, tag))
+      const calls =
+        before === undefined
+          ? []
+          : functionCallsSince(before, await readTransactionFunctionCalls(client, tag))
       await client.query(`${tag} DEALLOCATE ${preparedName}`)
       prepared = false
       await client.query(`${tag} ROLLBACK`)

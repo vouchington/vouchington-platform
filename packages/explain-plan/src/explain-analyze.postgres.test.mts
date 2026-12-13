@@ -77,6 +77,7 @@ describe('explainAnalyze against Postgres', () => {
         setupSql: 'SELECT 1',
       })
       expect(planOnly.execution_time_ms).toBe(0)
+      expect(planOnly.function_calls).toEqual([])
     } finally {
       await client.end()
     }
