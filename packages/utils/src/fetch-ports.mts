@@ -34,6 +34,16 @@ export interface LoopbackOptions {
   maxBindAttempts?: number
 }
 
+export class FetchSafePortExhaustedError extends Error {
+  readonly maxBindAttempts: number
+
+  constructor(maxBindAttempts: number) {
+    super(`No Fetch-safe loopback port available after ${maxBindAttempts} attempts`)
+    this.name = 'FetchSafePortExhaustedError'
+    this.maxBindAttempts = maxBindAttempts
+  }
+}
+
 function bind(server: LoopbackServer): Promise<void> {
   return new Promise((resolve, reject) => {
     function failed(error: unknown) {
@@ -92,7 +102,7 @@ export async function listenOnFetchSafeEphemeralPort(
       server.close((error) => (error ? reject(error) : resolve()))
     })
   }
-  throw new Error(`No Fetch-safe loopback port available after ${maxBindAttempts} attempts`)
+  throw new FetchSafePortExhaustedError(maxBindAttempts)
 }
 
 /** Returns the HTTP origin of a newly bound loopback server. */

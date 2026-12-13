@@ -59,6 +59,7 @@ the migration advisory lock is per database, and `VITEST_MAX_WORKERS` overrides 
 - `@vouchington/postgres/views` — managed view runner for SQL files and named generated SQL sources; behavior in `packages/postgres/README.md`
 - `@vouchington/utils` — dependency-free, runtime-portable explicit-subpath utilities; no source file imports a Node built-in
 - `@vouchington/server-utils` — dependency-free server-only explicit-subpath utilities for Node and Bun: `api-errors`, `child-process`, `error-tree`, `graceful-shutdown`, `http-signatures`, `jsonl-partition-writer` (buffered per-partition JSON Lines file appender with injected paths and error sink), `provider-replay` (recorded HTTP responses for Fetch and AWS SDK tests), `token-secrets`, `url-signing`, and `web-push-vapid`
+- `@vouchington/utils/fetch-ports` — loopback listeners throw `FetchSafePortExhaustedError` with `maxBindAttempts` when all attempts are exhausted
 - `@vouchington/utils/sentry-envelope` and `/scopes` — injected envelope limits and scope catalogs
 - `@vouchington/utils/terminal-job-removal` — injected-client WATCH and atomic removal of terminal jobs
 - `@vouchington/utils/script-registry` — exit-time release of injected native script handles
