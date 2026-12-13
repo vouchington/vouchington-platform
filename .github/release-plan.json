@@ -1,13 +1,13 @@
 {
-  "changedManifests": ["packages/postgres/package.json"],
+  "changedManifests": ["packages/server-utils/package.json"],
   "releases": [
     {
       "bump": "patch",
-      "directory": "postgres",
-      "fromVersion": "0.6.3",
-      "name": "@vouchington/postgres",
-      "toVersion": "0.6.4"
+      "directory": "server-utils",
+      "fromVersion": "0.1.0",
+      "name": "@vouchington/server-utils",
+      "toVersion": "0.1.1"
     }
   ],
-  "selectedPackage": "@vouchington/postgres"
+  "selectedPackage": "@vouchington/server-utils"
 }
