@@ -37,8 +37,12 @@ describe('createPlanCapture', () => {
   })
 
   it('defaults the time to now and omits absent metadata', () => {
+    const before = Date.now()
     const made = createPlanCapture({ passes: [[]], completedScenarioIds: [] })
-    expect(Date.parse(made.created_at)).not.toBeNaN()
+    const after = Date.now()
+    const createdAt = Date.parse(made.created_at)
+    expect(createdAt).toBeGreaterThanOrEqual(before)
+    expect(createdAt).toBeLessThanOrEqual(after)
     expect('metadata' in made).toBe(false)
   })
 

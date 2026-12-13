@@ -3,7 +3,7 @@ import { PLAN_CAPTURE_FORMAT, PLAN_CAPTURE_VERSION, type PlanCapture } from './c
 /** A plan-capture document that is not valid JSON or does not match the format. */
 export class PlanCaptureFormatError extends Error {
   override name = 'PlanCaptureFormatError'
-  /** JSON path of the offending value, such as `passes[0][3].name`. */
+  /** JSON path of the offending value, such as `$.passes[0][3].name`. */
   readonly path: string
 
   constructor(path: string, message: string, options?: ErrorOptions) {
