@@ -74,7 +74,7 @@ afterEach(() => rm(cacheDir, { recursive: true, force: true }))
 const ok = () =>
   vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => new Response(payload))
 
-type Step = 'ok' | 'hang' | 'stall' | 'throw' | 'reset' | number
+type Step = 'ok' | 'hang' | 'stall' | 'stall-now' | 'throw' | 'reset' | number
 /** Answers each call with the next step; the last step repeats. */
 const scripted = (...steps: Step[]) =>
   vi.fn(async (_url: string, init: { signal: AbortSignal }) => {
@@ -82,6 +82,11 @@ const scripted = (...steps: Step[]) =>
     if (step === 'ok') return new Response(payload)
     if (step === 'throw') throw new TypeError('fetch failed')
     if (step === 'stall') return new Response(new ReadableStream())
+    if (step === 'stall-now') {
+      // Fires the armed stall timer on the faked clock, so no real time decides the outcome.
+      vi.advanceTimersByTime(60_000)
+      return new Response(new ReadableStream())
+    }
     if (step === 'reset') {
       return new Response(
         new ReadableStream({
@@ -155,9 +160,22 @@ describe('ensureAwsEmulatorBinary', () => {
   })
 
   it('retries transport errors and stalls, then succeeds', async () => {
-    const fetchMock = scripted('throw', 'reset', 'stall', 'ok')
-    await ensureAwsEmulatorBinary({ ...fast, pin, cacheDir, fetch: fetchMock, attempts: 4 })
-    expect(fetchMock).toHaveBeenCalledTimes(4)
+    // Only the stall timer runs on the fake clock; the retry delay uses node:timers/promises.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      const fetchMock = scripted('throw', 'reset', 'stall-now', 'ok')
+      await ensureAwsEmulatorBinary({
+        ...fast,
+        pin,
+        cacheDir,
+        fetch: fetchMock,
+        attempts: 4,
+        stallTimeoutMs: 60_000,
+      })
+      expect(fetchMock).toHaveBeenCalledTimes(4)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('gives up after the last attempt with the URL, status and cause', async () => {
