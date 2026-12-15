@@ -124,8 +124,8 @@ importers:
   packages/crawler-html:
     dependencies:
       '@jongleberry/vurst-html':
-        specifier: ^0.4.3
-        version: 0.4.4
+        specifier: ^0.5.1
+        version: 0.5.1
 
   packages/csv:
     dependencies:
@@ -272,8 +272,8 @@ importers:
   packages/mcp-server:
     dependencies:
       '@jongleberry/vurst-prompt':
-        specifier: ^0.4.3
-        version: 0.4.4
+        specifier: ^0.5.1
+        version: 0.5.1
       ajv:
         specifier: ^8.20.0
         version: 8.20.0
@@ -1157,38 +1157,38 @@ packages:
     resolution: {integrity: sha512-19sc3Fj1XUDR8WISg7Pn1EfDgIBCUWqJSRm+0eXc4m1EOuZYv70bI0Jbca9i+42LUZD5IBmfUfc2XNQPH+vTxQ==}
     engines: {node: '>=24.0.0'}
 
-  '@jongleberry/vurst-html-darwin-arm64@0.4.4':
-    resolution: {integrity: sha512-TK0RYNzrrcwbxSwH5A0kmoa7Sfr9RTj7PpBD55HXUwhQbWU/zQXqlzuGXIKSROrKXpbkHtjmFz+YGg8LUg14Tw==}
+  '@jongleberry/vurst-html-darwin-arm64@0.5.1':
+    resolution: {integrity: sha512-PF6+NHOCPpFVJNzNpI8SufquDI/dBo9CG1etdcyD8959CdyAtq1N8zOtdGIVRxjtYJDYEH8bVzRQcn6zelUzgw==}
     engines: {node: '>= 18'}
     cpu: [arm64]
     os: [darwin]
 
-  '@jongleberry/vurst-html-darwin-x64@0.4.4':
-    resolution: {integrity: sha512-sIm33pTOxla62qQycf1ZnUE0XhMTXL0rOx/kMJP8gGp1tQ4sED3G0EVZjmlCaAZB11lNvXqrhteIjqdWtdRZfQ==}
+  '@jongleberry/vurst-html-darwin-x64@0.5.1':
+    resolution: {integrity: sha512-FfTQ0EVPhNTMvFjVYmPhxf52nn/bu6jgzZF/idw5Clbh98j7cpQNrDweISNTBW5LZc27FBbQAZBJmCt663y/ZQ==}
     engines: {node: '>= 18'}
     cpu: [x64]
     os: [darwin]
 
-  '@jongleberry/vurst-html-linux-arm64-gnu@0.4.4':
-    resolution: {integrity: sha512-GoF9L1hHDyXvIBPwkyGQtPRsUo5BScr5ciLbN/n9/68okLprI3hkGojkaH/vqtoSssQ6L7iM7BOdFDyep/jR4A==}
+  '@jongleberry/vurst-html-linux-arm64-gnu@0.5.1':
+    resolution: {integrity: sha512-7JPxfhfBJRrISNpOv0LKnz27dsaDd96et0ohJpOzKI0YLdzCUWI1nRO0DJtl9KDlk0pYcLyJW6o2BzzbFZBUQg==}
     engines: {node: '>= 18'}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@jongleberry/vurst-html-linux-x64-gnu@0.4.4':
-    resolution: {integrity: sha512-Kh5o1VmxVnwbwTG2GoXNQu5LcuqQRfEc/yyuGg3T9tDvP+hKVZYhzq5KI1WOfjWJSXUuLkddw5sPks4I23WhdA==}
+  '@jongleberry/vurst-html-linux-x64-gnu@0.5.1':
+    resolution: {integrity: sha512-5H2F4uFKxEtdIWuffJb/kXgG/iGBCe5OhjiEnDiKxHzZMF4Qp8w8Z7vTT6YSLvqAKqXAMr0P1gzkysutXDTrAw==}
     engines: {node: '>= 18'}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@jongleberry/vurst-html@0.4.4':
-    resolution: {integrity: sha512-KKR8HYWeny40uP+6gktjgDu9M2JDfyiXZjnIxs0ERJZ9ePIB576ZjxY/te6te4uh3XUKjt8ZGf+p9ZKWdWW2iQ==}
+  '@jongleberry/vurst-html@0.5.1':
+    resolution: {integrity: sha512-RYkiqXTP7bWWAC20Kb4gKBiZWjhUk1bQp4t6Xk4VuBC3gkvcecJns7dbauy7rDuhKRjXfSekCVFX4NmZO86PRg==}
     engines: {node: '>= 18'}
 
-  '@jongleberry/vurst-prompt@0.4.4':
-    resolution: {integrity: sha512-1HuLum8dXRyXswiDrp/l4AG8niTbyN+QIPD6iqg9TL6K2GjHhCcZCqv7HadBBYvl5ZgDg9xXLizszA0imdceCQ==}
+  '@jongleberry/vurst-prompt@0.5.1':
+    resolution: {integrity: sha512-5a75vEUSW0wO/dLT7PZ+yDlLZWpczHjAV52zrUKjqfuoli/QFzDwehp4oGBXTQlJTFsJAXeT4VuOT7hfnFTydw==}
     engines: {node: '>= 18'}
 
   '@jridgewell/gen-mapping@0.3.13':
@@ -4794,28 +4794,28 @@ snapshots:
       negotiator: 1.1.0
       type-is: 3.0.0
 
-  '@jongleberry/vurst-html-darwin-arm64@0.4.4':
+  '@jongleberry/vurst-html-darwin-arm64@0.5.1':
     optional: true
 
-  '@jongleberry/vurst-html-darwin-x64@0.4.4':
+  '@jongleberry/vurst-html-darwin-x64@0.5.1':
     optional: true
 
-  '@jongleberry/vurst-html-linux-arm64-gnu@0.4.4':
+  '@jongleberry/vurst-html-linux-arm64-gnu@0.5.1':
     optional: true
 
-  '@jongleberry/vurst-html-linux-x64-gnu@0.4.4':
+  '@jongleberry/vurst-html-linux-x64-gnu@0.5.1':
     optional: true
 
-  '@jongleberry/vurst-html@0.4.4':
+  '@jongleberry/vurst-html@0.5.1':
     optionalDependencies:
-      '@jongleberry/vurst-html-darwin-arm64': 0.4.4
-      '@jongleberry/vurst-html-darwin-x64': 0.4.4
-      '@jongleberry/vurst-html-linux-arm64-gnu': 0.4.4
-      '@jongleberry/vurst-html-linux-x64-gnu': 0.4.4
+      '@jongleberry/vurst-html-darwin-arm64': 0.5.1
+      '@jongleberry/vurst-html-darwin-x64': 0.5.1
+      '@jongleberry/vurst-html-linux-arm64-gnu': 0.5.1
+      '@jongleberry/vurst-html-linux-x64-gnu': 0.5.1
 
-  '@jongleberry/vurst-prompt@0.4.4':
+  '@jongleberry/vurst-prompt@0.5.1':
     dependencies:
-      '@jongleberry/vurst-html': 0.4.4
+      '@jongleberry/vurst-html': 0.5.1
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:

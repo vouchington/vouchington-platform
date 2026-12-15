@@ -56,7 +56,7 @@
     "prepack": "pnpm run build"
   },
   "dependencies": {
-    "@jongleberry/vurst-prompt": "^0.4.3",
+    "@jongleberry/vurst-prompt": "^0.5.1",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1"
   },
