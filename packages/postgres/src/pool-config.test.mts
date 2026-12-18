@@ -8,8 +8,47 @@ describe('PostgreSQL pool configuration', () => {
       common: { connectionTimeoutMillis: 5_000, options: '-c jit=off' },
       advisoryLockMax: 4,
       readMax: 20,
+      readMin: 0,
       writeMax: 20,
+      writeMin: 0,
     })
+  })
+
+  it('keeps read and write pool minimums when set', () => {
+    const config = getPsqlPoolConfiguration({
+      NODE_ENV: 'production',
+      PG_READ_POOL_MAX: '4',
+      PG_READ_POOL_MIN: '2',
+      PG_WRITE_POOL_MAX: '3',
+      PG_WRITE_POOL_MIN: '3',
+    })
+    expect(config).toMatchObject({ readMin: 2, writeMin: 3 })
+  })
+
+  it('rejects pool minimums that are not non-negative integers', () => {
+    expect(() =>
+      getPsqlPoolConfiguration({ NODE_ENV: 'production', PG_READ_POOL_MIN: '-1' }),
+    ).toThrow('PG_READ_POOL_MIN must be a non-negative integer, got "-1"')
+    expect(() =>
+      getPsqlPoolConfiguration({ NODE_ENV: 'production', PG_WRITE_POOL_MIN: '1.5' }),
+    ).toThrow('PG_WRITE_POOL_MIN must be a non-negative integer, got "1.5"')
+  })
+
+  it('rejects pool minimums above their pool max', () => {
+    expect(() =>
+      getPsqlPoolConfiguration({
+        NODE_ENV: 'production',
+        PG_READ_POOL_MAX: '4',
+        PG_READ_POOL_MIN: '5',
+      }),
+    ).toThrow('PG_READ_POOL_MIN must be less than or equal to the read pool max (4), got 5')
+    expect(() =>
+      getPsqlPoolConfiguration({
+        NODE_ENV: 'production',
+        PG_POOL_MAX: '2',
+        PG_WRITE_POOL_MIN: '3',
+      }),
+    ).toThrow('PG_WRITE_POOL_MIN must be less than or equal to the write pool max (2), got 3')
   })
 
   it('constrains the default advisory-lock pool to a smaller write pool', () => {
@@ -69,8 +108,10 @@ describe('PostgreSQL pool configuration', () => {
       NODE_ENV: 'test',
       PG_CONNECTION_TIMEOUT_MS: '1',
       PG_READ_POOL_MAX: '2',
+      PG_READ_POOL_MIN: '2',
       PG_TEST_POOL_MAX: '6',
       PG_WRITE_POOL_MAX: '3',
+      PG_WRITE_POOL_MIN: '1',
     })
     expect(config.common).toMatchObject({
       allowExitOnIdle: true,
@@ -82,6 +123,7 @@ describe('PostgreSQL pool configuration', () => {
     expect(config.readMax).toBe(6)
     expect(config.writeMax).toBe(6)
     expect(config.advisoryLockMax).toBe(4)
+    expect(config).toMatchObject({ readMin: 0, writeMin: 0 })
   })
 
   it('rejects an oversized advisory-lock pool in tests', () => {
