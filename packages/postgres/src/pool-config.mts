@@ -1,6 +1,6 @@
 import type { PoolConfig } from 'pg'
 
-import { positiveInteger } from './env-integers.mts'
+import { nonNegativeInteger, positiveInteger } from './env-integers.mts'
 
 const DEFAULT_POOL_MAX = 20
 const DEFAULT_CONNECTION_TIMEOUT_MS = 5_000
@@ -10,7 +10,9 @@ export interface PsqlPoolConfiguration {
   common: PoolConfig & { allowExitOnIdle?: boolean }
   advisoryLockMax: number
   readMax: number
+  readMin: number
   writeMax: number
+  writeMin: number
 }
 
 export function getPsqlPoolConfiguration(
@@ -35,7 +37,9 @@ export function getPsqlPoolConfiguration(
       },
       advisoryLockMax,
       readMax: max,
+      readMin: 0,
       writeMax: max,
+      writeMin: 0,
     }
   }
 
@@ -48,6 +52,8 @@ export function getPsqlPoolConfiguration(
     Math.min(DEFAULT_ADVISORY_LOCK_POOL_MAX, writeMax),
   )
   assertAdvisoryLockMax(advisoryLockMax, writeMax)
+  const readMin = poolMin(env, 'PG_READ_POOL_MIN', 'read', readMax)
+  const writeMin = poolMin(env, 'PG_WRITE_POOL_MIN', 'write', writeMax)
   return {
     common: {
       connectionTimeoutMillis: positiveInteger(
@@ -62,8 +68,20 @@ export function getPsqlPoolConfiguration(
     },
     advisoryLockMax,
     readMax,
+    readMin,
     writeMax,
+    writeMin,
   }
+}
+
+function poolMin(env: NodeJS.ProcessEnv, name: string, pool: string, max: number): number {
+  const min = nonNegativeInteger(env, name, 0)
+  if (min > max) {
+    throw new Error(
+      `${name} must be less than or equal to the ${pool} pool max (${max}), got ${min}`,
+    )
+  }
+  return min
 }
 
 function assertAdvisoryLockMax(advisoryLockMax: number, writeMax: number): void {

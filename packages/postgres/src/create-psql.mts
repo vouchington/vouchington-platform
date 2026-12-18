@@ -29,6 +29,7 @@ export function createPsql(options: CreatePsqlOptions): Psql {
     ...poolConfiguration.common,
     connectionString,
     max: poolConfiguration.writeMax,
+    min: poolConfiguration.writeMin,
   })
   const advisoryLockPool = new pg.Pool({
     ...poolConfiguration.common,
@@ -39,6 +40,7 @@ export function createPsql(options: CreatePsqlOptions): Psql {
     ...poolConfiguration.common,
     connectionString: readConnectionString,
     max: poolConfiguration.readMax,
+    min: poolConfiguration.readMin,
   })
   for (const pool of [writePool, readPool, advisoryLockPool]) {
     pool.on('error', errorHandler)
