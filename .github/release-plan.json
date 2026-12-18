@@ -1,13 +1,13 @@
 {
-  "changedManifests": ["packages/explain-plan/package.json"],
+  "changedManifests": ["packages/postgres/package.json"],
   "releases": [
     {
       "bump": "minor",
-      "directory": "explain-plan",
-      "fromVersion": "0.1.0",
-      "name": "@vouchington/explain-plan",
-      "toVersion": "0.2.0"
+      "directory": "postgres",
+      "fromVersion": "0.7.0",
+      "name": "@vouchington/postgres",
+      "toVersion": "0.8.0"
     }
   ],
-  "selectedPackage": "@vouchington/explain-plan"
+  "selectedPackage": "@vouchington/postgres"
 }
