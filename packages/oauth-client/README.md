@@ -7,6 +7,9 @@ provider redemption, ID-token verification) live in `@vouchington/utils`.
 `@atproto/oauth-client-node` is a peer dependency because its store types appear in this
 package's public API.
 
+Compatibility: the next release (0.4.0) requires `@atproto/oauth-client-node` `^0.6.0` and
+`@atproto/jwk` 0.9. The 0.3.x line is the one for `@atproto/oauth-client-node` 0.5.
+
 ```ts
 import { createAtprotoOAuthClient, parseEcKeyset } from '@vouchington/oauth-client/atproto'
 
