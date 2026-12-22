@@ -38,8 +38,9 @@ const client = createAtprotoOAuthClient({
   hop and after DNS resolution. It resolves hostnames with a DNS resolver (2-second timeout, 2
   tries), not `dns.lookup`, so `/etc/hosts` entries and search domains do not apply.
   The guard is an undici `dispatcher`, so your `fetch` must honor that init option, or replace it
-  with a proxy that enforces the destination policy itself. Bun's global `fetch` ignores it, so on
-  Bun pass the `fetch` from the `undici` package; passing the global one throws.
+  with a proxy that enforces the destination policy itself. Bun's global `fetch` ignores it, and
+  so does the built-in that Bun substitutes for a plain `undici` import; passing either throws. On
+  Bun, pass the `fetch` from `undici/index.js`, which is the installed package.
   `operationSignal` is combined with each request's own signal. Without `requestLock` the SDK uses
   an in-process lock, so supply one if several processes refresh the same session.
 

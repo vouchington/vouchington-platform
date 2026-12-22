@@ -19,15 +19,22 @@ export interface AtprotoOAuthClientOptions {
   requestLock?: NodeOAuthClientOptions['requestLock']
 }
 
+/** Bun has two such fetches: the global one, and the built-in it substitutes for `undici`. */
+function ignoresDispatcher(fetch: Fetch): boolean {
+  if (process.versions.undici) return false
+  const builtin = process.getBuiltinModule('undici') as { fetch?: unknown } | undefined
+  return fetch === globalThis.fetch || fetch === builtin?.fetch
+}
+
 /**
  * Builds the SDK client. Every request, including handle resolution, goes through the injected
  * fetch behind a guard that rejects non-unicast destinations.
  */
 export function createAtprotoOAuthClient(options: AtprotoOAuthClientOptions): NodeOAuthClient {
   const { operationSignal } = options
-  if (!process.versions.undici && options.fetch === globalThis.fetch) {
+  if (ignoresDispatcher(options.fetch)) {
     throw new TypeError(
-      "This runtime's global fetch ignores the undici dispatcher that blocks private addresses; pass the fetch from the undici package",
+      "This runtime's own fetch ignores the undici dispatcher that blocks private addresses; pass the fetch from undici/index.js",
     )
   }
   const injectedFetch = splitRequests(options.fetch)

@@ -111,6 +111,7 @@ export function splitRequests(fetch: Fetch): Fetch {
       method: input.method,
       headers: input.headers,
       redirect: input.redirect,
+      mode: input.mode,
       cache: input.cache,
       ...init,
       signal: init?.signal ?? input.signal,

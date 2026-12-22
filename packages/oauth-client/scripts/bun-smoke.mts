@@ -50,6 +50,8 @@ const rejects = async (promise: Promise<unknown>, reason: string) => {
 }
 
 assert.throws(() => build(globalThis.fetch), /ignores the undici dispatcher/u)
+const builtinUndici = process.getBuiltinModule('undici') as unknown as { fetch: unknown }
+assert.throws(() => build(builtinUndici.fetch), /ignores the undici dispatcher/u)
 await rejects(send(undiciFetch, origin), 'Hostname is a non-unicast address')
 
 dns.promises.Resolver.prototype.resolve4 = (async () => ['127.0.0.1']) as never

@@ -120,11 +120,12 @@ describe('splitRequests', () => {
         headers,
         body: 'grant',
         redirect: 'error',
+        mode: 'same-origin',
       }),
     )
     const [url, init] = sent[0]!
     expect(url).toBe('https://pds.example.org/token')
-    expect(init).toMatchObject({ method: 'POST', redirect: 'error' })
+    expect(init).toMatchObject({ method: 'POST', redirect: 'error', mode: 'same-origin' })
     expect(new Headers(init!.headers).get('dpop')).toBe('proof')
     expect(new TextDecoder().decode(init!.body as ArrayBuffer)).toBe('grant')
   })
