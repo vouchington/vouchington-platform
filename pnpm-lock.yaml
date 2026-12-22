@@ -212,7 +212,7 @@ importers:
     dependencies:
       '@jongleberry/api-server':
         specifier: ^3.1.0
-        version: 3.1.0
+        version: 3.1.1
       ssrf-guard:
         specifier: ^2.3.0
         version: 2.3.0
@@ -381,7 +381,7 @@ importers:
     devDependencies:
       '@jongleberry/api-server':
         specifier: ^3.1.0
-        version: 3.1.0
+        version: 3.1.1
       valkyries:
         specifier: ^0.17.0
         version: 0.17.0
@@ -497,7 +497,7 @@ importers:
     dependencies:
       '@jongleberry/api-server':
         specifier: ^3.1.0
-        version: 3.1.0
+        version: 3.1.1
 
   packages/worker-runtime:
     devDependencies:
@@ -1162,8 +1162,8 @@ packages:
   '@isaacs/nonrecursive-glob-match@1.1.0':
     resolution: {integrity: sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw==}
 
-  '@jongleberry/api-server@3.1.0':
-    resolution: {integrity: sha512-19sc3Fj1XUDR8WISg7Pn1EfDgIBCUWqJSRm+0eXc4m1EOuZYv70bI0Jbca9i+42LUZD5IBmfUfc2XNQPH+vTxQ==}
+  '@jongleberry/api-server@3.1.1':
+    resolution: {integrity: sha512-A8zG+3X4rSiwoC5ijWzYQLDA7StLUk6jx9ti65cQLCtMPw/9SO9NPS77L/2wFxi6VSPGSeZshxktItna0UM/6Q==}
     engines: {node: '>=24.0.0'}
 
   '@jongleberry/vurst-html-darwin-arm64@0.5.1':
@@ -2591,9 +2591,9 @@ packages:
     resolution: {integrity: sha512-cgnQ88TRrWcC7pVq46RzJVRMktu3W2RcbnoidnfBsl1bmDCBwJS/udcIZpKoCrbAYYaCqsz1yZCVIgbIaU3ddQ==}
     engines: {node: '>=22.12.0'}
 
-  compressible@2.0.18:
-    resolution: {integrity: sha512-AF3r7P5dWxL8MxyITRMlORQNaOA2IkAFaTr4k7BUumjPtRpGDTZpl0Pb1XCO6JeDCBdp126Cgs9sMxqSjgYyRg==}
-    engines: {node: '>= 0.6'}
+  compressible@3.0.0:
+    resolution: {integrity: sha512-VxAG7Z8jgSOZArLG/3VOfNP6vV8tyngpd2084kXccI5fMnrtj++K6dxZ0Az7SdFlTfrMZR/stHjYbqpquaJi9g==}
+    engines: {node: '>=22'}
 
   conf@15.1.0:
     resolution: {integrity: sha512-Uy5YN9KEu0WWDaZAVJ5FAmZoaJt9rdK6kH+utItPyGsCqCgaTKkrmZx3zoE0/3q6S3bcp3Ihkk+ZqPxWxFK5og==}
@@ -4791,10 +4791,10 @@ snapshots:
 
   '@isaacs/nonrecursive-glob-match@1.1.0': {}
 
-  '@jongleberry/api-server@3.1.0':
+  '@jongleberry/api-server@3.1.1':
     dependencies:
       bytes: 3.1.2
-      compressible: 2.0.18
+      compressible: 3.0.0
       cookie: 2.0.1
       find-my-way: 9.9.0
       http-assert: 1.5.0
@@ -5882,9 +5882,9 @@ snapshots:
 
   commander@15.1.0: {}
 
-  compressible@2.0.18:
+  compressible@3.0.0:
     dependencies:
-      mime-db: 1.54.0
+      content-type: 3.1.1
 
   conf@15.1.0:
     dependencies:
