@@ -23,8 +23,8 @@
   "types": "./dist/index.d.mts",
   "exports": {
     ".": {
-      "aot": "./dist/index.aot.ts",
       "types": "./dist/index.d.mts",
+      "aot": "./dist/index.aot.ts",
       "import": "./dist/index.mjs",
       "default": "./dist/index.mjs"
     }

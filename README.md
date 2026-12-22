@@ -122,8 +122,9 @@ Normal releases use the `Release` workflow and npm trusted publishing (OIDC); th
 ### Bun ahead-of-time compilation
 
 Run `pnpm run build` at the workspace root before packing. After each package builds with
-TypeScript, the workspace writes typed modules alongside the JavaScript in `dist`. The first
-`aot` export condition selects these modules for Bun's experimental compiler. Relative imports
+TypeScript, the workspace writes typed modules alongside the JavaScript in `dist`. The `types`
+condition comes first so TypeScript resolves declarations even when consumers enable `aot`.
+Bun's experimental compiler selects `aot` before the JavaScript conditions. Relative imports
 share modules across entries, and package imports stay external. The browser packages
 `api-client`, `html-sanitizer`, and `script-loader` and the development tool `explain-plan`
 keep their existing exports.

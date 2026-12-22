@@ -18,38 +18,38 @@
   "type": "module",
   "exports": {
     "./types": {
-      "aot": "./dist/types.aot.ts",
       "types": "./dist/types.d.mts",
+      "aot": "./dist/types.aot.ts",
       "import": "./dist/types.mjs",
       "default": "./dist/types.mjs"
     },
     "./schema": {
-      "aot": "./dist/schema/index.aot.ts",
       "types": "./dist/schema/index.d.mts",
+      "aot": "./dist/schema/index.aot.ts",
       "import": "./dist/schema/index.mjs",
       "default": "./dist/schema/index.mjs"
     },
     "./tools": {
-      "aot": "./dist/tools/index.aot.ts",
       "types": "./dist/tools/index.d.mts",
+      "aot": "./dist/tools/index.aot.ts",
       "import": "./dist/tools/index.mjs",
       "default": "./dist/tools/index.mjs"
     },
     "./results": {
-      "aot": "./dist/results/index.aot.ts",
       "types": "./dist/results/index.d.mts",
+      "aot": "./dist/results/index.aot.ts",
       "import": "./dist/results/index.mjs",
       "default": "./dist/results/index.mjs"
     },
     "./untrusted": {
-      "aot": "./dist/untrusted/index.aot.ts",
       "types": "./dist/untrusted/index.d.mts",
+      "aot": "./dist/untrusted/index.aot.ts",
       "import": "./dist/untrusted/index.mjs",
       "default": "./dist/untrusted/index.mjs"
     },
     "./http": {
-      "aot": "./dist/http/index.aot.ts",
       "types": "./dist/http/index.d.mts",
+      "aot": "./dist/http/index.aot.ts",
       "import": "./dist/http/index.mjs",
       "default": "./dist/http/index.mjs"
     }

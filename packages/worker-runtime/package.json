@@ -23,32 +23,32 @@
   "types": "./dist/index.d.mts",
   "exports": {
     ".": {
-      "aot": "./dist/index.aot.ts",
       "types": "./dist/index.d.mts",
+      "aot": "./dist/index.aot.ts",
       "import": "./dist/index.mjs",
       "default": "./dist/index.mjs"
     },
     "./glide-mq": {
-      "aot": "./dist/glide-mq/index.aot.ts",
       "types": "./dist/glide-mq/index.d.mts",
+      "aot": "./dist/glide-mq/index.aot.ts",
       "import": "./dist/glide-mq/index.mjs",
       "default": "./dist/glide-mq/index.mjs"
     },
     "./sqs": {
-      "aot": "./dist/sqs/index.aot.ts",
       "types": "./dist/sqs/index.d.mts",
+      "aot": "./dist/sqs/index.aot.ts",
       "import": "./dist/sqs/index.mjs",
       "default": "./dist/sqs/index.mjs"
     },
     "./schedule-manifest": {
-      "aot": "./dist/schedule-manifest/index.aot.ts",
       "types": "./dist/schedule-manifest/index.d.mts",
+      "aot": "./dist/schedule-manifest/index.aot.ts",
       "import": "./dist/schedule-manifest/index.mjs",
       "default": "./dist/schedule-manifest/index.mjs"
     },
     "./testing": {
-      "aot": "./dist/testing/index.aot.ts",
       "types": "./dist/testing/index.d.mts",
+      "aot": "./dist/testing/index.aot.ts",
       "import": "./dist/testing/index.mjs",
       "default": "./dist/testing/index.mjs"
     }

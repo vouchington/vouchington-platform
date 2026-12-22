@@ -21,44 +21,44 @@
   "type": "module",
   "exports": {
     "./ses": {
-      "aot": "./dist/ses.aot.ts",
       "types": "./dist/ses.d.mts",
+      "aot": "./dist/ses.aot.ts",
       "import": "./dist/ses.mjs",
       "default": "./dist/ses.mjs"
     },
     "./sqs": {
-      "aot": "./dist/sqs.aot.ts",
       "types": "./dist/sqs.d.mts",
+      "aot": "./dist/sqs.aot.ts",
       "import": "./dist/sqs.mjs",
       "default": "./dist/sqs.mjs"
     },
     "./firehose": {
-      "aot": "./dist/firehose.aot.ts",
       "types": "./dist/firehose.d.mts",
+      "aot": "./dist/firehose.aot.ts",
       "import": "./dist/firehose.mjs",
       "default": "./dist/firehose.mjs"
     },
     "./cloudwatch": {
-      "aot": "./dist/cloudwatch.aot.ts",
       "types": "./dist/cloudwatch.d.mts",
+      "aot": "./dist/cloudwatch.aot.ts",
       "import": "./dist/cloudwatch.mjs",
       "default": "./dist/cloudwatch.mjs"
     },
     "./request-handler": {
-      "aot": "./dist/request-handler.aot.ts",
       "types": "./dist/request-handler.d.mts",
+      "aot": "./dist/request-handler.aot.ts",
       "import": "./dist/request-handler.mjs",
       "default": "./dist/request-handler.mjs"
     },
     "./errors": {
-      "aot": "./dist/errors.aot.ts",
       "types": "./dist/errors.d.mts",
+      "aot": "./dist/errors.aot.ts",
       "import": "./dist/errors.mjs",
       "default": "./dist/errors.mjs"
     },
     "./testing": {
-      "aot": "./dist/testing/index.aot.ts",
       "types": "./dist/testing/index.d.mts",
+      "aot": "./dist/testing/index.aot.ts",
       "import": "./dist/testing/index.mjs",
       "default": "./dist/testing/index.mjs"
     }

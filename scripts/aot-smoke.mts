@@ -52,7 +52,7 @@ export function checkPackedAot(dir: string): void {
     assert.deepEqual(packed.exports, pkg.exports)
     for (const [key, entry] of Object.entries(packed.exports)) {
       const id = pkg.name + key.slice(1)
-      assert.equal(Object.keys(entry)[0], 'aot', id)
+      assert.deepEqual(Object.keys(entry), ['types', 'aot', 'import', 'default'], id)
       assert.ok(entry.aot && existsSync(join(root, entry.aot)), id)
       const variable = 'entry' + lines.length
       // A JS fallback can expose the same names. It cannot share the typed module's functions.

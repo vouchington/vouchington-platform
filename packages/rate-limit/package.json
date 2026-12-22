@@ -20,14 +20,14 @@
   "types": "./dist/index.d.mts",
   "exports": {
     ".": {
-      "aot": "./dist/index.aot.ts",
       "types": "./dist/index.d.mts",
+      "aot": "./dist/index.aot.ts",
       "import": "./dist/index.mjs",
       "default": "./dist/index.mjs"
     },
     "./edge": {
-      "aot": "./dist/edge/index.aot.ts",
       "types": "./dist/edge/index.d.mts",
+      "aot": "./dist/edge/index.aot.ts",
       "import": "./dist/edge/index.mjs",
       "default": "./dist/edge/index.mjs"
     }
