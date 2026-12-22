@@ -23,16 +23,19 @@
   "types": "./dist/index.d.mts",
   "exports": {
     ".": {
+      "aot": "./dist/index.aot.ts",
       "types": "./dist/index.d.mts",
       "import": "./dist/index.mjs",
       "default": "./dist/index.mjs"
     },
     "./fetch": {
+      "aot": "./dist/fetch.aot.ts",
       "types": "./dist/fetch.d.mts",
       "import": "./dist/fetch.mjs",
       "default": "./dist/fetch.mjs"
     },
     "./dispatchers": {
+      "aot": "./dist/dispatchers.aot.ts",
       "types": "./dist/dispatchers.d.mts",
       "import": "./dist/dispatchers.mjs",
       "default": "./dist/dispatchers.mjs"

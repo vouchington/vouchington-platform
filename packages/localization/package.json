@@ -23,11 +23,13 @@
   "types": "./dist/index.d.mts",
   "exports": {
     ".": {
+      "aot": "./dist/index.aot.ts",
       "types": "./dist/index.d.mts",
       "import": "./dist/index.mjs",
       "default": "./dist/index.mjs"
     },
     "./react": {
+      "aot": "./dist/react/index.aot.ts",
       "types": "./dist/react/index.d.mts",
       "import": "./dist/react/index.mjs",
       "default": "./dist/react/index.mjs"

@@ -15,7 +15,7 @@
   },
   "type": "module",
   "scripts": {
-    "build": "pnpm -r run build",
+    "build": "pnpm -r run build && node scripts/build-aot.mts",
     "typecheck": "tsc --noEmit --project tsconfig.json && tsc --noEmit --project packages/script-loader/tsconfig.json",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",

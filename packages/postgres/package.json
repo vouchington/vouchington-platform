@@ -23,36 +23,43 @@
   "types": "./dist/index.d.mts",
   "exports": {
     ".": {
+      "aot": "./dist/index.aot.ts",
       "types": "./dist/index.d.mts",
       "import": "./dist/index.mjs",
       "default": "./dist/index.mjs"
     },
     "./testing": {
+      "aot": "./dist/testing/index.aot.ts",
       "types": "./dist/testing/index.d.mts",
       "import": "./dist/testing/index.mjs",
       "default": "./dist/testing/index.mjs"
     },
     "./pg-schema-snapshot": {
+      "aot": "./dist/pg-schema-snapshot/index.aot.ts",
       "types": "./dist/pg-schema-snapshot/index.d.mts",
       "import": "./dist/pg-schema-snapshot/index.mjs",
       "default": "./dist/pg-schema-snapshot/index.mjs"
     },
     "./views": {
+      "aot": "./dist/views/index.aot.ts",
       "types": "./dist/views/index.d.mts",
       "import": "./dist/views/index.mjs",
       "default": "./dist/views/index.mjs"
     },
     "./query-telemetry": {
+      "aot": "./dist/query-telemetry/index.aot.ts",
       "types": "./dist/query-telemetry/index.d.mts",
       "import": "./dist/query-telemetry/index.mjs",
       "default": "./dist/query-telemetry/index.mjs"
     },
     "./partitions": {
+      "aot": "./dist/partitions/index.aot.ts",
       "types": "./dist/partitions/index.d.mts",
       "import": "./dist/partitions/index.mjs",
       "default": "./dist/partitions/index.mjs"
     },
     "./catalog-guarded-ddl": {
+      "aot": "./dist/catalog-guarded-ddl/index.aot.ts",
       "types": "./dist/catalog-guarded-ddl/index.d.mts",
       "import": "./dist/catalog-guarded-ddl/index.mjs",
       "default": "./dist/catalog-guarded-ddl/index.mjs"

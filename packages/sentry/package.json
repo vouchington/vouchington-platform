@@ -23,16 +23,19 @@
   "types": "./dist/index.d.mts",
   "exports": {
     ".": {
+      "aot": "./dist/index.aot.ts",
       "types": "./dist/index.d.mts",
       "import": "./dist/index.mjs",
       "default": "./dist/index.mjs"
     },
     "./node": {
+      "aot": "./dist/node.aot.ts",
       "types": "./dist/node.d.mts",
       "import": "./dist/node.mjs",
       "default": "./dist/node.mjs"
     },
     "./browser": {
+      "aot": "./dist/browser.aot.ts",
       "types": "./dist/browser.d.mts",
       "import": "./dist/browser.mjs",
       "default": "./dist/browser.mjs"

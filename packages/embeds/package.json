@@ -23,11 +23,13 @@
   "types": "./dist/index.d.mts",
   "exports": {
     ".": {
+      "aot": "./dist/index.aot.ts",
       "types": "./dist/index.d.mts",
       "import": "./dist/index.mjs",
       "default": "./dist/index.mjs"
     },
     "./providers": {
+      "aot": "./dist/providers.aot.ts",
       "types": "./dist/providers.d.mts",
       "import": "./dist/providers.mjs",
       "default": "./dist/providers.mjs"

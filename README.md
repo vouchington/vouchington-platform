@@ -118,3 +118,16 @@ Postgres 18 is required for tests (`DATABASE_URL`, default
 Normal releases use the `Release` workflow and npm trusted publishing (OIDC); there is no
 `NPM_TOKEN`. A maintainer performs the one-time initial `0.0.0` bootstrap before configuring trust:
 `npm publish ./packages/<directory> --access public`.
+
+### Bun ahead-of-time compilation
+
+Run `pnpm run build` at the workspace root before packing. After each package builds with
+TypeScript, the workspace writes typed modules alongside the JavaScript in `dist`. The first
+`aot` export condition selects these modules for Bun's experimental compiler. Relative imports
+share modules across entries, and package imports stay external. The browser packages
+`api-client`, `html-sanitizer`, and `script-loader` and the development tool `explain-plan`
+keep their existing exports.
+
+With Bun 1.5.0, `pnpm run test:bun-bundles` also installs the tarballs in a temporary app,
+compares Node and compiled export names, and checks shared state and class identity.
+Set `BUN_BIN` to use an absolute Bun executable path.

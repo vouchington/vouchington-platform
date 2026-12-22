@@ -18,6 +18,7 @@
   "type": "module",
   "exports": {
     "./atproto": {
+      "aot": "./dist/atproto/index.aot.ts",
       "types": "./dist/atproto/index.d.mts",
       "import": "./dist/atproto/index.mjs",
       "default": "./dist/atproto/index.mjs"

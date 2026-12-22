@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict'
+import { allowUnannotatedQuery } from '@vouchington/postgres'
+import { observeQueryCompletion, runWithQueryCompletionDiagnostics } from '@vouchington/postgres/query-telemetry'
+import { NOVA_EMBEDDING_DEFAULTS, InvalidEmbeddingError, parseEmbeddingResponseBody } from '@vouchington/utils/bedrock-embeddings'
+import { minimumTextBatchSizeMB } from '@vouchington/utils/bedrock-embedding-batches'
+import { setTestWorkerProcessorDecorator } from '@vouchington/worker-runtime/testing'
+import { createGlideMqRuntime } from '@vouchington/worker-runtime/glide-mq'
+import { mintUuidv7 } from '@vouchington/session-jwt'
+import { mintUuidv7 as original } from '@vouchington/uuid-v7'
+import { serializeMcpToolResult, McpToolResultTooLargeError } from '@vouchington/mcp-server/results'
+
+assert.equal(mintUuidv7, original)
+assert.throws(() => serializeMcpToolResult('large', 2), McpToolResultTooLargeError)
+assert.throws(() => parseEmbeddingResponseBody(undefined), InvalidEmbeddingError)
+const before = minimumTextBatchSizeMB(1000)
+Reflect.set(NOVA_EMBEDDING_DEFAULTS, 'maxTextLength', 10)
+assert.notEqual(minimumTextBatchSizeMB(1000), before)
+
+// Throw before the worker opens a connection.
+const sentinel = new Error('decorator reached')
+setTestWorkerProcessorDecorator(() => { throw sentinel })
+const runtime = createGlideMqRuntime({ connection: { addresses: [] }, onError(error) { throw error } })
+assert.throws(() => runtime.createWorker('probe', async () => 0), error => error === sentinel)
+setTestWorkerProcessorDecorator(undefined)
+
+// Query telemetry uses the root entry's WeakSet to decide whether to capture positional values.
+const capture = await runWithQueryCompletionDiagnostics(async () => {
+  const execute = async () => ({ rows: [], fields: [], command: 'SELECT', rowCount: 0, oid: 0 })
+  const pending = execute()
+  observeQueryCompletion(execute, [allowUnannotatedQuery('select $1'), [42]], pending)
+  await pending
+})
+assert.deepEqual(capture.completedTransactions[0]?.values, [42])

@@ -18,21 +18,25 @@
   "type": "module",
   "exports": {
     "./openai": {
+      "aot": "./dist/openai/index.aot.ts",
       "types": "./dist/openai/index.d.mts",
       "import": "./dist/openai/index.mjs",
       "default": "./dist/openai/index.mjs"
     },
     "./providers": {
+      "aot": "./dist/providers/index.aot.ts",
       "types": "./dist/providers/index.d.mts",
       "import": "./dist/providers/index.mjs",
       "default": "./dist/providers/index.mjs"
     },
     "./structured-decisions": {
+      "aot": "./dist/structured-decisions/index.aot.ts",
       "types": "./dist/structured-decisions/index.d.mts",
       "import": "./dist/structured-decisions/index.mjs",
       "default": "./dist/structured-decisions/index.mjs"
     },
     "./usage": {
+      "aot": "./dist/usage/index.aot.ts",
       "types": "./dist/usage/index.d.mts",
       "import": "./dist/usage/index.mjs",
       "default": "./dist/usage/index.mjs"

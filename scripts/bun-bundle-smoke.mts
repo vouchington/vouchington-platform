@@ -6,6 +6,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { checkPackedAot } from './aot-smoke.mts'
 
 export interface ExportEntry {
   id: string
@@ -66,7 +67,11 @@ export function diffShapes(node: ExportShape, bun: ExportShape): string[] {
 }
 
 function runBun(args: string[], cwd: string): string {
-  return execFileSync('bun', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+  return execFileSync(process.env.BUN_BIN ?? 'bun', args, {
+    cwd,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
 }
 
 function bunErrorMessage(error: unknown): string {
@@ -118,6 +123,7 @@ async function main(): Promise<void> {
       return
     }
     console.log(`Bun bundles match Node for all ${entries.length} export entries.`)
+    checkPackedAot(dir)
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

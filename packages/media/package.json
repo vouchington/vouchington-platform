@@ -23,16 +23,19 @@
   "types": "./dist/index.d.mts",
   "exports": {
     ".": {
+      "aot": "./dist/index.aot.ts",
       "types": "./dist/index.d.mts",
       "import": "./dist/index.mjs",
       "default": "./dist/index.mjs"
     },
     "./s3": {
+      "aot": "./dist/s3.aot.ts",
       "types": "./dist/s3.d.mts",
       "import": "./dist/s3.mjs",
       "default": "./dist/s3.mjs"
     },
     "./s3-presign": {
+      "aot": "./dist/s3-presign.aot.ts",
       "types": "./dist/s3-presign.d.mts",
       "import": "./dist/s3-presign.mjs",
       "default": "./dist/s3-presign.mjs"

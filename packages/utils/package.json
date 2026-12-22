@@ -21,276 +21,331 @@
   "type": "module",
   "exports": {
     "./ai-moderation": {
+      "aot": "./dist/ai-moderation.aot.ts",
       "types": "./dist/ai-moderation.d.mts",
       "import": "./dist/ai-moderation.mjs",
       "default": "./dist/ai-moderation.mjs"
     },
     "./bedrock-embedding-batches": {
+      "aot": "./dist/bedrock-embedding-batches.aot.ts",
       "types": "./dist/bedrock-embedding-batches.d.mts",
       "import": "./dist/bedrock-embedding-batches.mjs",
       "default": "./dist/bedrock-embedding-batches.mjs"
     },
     "./bedrock-embeddings": {
+      "aot": "./dist/bedrock-embeddings.aot.ts",
       "types": "./dist/bedrock-embeddings.d.mts",
       "import": "./dist/bedrock-embeddings.mjs",
       "default": "./dist/bedrock-embeddings.mjs"
     },
     "./api-response-contract": {
+      "aot": "./dist/api-response-contract.aot.ts",
       "types": "./dist/api-response-contract.d.mts",
       "import": "./dist/api-response-contract.mjs",
       "default": "./dist/api-response-contract.mjs"
     },
     "./schema-growth": {
+      "aot": "./dist/schema-growth.aot.ts",
       "types": "./dist/schema-growth.d.mts",
       "import": "./dist/schema-growth.mjs",
       "default": "./dist/schema-growth.mjs"
     },
     "./web-push": {
+      "aot": "./dist/web-push.aot.ts",
       "types": "./dist/web-push.d.mts",
       "import": "./dist/web-push.mjs",
       "default": "./dist/web-push.mjs"
     },
     "./web-push-binding": {
+      "aot": "./dist/web-push-binding.aot.ts",
       "types": "./dist/web-push-binding.d.mts",
       "import": "./dist/web-push-binding.mjs",
       "default": "./dist/web-push-binding.mjs"
     },
     "./script-registry": {
+      "aot": "./dist/script-registry.aot.ts",
       "types": "./dist/script-registry.d.mts",
       "import": "./dist/script-registry.mjs",
       "default": "./dist/script-registry.mjs"
     },
     "./terminal-job-removal": {
+      "aot": "./dist/terminal-job-removal.aot.ts",
       "types": "./dist/terminal-job-removal.d.mts",
       "import": "./dist/terminal-job-removal.mjs",
       "default": "./dist/terminal-job-removal.mjs"
     },
     "./worker-concurrency": {
+      "aot": "./dist/worker-concurrency.aot.ts",
       "types": "./dist/worker-concurrency.d.mts",
       "import": "./dist/worker-concurrency.mjs",
       "default": "./dist/worker-concurrency.mjs"
     },
     "./service-worker-activation": {
+      "aot": "./dist/service-worker-activation.aot.ts",
       "types": "./dist/service-worker-activation.d.mts",
       "import": "./dist/service-worker-activation.mjs",
       "default": "./dist/service-worker-activation.mjs"
     },
     "./json-ld": {
+      "aot": "./dist/json-ld.aot.ts",
       "types": "./dist/json-ld.d.mts",
       "import": "./dist/json-ld.mjs",
       "default": "./dist/json-ld.mjs"
     },
     "./seo-metadata": {
+      "aot": "./dist/seo-metadata.aot.ts",
       "types": "./dist/seo-metadata.d.mts",
       "import": "./dist/seo-metadata.mjs",
       "default": "./dist/seo-metadata.mjs"
     },
     "./speculation-rules": {
+      "aot": "./dist/speculation-rules.aot.ts",
       "types": "./dist/speculation-rules.d.mts",
       "import": "./dist/speculation-rules.mjs",
       "default": "./dist/speculation-rules.mjs"
     },
     "./cache-tags": {
+      "aot": "./dist/cache-tags.aot.ts",
       "types": "./dist/cache-tags.d.mts",
       "import": "./dist/cache-tags.mjs",
       "default": "./dist/cache-tags.mjs"
     },
     "./sentry-envelope": {
+      "aot": "./dist/sentry-envelope.aot.ts",
       "types": "./dist/sentry-envelope.d.mts",
       "import": "./dist/sentry-envelope.mjs",
       "default": "./dist/sentry-envelope.mjs"
     },
     "./scopes": {
+      "aot": "./dist/scopes.aot.ts",
       "types": "./dist/scopes.d.mts",
       "import": "./dist/scopes.mjs",
       "default": "./dist/scopes.mjs"
     },
     "./deploy-environment": {
+      "aot": "./dist/deploy-environment.aot.ts",
       "types": "./dist/deploy-environment.d.mts",
       "import": "./dist/deploy-environment.mjs",
       "default": "./dist/deploy-environment.mjs"
     },
     "./request-client-info": {
+      "aot": "./dist/request-client-info.aot.ts",
       "types": "./dist/request-client-info.d.mts",
       "import": "./dist/request-client-info.mjs",
       "default": "./dist/request-client-info.mjs"
     },
     "./money": {
+      "aot": "./dist/money.aot.ts",
       "types": "./dist/money.d.mts",
       "import": "./dist/money.mjs",
       "default": "./dist/money.mjs"
     },
     "./env-contract": {
+      "aot": "./dist/env-contract.aot.ts",
       "types": "./dist/env-contract.d.mts",
       "import": "./dist/env-contract.mjs",
       "default": "./dist/env-contract.mjs"
     },
     "./cookies": {
+      "aot": "./dist/cookies.aot.ts",
       "types": "./dist/cookies.d.mts",
       "import": "./dist/cookies.mjs",
       "default": "./dist/cookies.mjs"
     },
     "./content-identity-cache": {
+      "aot": "./dist/content-identity-cache.aot.ts",
       "types": "./dist/content-identity-cache.d.mts",
       "import": "./dist/content-identity-cache.mjs",
       "default": "./dist/content-identity-cache.mjs"
     },
     "./collections": {
+      "aot": "./dist/collections.aot.ts",
       "types": "./dist/collections.d.mts",
       "import": "./dist/collections.mjs",
       "default": "./dist/collections.mjs"
     },
     "./feature-flags": {
+      "aot": "./dist/feature-flags.aot.ts",
       "types": "./dist/feature-flags.d.mts",
       "import": "./dist/feature-flags.mjs",
       "default": "./dist/feature-flags.mjs"
     },
     "./dates": {
+      "aot": "./dist/dates.aot.ts",
       "types": "./dist/dates.d.mts",
       "import": "./dist/dates.mjs",
       "default": "./dist/dates.mjs"
     },
     "./format": {
+      "aot": "./dist/format.aot.ts",
       "types": "./dist/format.d.mts",
       "import": "./dist/format.mjs",
       "default": "./dist/format.mjs"
     },
     "./gtin": {
+      "aot": "./dist/gtin.aot.ts",
       "types": "./dist/gtin.d.mts",
       "import": "./dist/gtin.mjs",
       "default": "./dist/gtin.mjs"
     },
     "./bigint-ids": {
+      "aot": "./dist/bigint-ids.aot.ts",
       "types": "./dist/bigint-ids.d.mts",
       "import": "./dist/bigint-ids.mjs",
       "default": "./dist/bigint-ids.mjs"
     },
     "./query": {
+      "aot": "./dist/query.aot.ts",
       "types": "./dist/query.d.mts",
       "import": "./dist/query.mjs",
       "default": "./dist/query.mjs"
     },
     "./query-string": {
+      "aot": "./dist/query-string.aot.ts",
       "types": "./dist/query-string.d.mts",
       "import": "./dist/query-string.mjs",
       "default": "./dist/query-string.mjs"
     },
     "./slugs": {
+      "aot": "./dist/slugs.aot.ts",
       "types": "./dist/slugs.d.mts",
       "import": "./dist/slugs.mjs",
       "default": "./dist/slugs.mjs"
     },
     "./strings": {
+      "aot": "./dist/strings.aot.ts",
       "types": "./dist/strings.d.mts",
       "import": "./dist/strings.mjs",
       "default": "./dist/strings.mjs"
     },
     "./text-metrics": {
+      "aot": "./dist/text-metrics.aot.ts",
       "types": "./dist/text-metrics.d.mts",
       "import": "./dist/text-metrics.mjs",
       "default": "./dist/text-metrics.mjs"
     },
     "./urls": {
+      "aot": "./dist/urls.aot.ts",
       "types": "./dist/urls.d.mts",
       "import": "./dist/urls.mjs",
       "default": "./dist/urls.mjs"
     },
     "./language-tags": {
+      "aot": "./dist/language-tags.aot.ts",
       "types": "./dist/language-tags.d.mts",
       "import": "./dist/language-tags.mjs",
       "default": "./dist/language-tags.mjs"
     },
     "./message-catalog": {
+      "aot": "./dist/message-catalog.aot.ts",
       "types": "./dist/message-catalog.d.mts",
       "import": "./dist/message-catalog.mjs",
       "default": "./dist/message-catalog.mjs"
     },
     "./validation": {
+      "aot": "./dist/validation.aot.ts",
       "types": "./dist/validation.d.mts",
       "import": "./dist/validation.mjs",
       "default": "./dist/validation.mjs"
     },
     "./moderation": {
+      "aot": "./dist/moderation.aot.ts",
       "types": "./dist/moderation.d.mts",
       "import": "./dist/moderation.mjs",
       "default": "./dist/moderation.mjs"
     },
     "./async": {
+      "aot": "./dist/async.aot.ts",
       "types": "./dist/async.d.mts",
       "import": "./dist/async.mjs",
       "default": "./dist/async.mjs"
     },
     "./stable-json": {
+      "aot": "./dist/stable-json.aot.ts",
       "types": "./dist/stable-json.d.mts",
       "import": "./dist/stable-json.mjs",
       "default": "./dist/stable-json.mjs"
     },
     "./observability": {
+      "aot": "./dist/observability.aot.ts",
       "types": "./dist/observability.d.mts",
       "import": "./dist/observability.mjs",
       "default": "./dist/observability.mjs"
     },
     "./job-data-scrub": {
+      "aot": "./dist/job-data-scrub.aot.ts",
       "types": "./dist/job-data-scrub.d.mts",
       "import": "./dist/job-data-scrub.mjs",
       "default": "./dist/job-data-scrub.mjs"
     },
     "./hashtags": {
+      "aot": "./dist/hashtags.aot.ts",
       "types": "./dist/hashtags.d.mts",
       "import": "./dist/hashtags.mjs",
       "default": "./dist/hashtags.mjs"
     },
     "./utm": {
+      "aot": "./dist/utm.aot.ts",
       "types": "./dist/utm.d.mts",
       "import": "./dist/utm.mjs",
       "default": "./dist/utm.mjs"
     },
     "./turnstile-siteverify": {
+      "aot": "./dist/turnstile-siteverify.aot.ts",
       "types": "./dist/turnstile-siteverify.d.mts",
       "import": "./dist/turnstile-siteverify.mjs",
       "default": "./dist/turnstile-siteverify.mjs"
     },
     "./recaptcha-enterprise": {
+      "aot": "./dist/recaptcha-enterprise.aot.ts",
       "types": "./dist/recaptcha-enterprise.d.mts",
       "import": "./dist/recaptcha-enterprise.mjs",
       "default": "./dist/recaptcha-enterprise.mjs"
     },
     "./web-risk": {
+      "aot": "./dist/web-risk.aot.ts",
       "types": "./dist/web-risk.d.mts",
       "import": "./dist/web-risk.mjs",
       "default": "./dist/web-risk.mjs"
     },
     "./fetch-ports": {
+      "aot": "./dist/fetch-ports.aot.ts",
       "types": "./dist/fetch-ports.d.mts",
       "import": "./dist/fetch-ports.mjs",
       "default": "./dist/fetch-ports.mjs"
     },
     "./http-body": {
+      "aot": "./dist/http-body.aot.ts",
       "types": "./dist/http-body.d.mts",
       "import": "./dist/http-body.mjs",
       "default": "./dist/http-body.mjs"
     },
     "./http-link-pagination": {
+      "aot": "./dist/http-link-pagination.aot.ts",
       "types": "./dist/http-link-pagination.d.mts",
       "import": "./dist/http-link-pagination.mjs",
       "default": "./dist/http-link-pagination.mjs"
     },
     "./oauth-pkce": {
+      "aot": "./dist/oauth-pkce.aot.ts",
       "types": "./dist/oauth-pkce.d.mts",
       "import": "./dist/oauth-pkce.mjs",
       "default": "./dist/oauth-pkce.mjs"
     },
     "./oauth-popup": {
+      "aot": "./dist/oauth-popup.aot.ts",
       "types": "./dist/oauth-popup.d.mts",
       "import": "./dist/oauth-popup.mjs",
       "default": "./dist/oauth-popup.mjs"
     },
     "./oauth-providers": {
+      "aot": "./dist/oauth-providers.aot.ts",
       "types": "./dist/oauth-providers.d.mts",
       "import": "./dist/oauth-providers.mjs",
       "default": "./dist/oauth-providers.mjs"
     },
     "./oidc-id-token": {
+      "aot": "./dist/oidc-id-token.aot.ts",
       "types": "./dist/oidc-id-token.d.mts",
       "import": "./dist/oidc-id-token.mjs",
       "default": "./dist/oidc-id-token.mjs"
