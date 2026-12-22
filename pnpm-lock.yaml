@@ -214,8 +214,8 @@ importers:
         specifier: ^3.1.0
         version: 3.1.0
       ssrf-guard:
-        specifier: ^2.0.0
-        version: 2.2.0
+        specifier: ^2.3.0
+        version: 2.3.0
       undici:
         specifier: ^8.13.1
         version: 8.14.1
@@ -3721,8 +3721,8 @@ packages:
     resolution: {integrity: sha512-UXhXR2869FQaD+GMly8jAMCRZ94nU5KcrFetZfWEMd+LVVG6y0ExgHAhatEcKZ/wk8YcKPdi+hiD2wm75lq3/Q==}
     engines: {node: '>=4.0.0'}
 
-  ssrf-guard@2.2.0:
-    resolution: {integrity: sha512-AybU5ZcP+Y6reOM/lQEyIOKWIj301XMRX2tgr9/0ARrDW7Mlr6wIBUS66PXantssHusPM/jrlFrN2XuCGPLFog==}
+  ssrf-guard@2.3.0:
+    resolution: {integrity: sha512-a2bhBKKr9SelgSurl+NzyiNkLDJD0Ns79Qjs7gYESV8jzk+ecUdvDLemqxx+KQ4F8QK/5KZ87nm28ddcHzDQdw==}
     engines: {node: '>=24'}
 
   standardwebhooks@1.1.1:
@@ -7138,7 +7138,7 @@ snapshots:
 
   sql-template-strings@2.2.2: {}
 
-  ssrf-guard@2.2.0:
+  ssrf-guard@2.3.0:
     dependencies:
       ipaddr.js: 2.5.0
       undici: 8.14.1

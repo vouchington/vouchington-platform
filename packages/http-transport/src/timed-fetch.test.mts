@@ -1,4 +1,4 @@
-import { MockAgent } from 'undici'
+import { MockAgent } from 'undici/index.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchWithTimeout, fetchWithTimeoutSimple, isTimeoutError } from './fetch.mts'
 

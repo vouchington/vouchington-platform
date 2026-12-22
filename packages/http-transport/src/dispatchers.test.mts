@@ -1,6 +1,6 @@
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { fetch as undiciFetch, MockAgent, type Agent, type Dispatcher } from 'undici'
+import { fetch as undiciFetch, MockAgent, type Agent, type Dispatcher } from 'undici/index.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createHttpDispatchers, type HttpDispatchersOptions } from './dispatchers.mts'
 import * as dispatchersModule from './dispatchers.mts'

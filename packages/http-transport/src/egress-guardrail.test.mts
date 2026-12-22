@@ -1,4 +1,4 @@
-import { MockAgent, fetch as undiciFetch } from 'undici'
+import { MockAgent, fetch as undiciFetch } from 'undici/index.js'
 import { describe, expect, it, vi } from 'vitest'
 import { classifyOriginHost, createOriginGuardrailInterceptor } from './dispatchers.mts'
 

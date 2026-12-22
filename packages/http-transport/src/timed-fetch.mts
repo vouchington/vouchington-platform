@@ -1,4 +1,4 @@
-import { fetch as undiciFetch, type Dispatcher } from 'undici'
+import { fetch as undiciFetch, type Dispatcher } from 'undici/index.js'
 import type { ResolvedSafeAddress } from 'ssrf-guard'
 
 export interface FetchWithTimeoutOptions {

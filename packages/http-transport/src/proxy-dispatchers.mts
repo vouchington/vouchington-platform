@@ -1,4 +1,4 @@
-import { ProxyAgent, fetch as undiciFetch, type Dispatcher } from 'undici'
+import { ProxyAgent, fetch as undiciFetch, type Dispatcher } from 'undici/index.js'
 import {
   EXTERNAL_DISPATCHER_BODY_TIMEOUT_MS,
   EXTERNAL_DISPATCHER_CONNECT_TIMEOUT_MS,
