@@ -25,6 +25,7 @@
     "test:partial": "vitest run --passWithNoTests --coverage --coverage.reporter=text-summary --coverage.thresholds.lines=0 --coverage.thresholds.functions=0 --coverage.thresholds.statements=0 --coverage.thresholds.branches=0 --reporter=default --reporter=blob",
     "test:merge-coverage": "vitest --merge-reports=.vitest-reports --coverage --reporter=default",
     "test:bun-bundles": "node scripts/bun-bundle-smoke.mts",
+    "test:bun-atproto": "bun packages/oauth-client/scripts/bun-smoke.mts",
     "lint": "pnpm run oxlint && pnpm run oxfmt:check && pnpm run knip && pnpm run dependency-cruiser",
     "oxlint": "oxlint --type-aware --deny-warnings",
     "oxlint:fix": "oxlint --type-aware --fix --deny-warnings",

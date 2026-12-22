@@ -298,18 +298,27 @@ importers:
 
   packages/oauth-client:
     dependencies:
+      '@atproto-labs/fetch':
+        specifier: ^0.5.1
+        version: 0.5.1
       '@atproto-labs/fetch-node':
         specifier: ^0.6.0
         version: 0.6.1
       '@atproto-labs/handle-resolver-node':
         specifier: ^0.2.17
         version: 0.2.22
+      '@atproto-labs/pipe':
+        specifier: ^0.2.5
+        version: 0.2.5
       '@atproto/jwk':
         specifier: ^0.9.0
         version: 0.9.0
       '@atproto/jwk-jose':
         specifier: ^0.3.0
         version: 0.3.0
+      undici_v8:
+        specifier: npm:undici@^8.13.1
+        version: undici@8.14.1
     devDependencies:
       '@atproto/oauth-client-node':
         specifier: ^0.6.0

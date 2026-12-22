@@ -2,7 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
   clientOptions: [] as Array<Record<string, unknown>>,
-  resolverOptions: [] as Array<{ fetch: (input: string, init?: RequestInit) => Promise<Response> }>,
+  resolverOptions: [] as Array<{
+    safeFetch: (input: string, init?: RequestInit) => Promise<Response>
+  }>,
 }))
 
 vi.mock('@atproto/oauth-client-node', () => ({
@@ -14,7 +16,7 @@ vi.mock('@atproto/oauth-client-node', () => ({
 }))
 vi.mock('@atproto-labs/handle-resolver-node', () => ({
   AtprotoHandleResolverNode: class {
-    constructor(options: { fetch: (input: string, init?: RequestInit) => Promise<Response> }) {
+    constructor(options: { safeFetch: (input: string, init?: RequestInit) => Promise<Response> }) {
       mocks.resolverOptions.push(options)
     }
   },
@@ -49,16 +51,22 @@ describe('createAtprotoOAuthClient wiring', () => {
     expect(mocks.clientOptions[0]?.requestLock).toBe(requestLock)
   })
 
-  it('gives the handle resolver the unwrapped base fetch, with the operation signal applied', async () => {
-    const fetch = vi.fn(async () => new Response('{}'))
+  it('gives the handle resolver a guarded fetch, with the operation signal applied', async () => {
+    const fetch = vi.fn(async () => new Response('did:plc:abc'))
     const operation = new AbortController()
     createAtprotoOAuthClient({ ...base, fetch: fetch as never, operationSignal: operation.signal })
     const [resolver] = mocks.resolverOptions
-    // The unwrapped fetch does not apply the loopback policy; the resolver adds its own.
-    await resolver!.fetch('http://127.0.0.1/handle')
-    const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit]
-    expect(url).toBe('http://127.0.0.1/handle')
-    expect(init.signal).toBe(operation.signal)
-    expect(mocks.clientOptions[0]?.fetch).not.toBe(resolver!.fetch)
+    const init: RequestInit = { redirect: 'error' }
+    await expect(resolver!.safeFetch('http://bsky.social/handle', init)).rejects.toThrow('protocol')
+    expect(fetch).not.toHaveBeenCalled()
+
+    await resolver!.safeFetch('https://bsky.social/handle', init)
+    const [url, sent] = fetch.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toBe('https://bsky.social/handle')
+    expect(sent.redirect).toBe('error')
+    expect(sent).toHaveProperty('dispatcher')
+    expect(sent.signal!.aborted).toBe(false)
+    operation.abort()
+    expect(sent.signal!.aborted).toBe(true)
   })
 })
