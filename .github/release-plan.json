@@ -1,13 +1,13 @@
 {
-  "changedManifests": ["packages/oauth-client/package.json"],
+  "changedManifests": ["packages/http-transport/package.json"],
   "releases": [
     {
       "bump": "patch",
-      "directory": "oauth-client",
-      "fromVersion": "0.4.0",
-      "name": "@vouchington/oauth-client",
-      "toVersion": "0.4.1"
+      "directory": "http-transport",
+      "fromVersion": "0.2.1",
+      "name": "@vouchington/http-transport",
+      "toVersion": "0.2.2"
     }
   ],
-  "selectedPackage": "@vouchington/oauth-client"
+  "selectedPackage": "@vouchington/http-transport"
 }
