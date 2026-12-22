@@ -172,7 +172,11 @@ describe('runtime package manifests', () => {
     expect(existsSync(`packages/oauth-client/${entry.import.replace('./', '')}`)).toBe(true)
     expect(existsSync(`packages/oauth-client/${entry.types.replace('./', '')}`)).toBe(true)
     expect(manifest.files).toEqual(['dist', 'README.md', 'LICENSE'])
-    for (const range of Object.values(manifest.dependencies)) expectCaretSemverRange(range)
+    // The alias keeps Bun from substituting its built-in undici for the package.
+    const { undici_v8: undici, ...dependencies } = manifest.dependencies
+    expect(undici).toMatch(/^npm:undici@\^8\./u)
+    expectCaretSemverRange(undici!.replace('npm:undici@', ''))
+    for (const range of Object.values(dependencies)) expectCaretSemverRange(range)
     for (const range of Object.values(manifest.peerDependencies)) expectCaretSemverRange(range)
   })
 
