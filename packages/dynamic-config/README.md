@@ -1,8 +1,9 @@
 # @vouchington/dynamic-config
 
 Pure primitives for building a dynamic-config admin on top of
-[`valkyries/dynamic-config`](https://www.npmjs.com/package/valkyries) (^0.10.0). There is no
-orchestration here: the application owns the sequence of authorize, validate, record, and write.
+[`valkyries/dynamic-config`](https://www.npmjs.com/package/valkyries). The supported `valkyries`
+range is in this package's `peerDependencies`. There is no orchestration here: the application owns
+the sequence of authorize, validate, record, and write.
 
 - `createRoleAuthorizer`: a pure role predicate `(user, entry, permission) => boolean`.
 - `toAdminNamespaceSummary` / `toAdminNamespaceView`: snake_case admin view serializers over a

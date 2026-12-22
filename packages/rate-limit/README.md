@@ -18,7 +18,8 @@ Routes, limits, identity sources, backends, and namespaces are all injected by t
   window frees enough room. `remaining` counts further single-unit requests that would be admitted,
   since a request is refused once its count reaches `limit`. A cost at or above the route's `limit` can never succeed; callers that
   need to tell that apart from a busy window compare `cost >= result.limit`. Weighted checks need a
-  valkyries `RateLimiter` with `consume` (0.11 or later).
+  valkyries `RateLimiter` with `consume`; the supported `valkyries` range is in this package's
+  `peerDependencies`.
 - `buildRateLimitKeys`, `sanitizeRouteKeySegment` — the key builder, with optional hashed dimensions.
 - `installRouteRateLimit(app, options)` — adds `applyRouteRateLimit`, `prepareRouteRateLimit`, and
   `settleRouteRateLimit` to the api-server `Context`. The application supplies `resolveIdentities`,
