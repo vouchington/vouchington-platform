@@ -1,13 +1,13 @@
 {
-  "changedManifests": ["packages/http-transport/package.json"],
+  "changedManifests": ["packages/dynamic-config/package.json"],
   "releases": [
     {
-      "bump": "patch",
-      "directory": "http-transport",
-      "fromVersion": "0.2.1",
-      "name": "@vouchington/http-transport",
-      "toVersion": "0.2.2"
+      "bump": "minor",
+      "directory": "dynamic-config",
+      "fromVersion": "0.3.0",
+      "name": "@vouchington/dynamic-config",
+      "toVersion": "0.4.0"
     }
   ],
-  "selectedPackage": "@vouchington/http-transport"
+  "selectedPackage": "@vouchington/dynamic-config"
 }
