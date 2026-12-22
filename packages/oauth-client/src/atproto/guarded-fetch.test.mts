@@ -152,4 +152,13 @@ describe('createAtprotoOAuthClient without a runtime undici', () => {
       'ignores the undici dispatcher',
     )
   })
+
+  it("refuses the runtime's built-in undici fetch, which would ignore it too", () => {
+    withoutRuntimeUndici()
+    const builtin = { fetch: vi.fn() }
+    vi.spyOn(process, 'getBuiltinModule').mockReturnValue(builtin as never)
+    expect(() => createAtprotoOAuthClient({ fetch: builtin.fetch } as never)).toThrow(
+      'ignores the undici dispatcher',
+    )
+  })
 })
