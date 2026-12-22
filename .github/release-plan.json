@@ -2,11 +2,11 @@
   "changedManifests": ["packages/oauth-client/package.json"],
   "releases": [
     {
-      "bump": "minor",
+      "bump": "patch",
       "directory": "oauth-client",
-      "fromVersion": "0.3.0",
+      "fromVersion": "0.4.0",
       "name": "@vouchington/oauth-client",
-      "toVersion": "0.4.0"
+      "toVersion": "0.4.1"
     }
   ],
   "selectedPackage": "@vouchington/oauth-client"
