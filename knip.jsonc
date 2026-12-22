@@ -172,7 +172,7 @@
     },
     "packages/oauth-client": {
       "entry": ["src/atproto/index.mts!"],
-      "project": ["src/**/*.mts!", "!src/**/*.test.mts!"],
+      "project": ["src/**/*.mts!", "!src/**/*.test.mts!", "scripts/**/*.mts"],
     },
     "packages/localization-compiler": {
       "entry": ["src/index.mts!", "src/cli.mts!", "src/bin.mts!"],

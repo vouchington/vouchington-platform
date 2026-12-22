@@ -31,10 +31,13 @@
     "prepack": "pnpm run build"
   },
   "dependencies": {
+    "@atproto-labs/fetch": "^0.5.1",
     "@atproto-labs/fetch-node": "^0.6.0",
     "@atproto-labs/handle-resolver-node": "^0.2.17",
+    "@atproto-labs/pipe": "^0.2.5",
     "@atproto/jwk": "^0.9.0",
-    "@atproto/jwk-jose": "^0.3.0"
+    "@atproto/jwk-jose": "^0.3.0",
+    "undici_v8": "npm:undici@^8.13.1"
   },
   "devDependencies": {
     "@atproto/oauth-client-node": "^0.6.0"
