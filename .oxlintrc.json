@@ -16,6 +16,11 @@
             "name": "module",
             "importNames": ["createRequire"],
             "message": "Bundlers cannot follow createRequire; import the dependency statically."
+          },
+          {
+            "name": "undici",
+            "allowTypeImports": true,
+            "message": "Bun replaces undici with a built-in that ignores dispatchers; import undici/index.js."
           }
         ]
       }
