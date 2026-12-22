@@ -1,4 +1,6 @@
-import { Agent, fetch as undiciFetch, type Dispatcher } from 'undici'
+// Bun replaces the bare specifier `undici` with a built-in that ignores dispatchers. The file path
+// resolves to the installed package on both runtimes.
+import { Agent, fetch as undiciFetch, type Dispatcher } from 'undici/index.js'
 import { createPinnedDispatcherCache, type ResolvedSafeAddress } from 'ssrf-guard/node'
 import {
   EXTERNAL_DISPATCHER_BODY_TIMEOUT_MS,

@@ -1,4 +1,4 @@
-import { Response as UndiciResponse } from 'undici'
+import { Response as UndiciResponse } from 'undici/index.js'
 import { describe, expect, it, vi } from 'vitest'
 import { withAbortableBody } from './fetch.mts'
 
