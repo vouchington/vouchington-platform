@@ -96,15 +96,21 @@ describe('runtime package manifests', () => {
     expect(root).not.toMatch(/from 'react'/u)
   })
 
-  it('publishes script-loader with React as a required peer and turnstile and testing subpaths', () => {
+  it('publishes script-loader with React as a required peer and only the platform utils as a dependency', () => {
     const manifest = JSON.parse(readFileSync('packages/script-loader/package.json', 'utf8')) as {
       dependencies?: Record<string, string>
       exports: Record<string, { import: string; types: string }>
       peerDependencies: Record<string, string>
       peerDependenciesMeta?: Record<string, { optional?: boolean }>
     }
-    expect(Object.keys(manifest.exports)).toEqual(['.', './turnstile', './testing'])
-    expect(manifest.dependencies).toBeUndefined()
+    expect(Object.keys(manifest.exports)).toEqual([
+      '.',
+      './turnstile',
+      './google-sign-in',
+      './apple-sign-in',
+      './testing',
+    ])
+    expect(Object.keys(manifest.dependencies ?? {})).toEqual(['@vouchington/utils'])
     expect(manifest.peerDependenciesMeta?.react?.optional).not.toBe(true)
     const react = manifest.peerDependencies['react']
     if (!react) throw new Error('missing react peer')

@@ -163,7 +163,13 @@
       "project": ["src/**/*.mts!", "!src/**/*.test.mts!", "!src/**/test-helpers.mts!"],
     },
     "packages/script-loader": {
-      "entry": ["src/index.mts!", "src/turnstile.mts!", "src/testing.mts!"],
+      "entry": [
+        "src/index.mts!",
+        "src/turnstile.mts!",
+        "src/google-sign-in.mts!",
+        "src/apple-sign-in.mts!",
+        "src/testing.mts!",
+      ],
       "project": ["src/**/*.mts!", "!src/**/*.test.mts!"],
     },
     "packages/api-client": {

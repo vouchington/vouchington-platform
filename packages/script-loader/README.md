@@ -1,7 +1,7 @@
 # @vouchington/script-loader
 
-React 19 hooks that load a third-party script once per URL and run a Cloudflare Turnstile widget.
-There is no runtime dependency. React is a required peer. Like
+React 19 hooks that load a third-party script once per URL, run a Cloudflare Turnstile widget, and
+sign in with Google or Apple. React is a required peer. Like
 `@vouchington/api-client/paginated-list`, these modules do not emit a `'use client'` directive:
 import them from a client component.
 
@@ -17,6 +17,23 @@ failed URL may be requested again). Hooks share one `<script>` tag per `src`.
 `{ ref, reset, isError }`. `enabled: false` loads nothing. `scriptSrc` defaults to
 `TURNSTILE_SCRIPT_SRC`. The application supplies the site key and callbacks. This module declares
 `window.turnstile`.
+
+## `@vouchington/script-loader/google-sign-in`
+
+`useGoogleSignIn({ clientId, scriptSrc })` returns `{ isAvailable, isLoaded, login }` for Google
+Identity Services. `login({ nonce })` resolves with the ID token. `scriptSrc` defaults to
+`GOOGLE_SIGN_IN_SCRIPT_SRC`. This module declares `window.google` and `window.onGoogleLibraryLoad`.
+
+## `@vouchington/script-loader/apple-sign-in`
+
+`useAppleSignIn({ clientId, callbackPath, scope, scriptSrc })` returns the same shape.
+`login({ nonce })` opens Apple's popup and resolves with `{ token, nonce, userData }`. Apple receives
+the SHA-256 hash of the nonce; compare the raw one's hash with the ID token's `nonce` claim on the
+server. `callbackPath` is resolved against the current origin. This module declares `window.AppleID`.
+
+For both, an empty `clientId` turns sign-in off and loads no script, only one login runs at a time,
+and a login the person cancels rejects with `OAuthCancelledError` from
+`@vouchington/utils/oauth-popup`. The server must verify the ID token.
 
 ## `@vouchington/script-loader/testing`
 
