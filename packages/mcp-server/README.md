@@ -34,8 +34,10 @@ const violation = findSchemaViolation(schema, args) // string | null, never cont
 ```
 
 - `findSchemaViolation(schema, value)`: Ajv with a per-schema cache and full `date-time` validation,
-  including UTC month-end leap-second placement. The message names the path and rule, never the
-  value, so it is safe to log.
+  including UTC month-end leap-second placement. The message names the path and rule, and
+  lists the allowed properties or enum values. It never repeats a rejected value or the
+  name of a refused property. The path does include the caller's own keys where the schema accepts
+  any key, such as a map, so check that before logging it.
 - `validateToolArguments(schema, args)`: closes declared input objects (or defaults `null` to an
   empty closed object) and validates `args` with `findSchemaViolation`.
 - `mapSchema` and `visitSchema`: traverse every schema position.
