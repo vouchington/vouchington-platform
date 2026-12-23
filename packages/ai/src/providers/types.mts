@@ -16,7 +16,8 @@ export type JsonSchema = Record<string, unknown>
 
 /**
  * How much the model should think before answering. Anthropic receives it as
- * `output_config.effort`; the OpenAI adapters do not send it. Unset leaves the model's default.
+ * `output_config.effort` and Gemini as `thinkingConfig.thinkingLevel`; the OpenAI adapters do not
+ * send it. Unset leaves the model's default.
  */
 export type ModelEffort = 'low' | 'medium' | 'high'
 
