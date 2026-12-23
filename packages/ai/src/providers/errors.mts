@@ -73,6 +73,15 @@ export class ModelProviderError extends Error {
   }
 }
 
+export function unusable(
+  code: 'refusal' | 'output-truncated' | 'invalid-response',
+  message: string,
+  billedResponse: BilledModelResponse,
+  cause?: unknown,
+): ModelProviderError {
+  return new ModelProviderError(code, message, { retryClass: 'permanent', billedResponse, cause })
+}
+
 const CREDIT_BALANCE_TOO_LOW = /credit balance is too low/i
 
 function statusCode(status: number, message: string): ModelProviderErrorCode {

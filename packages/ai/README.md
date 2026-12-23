@@ -28,20 +28,26 @@ client). Tests use fakes and recorded-shape fixtures only; no live provider call
   and `buildOpenAIJsonParams` / `parseOpenAIJsonResponse` / `callOpenAIJson(createResponse, ...)`:
   one schema-validated JSON call through an injected client function. OpenRouter is the same
   Responses shape; the app maps the model name and picks the endpoint inside `createResponse`.
+- `buildGeminiJsonRequest` / `parseGeminiJson` / `callGeminiJson(generateContent, ...)`: the same for
+  Gemini `generateContent`. The injected function owns authentication, HTTP, and HTTP error
+  classification, so it works for both Vertex AI and the Gemini API. Batch rows can use the builder and
+  parser alone. Pass `serviceTier` to label the price tier, which the response does not report.
 - `effort` (`low` | `medium` | `high`) on `GenerateJsonRequest` and `ToolTurnRequest` is sent to
-  Anthropic as `output_config.effort` (merged with `output_config.format` on the JSON path); unset
-  keeps the model's default. The OpenAI adapters do not send it. No adapter sends `thinking`, so a
+  Anthropic as `output_config.effort` (merged with `output_config.format` on the JSON path) and to
+  Gemini as `thinkingConfig.thinkingLevel`; unset keeps the model's default. The OpenAI adapters do not send it. No adapter sends `thinking`, so a
   model that thinks by default keeps thinking, and its thinking counts against `maxOutputTokens`.
 - `parseSchemaValidJson(text, { schema, parse })`.
-- Tool turns: `buildAnthropicToolTurnParams` / `parseAnthropicToolTurn` / `callAnthropicToolTurn` and
-  `buildOpenAIToolTurnParams` / `parseOpenAIToolTurn` / `callOpenAIToolTurn` turn one provider-neutral
+- Tool turns: `buildAnthropicToolTurnParams` / `parseAnthropicToolTurn` / `callAnthropicToolTurn`,
+  `buildOpenAIToolTurnParams` / `parseOpenAIToolTurn` / `callOpenAIToolTurn`, and
+  `buildGeminiToolTurnRequest` / `parseGeminiToolTurn` / `callGeminiToolTurn` turn one provider-neutral
   transcript (`AgentTurnMessage[]`) into one turn. The agent loop, tool execution, and validation of
-  tool input stay with the application. OpenAI turns require a tool call (`tool_choice: required`).
+  tool input stay with the application. OpenAI and Gemini turns require a tool call
+  (`tool_choice: required`, function calling mode `ANY`).
   Anthropic turns use `tool_choice: auto`, so a thinking model thinks before it calls a tool; a
   completed turn may then come back with no `toolCalls`, and the caller decides how to continue.
-  Each turn's `providerItems` (OpenAI output items, or Anthropic content blocks with their signed
-  thinking blocks) go back unchanged as the assistant message's `providerItems` on the next turn,
-  to the same provider.
+  Each turn's `providerItems` (OpenAI output items, Anthropic content blocks with their signed
+  thinking blocks, or Gemini parts with their thought signatures) go back unchanged as the
+  assistant message's `providerItems` on the next turn, to the same provider.
 - `openAIBilledResponse` and `assertCompletedOpenAIResponse`: shared response bookkeeping.
 
 ## `@vouchington/ai/openai`

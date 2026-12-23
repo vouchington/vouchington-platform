@@ -1,5 +1,5 @@
 import type Anthropic from '@anthropic-ai/sdk'
-import { classifyAnthropicError, ModelProviderError } from './errors.mts'
+import { classifyAnthropicError, unusable } from './errors.mts'
 import type { BilledModelResponse, GenerateJsonRequest, ModelCallResult } from './types.mts'
 import { anthropicUsageToModelUsage } from './usage.mts'
 import { parseSchemaValidJson } from './validate-output.mts'
@@ -32,15 +32,6 @@ export function buildAnthropicJsonParams(
     ...(request.topP === undefined ? {} : { top_p: request.topP }),
     ...(request.topK === undefined ? {} : { top_k: request.topK }),
   }
-}
-
-export function unusable(
-  code: 'refusal' | 'output-truncated' | 'invalid-response',
-  message: string,
-  billedResponse: BilledModelResponse,
-  cause?: unknown,
-): ModelProviderError {
-  return new ModelProviderError(code, message, { retryClass: 'permanent', billedResponse, cause })
 }
 
 export function anthropicBilledResponse(message: Anthropic.Message): BilledModelResponse {
