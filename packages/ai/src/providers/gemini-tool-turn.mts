@@ -1,4 +1,4 @@
-import { ModelProviderError } from './errors.mts'
+import { ModelProviderError, unusable } from './errors.mts'
 import { geminiGenerationConfig } from './gemini-json.mts'
 import { parseGeminiAnswer, type GenerateGeminiContent } from './gemini-response.mts'
 import type { AgentTurnMessage, ToolTurnRequest, ToolTurnResult } from './tool-turn-types.mts'
@@ -25,13 +25,19 @@ export function buildGeminiToolTurnRequest(request: ToolTurnRequest) {
   }
 }
 
-/** `providerItems` holds the parts as returned, thought signatures included, to replay unchanged. */
+/**
+ * `providerItems` holds the parts as returned, thought signatures included, to replay unchanged.
+ * A turn without a tool call throws with the billed response.
+ */
 export function parseGeminiToolTurn(
   model: string,
   response: unknown,
   serviceTier = 'standard',
 ): ToolTurnResult {
   const { billed, text, toolCalls, parts } = parseGeminiAnswer(model, response, serviceTier)
+  if (toolCalls.length === 0) {
+    throw unusable('invalid-response', 'Gemini returned no tool call.', billed)
+  }
   return { ...billed, output: { text, toolCalls, providerItems: parts } }
 }
 

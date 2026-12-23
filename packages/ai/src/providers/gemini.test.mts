@@ -269,6 +269,17 @@ describe('Gemini tool turns', () => {
     })
   })
 
+  it('rejects a turn that answers in text only, and keeps its billed usage', async () => {
+    await expect(
+      callGeminiToolTurn(async () => respond(answer({ text: 'Fifty.' })), MODEL, toolRequest),
+    ).rejects.toMatchObject({
+      code: 'invalid-response',
+      message: 'Gemini returned no tool call.',
+      retryClass: 'permanent',
+      billedResponse: BILLED,
+    })
+  })
+
   it('sends results in call order, because calls without IDs are matched by order', async () => {
     const lookup = (key: string) => ({ functionCall: { name: 'lookup', args: { key } } })
     const { output } = await callGeminiToolTurn(

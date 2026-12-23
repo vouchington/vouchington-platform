@@ -42,7 +42,8 @@ client). Tests use fakes and recorded-shape fixtures only; no live provider call
   `buildGeminiToolTurnRequest` / `parseGeminiToolTurn` / `callGeminiToolTurn` turn one provider-neutral
   transcript (`AgentTurnMessage[]`) into one turn. The agent loop, tool execution, and validation of
   tool input stay with the application. OpenAI and Gemini turns require a tool call
-  (`tool_choice: required`, function calling mode `ANY`).
+  (`tool_choice: required`, function calling mode `ANY`); a turn without one throws `invalid-response`
+  with its billed response.
   Anthropic turns use `tool_choice: auto`, so a thinking model thinks before it calls a tool; a
   completed turn may then come back with no `toolCalls`, and the caller decides how to continue.
   Each turn's `providerItems` (OpenAI output items, Anthropic content blocks with their signed
