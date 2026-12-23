@@ -27,6 +27,15 @@ export type { BoundedTransactionOptions } from './bounded-transaction.mts'
 export { createTransactionLockOnce } from './transaction-lock-once.mts'
 export type { TransactionLockOnce, TransactionLockOnceOptions } from './transaction-lock-once.mts'
 export { Cursor } from './cursor-support.mts'
+export {
+  createBoundedCursorApi,
+  resolveCursorOptionsFromQueryOptions,
+} from './bounded-cursor-api.mts'
+export type {
+  BoundedCursorApiOptions,
+  BoundedCursorOptions,
+  CursorRunResult,
+} from './bounded-cursor-api.mts'
 export { isUniqueViolation } from './unique-violation.mts'
 export { createPostCommitActions } from './post-commit-actions.mts'
 export type {
