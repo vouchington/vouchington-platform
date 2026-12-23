@@ -108,11 +108,12 @@ for await (const row of createAsyncGeneratorFromCursor<{ id: string }>(
 }
 ```
 
-It reads one row past `maxRows` to learn whether more remain, and never yields that row. `hasMore` is
-false only when the read drained the query. `onComplete` runs once when the read ends, including after a
-`break` or an error, and the generator returns the same result. Pass `onBeforeQuery` as the second
-argument's option to observe each statement. `resolveCursorOptionsFromQueryOptions()` keeps a cursor
-read on the caller's transaction.
+It reads one row past `maxRows` to learn whether more remain, and never yields that row. `hasMore`
+is false only when the read drained the query. `onComplete` runs once when the read ends, including
+after a `break` or an error, and the generator returns the same result. Pass `onBeforeQuery` as the
+second argument's option to observe each statement. `resolveCursorOptionsFromQueryOptions()` keeps a
+cursor read on the caller's transaction. It also stays true when an `abortSignal` ended the read. A
+capped query cannot have a comment after a closing semicolon.
 
 ## Migrations
 

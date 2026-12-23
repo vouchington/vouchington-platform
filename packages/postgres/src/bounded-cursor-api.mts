@@ -13,13 +13,16 @@ import type { QueryOptions, TransactionQuery } from './types.mts'
 
 export interface CursorRunResult<Row> {
   rowsRead: number
-  /** False only when the read drained the query; a row cap, early stop, or error leaves it true. */
+  /** False only when the read drained the query; a row cap, early stop, abort, or error leaves it true. */
   hasMore: boolean
   lastRow?: Row
 }
 
 export type BoundedCursorOptions<Row> = CursorGeneratorOptions & {
-  /** Most rows to yield. Omit it only for reads that must be complete. */
+  /**
+   * Most rows to yield. Omit it only for reads that must be complete. The query becomes a subquery,
+   * so it cannot have a comment after a closing semicolon.
+   */
   maxRows?: number
   /** Runs once when the read ends, including after an early stop or an error. */
   onComplete?: (result: CursorRunResult<Row>) => void
@@ -55,7 +58,8 @@ export function createBoundedCursorApi(
         result.lastRow = row
         yield row
       }
-      result.hasMore = false
+      // An aborted cursor ends like a drained one.
+      result.hasMore = cursorOptions.abortSignal?.aborted ?? false
       return { ...result }
     } finally {
       onComplete?.({ ...result })

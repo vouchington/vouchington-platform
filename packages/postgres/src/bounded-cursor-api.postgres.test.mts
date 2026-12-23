@@ -87,6 +87,46 @@ describe('createBoundedCursorApi', () => {
     })
   })
 
+  it('reports that rows may remain when the read is aborted', async () => {
+    await withPsql(async (psql) => {
+      const { createAsyncGeneratorFromCursor } = createBoundedCursorApi(psql)
+      const before = createAsyncGeneratorFromCursor(series(5), {
+        abortSignal: AbortSignal.abort(),
+      })
+      await expect(before.next()).resolves.toEqual({
+        done: true,
+        value: { rowsRead: 0, hasMore: true },
+      })
+
+      const controller = new AbortController()
+      const onComplete = vi.fn<(result: unknown) => void>()
+      for await (const row of createAsyncGeneratorFromCursor<SeriesRow>(series(5), {
+        batchSize: 2,
+        abortSignal: controller.signal,
+        onComplete,
+      })) {
+        if (row.id === 2) controller.abort()
+      }
+      expect(onComplete).toHaveBeenCalledExactlyOnceWith({
+        rowsRead: 2,
+        hasMore: true,
+        lastRow: { id: 2 },
+      })
+    })
+  })
+
+  it('reports a drained read when an abort signal never fires', async () => {
+    await withPsql(async (psql) => {
+      const read = createBoundedCursorApi(psql).createAsyncGeneratorFromCursor(series(0), {
+        abortSignal: new AbortController().signal,
+      })
+      await expect(read.next()).resolves.toEqual({
+        done: true,
+        value: { rowsRead: 0, hasMore: false },
+      })
+    })
+  })
+
   it('reports completion and rethrows when the query fails', async () => {
     await withPsql(async (psql) => {
       const onComplete = vi.fn<(result: unknown) => void>()
