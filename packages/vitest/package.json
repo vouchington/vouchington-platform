@@ -1,0 +1,60 @@
+{
+  "name": "@vouchington/vitest",
+  "version": "0.0.0",
+  "description": "Test-only Vitest helpers: worker, leak and network diagnostics, CI reporters, an effective-timeout cap, and fixture deadlines.",
+  "homepage": "https://github.com/vouchington/vouchington-platform/tree/main/packages/vitest#readme",
+  "bugs": {
+    "url": "https://github.com/vouchington/vouchington-platform/issues"
+  },
+  "license": "MIT",
+  "author": "Jonathan Ong",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vouchington/vouchington-platform.git",
+    "directory": "packages/vitest"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "type": "module",
+  "exports": {
+    "./diagnostics": {
+      "types": "./dist/diagnostics/index.d.mts",
+      "import": "./dist/diagnostics/index.mjs",
+      "default": "./dist/diagnostics/index.mjs"
+    },
+    "./diagnostics/browser": {
+      "types": "./dist/diagnostics/browser.d.mts",
+      "import": "./dist/diagnostics/browser.mjs",
+      "default": "./dist/diagnostics/browser.mjs"
+    },
+    "./effective-timeout": {
+      "types": "./dist/effective-timeout/index.d.mts",
+      "import": "./dist/effective-timeout/index.mjs",
+      "default": "./dist/effective-timeout/index.mjs"
+    },
+    "./fixture-deadline": {
+      "types": "./dist/fixture-deadline/index.d.mts",
+      "import": "./dist/fixture-deadline/index.mjs",
+      "default": "./dist/fixture-deadline/index.mjs"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc --project tsconfig.build.json",
+    "prepack": "pnpm run build"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.0"
+  },
+  "peerDependencies": {
+    "vitest": "^5.0.0"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  }
+}

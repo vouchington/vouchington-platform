@@ -27,6 +27,15 @@
       "entry": ["src/index.mts!", "src/config/index.mts!"],
       "project": ["src/**/*.mts!", "!src/**/*.test.mts!", "!src/**/*-test-helpers.mts!"],
     },
+    "packages/vitest": {
+      "entry": [
+        "src/diagnostics/index.mts!",
+        "src/diagnostics/browser.mts!",
+        "src/effective-timeout/index.mts!",
+        "src/fixture-deadline/index.mts!",
+      ],
+      "project": ["src/**/*.mts!", "!src/**/*.test.mts!"],
+    },
     "packages/utils": {
       "entry": [
         "src/ai-moderation.mts!",

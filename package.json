@@ -16,7 +16,7 @@
   "type": "module",
   "scripts": {
     "build": "pnpm -r run build",
-    "typecheck": "tsc --noEmit --project tsconfig.json && tsc --noEmit --project packages/script-loader/tsconfig.json",
+    "typecheck": "tsc --noEmit --project tsconfig.json && tsc --noEmit --project packages/script-loader/tsconfig.json && tsc --noEmit --project packages/vitest/tsconfig.json",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:unit": "vitest run --project unit",

@@ -13,6 +13,7 @@ on:
           - '@vouchington/postgres'
           - '@vouchington/postgres-testing'
           - '@vouchington/playwright'
+          - '@vouchington/vitest'
           - '@vouchington/utils'
           - '@vouchington/server-utils'
           - '@vouchington/session-jwt'
