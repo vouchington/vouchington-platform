@@ -17,7 +17,8 @@ type ExportTarget = string | { import?: ExportTarget; default?: ExportTarget } |
 
 // Test-harness entries import vitest, which only loads inside a test runner.
 const SKIPPED_SUBPATHS = new Set(['./testing'])
-const TEST_ONLY_PACKAGE_SUFFIX = '-testing'
+// A package that requires a test runner as a peer is test-only, so it never ships in a bundle.
+const TEST_RUNNERS = ['vitest', '@playwright/test']
 
 // Entries that cannot run under Bun for reasons other than bundling. Each one must keep failing,
 // so the list stays current once Bun or the dependency catches up.
@@ -33,8 +34,10 @@ export function listExportEntries(root: string): ExportEntry[] {
     const manifest = JSON.parse(readFileSync(join(packageDir, 'package.json'), 'utf8')) as {
       name: string
       exports?: Record<string, ExportTarget>
+      peerDependencies?: Record<string, string>
+      peerDependenciesMeta?: Record<string, { optional?: boolean }>
     }
-    if (manifest.name.endsWith(TEST_ONLY_PACKAGE_SUFFIX)) continue
+    if (requiresTestRunner(manifest)) continue
     for (const [subpath, target] of Object.entries(manifest.exports ?? {})) {
       if (SKIPPED_SUBPATHS.has(subpath)) continue
       const file = runtimeFile(target)
@@ -44,6 +47,17 @@ export function listExportEntries(root: string): ExportEntry[] {
     }
   }
   return entries
+}
+
+function requiresTestRunner(manifest: {
+  peerDependencies?: Record<string, string>
+  peerDependenciesMeta?: Record<string, { optional?: boolean }>
+}): boolean {
+  return TEST_RUNNERS.some(
+    (runner) =>
+      manifest.peerDependencies?.[runner] !== undefined &&
+      manifest.peerDependenciesMeta?.[runner]?.optional !== true,
+  )
 }
 
 function runtimeFile(target: ExportTarget): string | undefined {
