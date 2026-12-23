@@ -15,6 +15,7 @@ export interface CursorRunResult<Row> {
   rowsRead: number
   /** False only when the read drained the query; a row cap, early stop, abort, or error leaves it true. */
   hasMore: boolean
+  /** The last row yielded. The caller may have failed on it, so it is not proof of finished work. */
   lastRow?: Row
 }
 
@@ -24,7 +25,7 @@ export type BoundedCursorOptions<Row> = CursorGeneratorOptions & {
    * so it cannot have a comment after a closing semicolon.
    */
   maxRows?: number
-  /** Runs once when the read ends, including after an early stop or an error. */
+  /** Runs once when the read ends, even after an early stop or an error; not when options are rejected. */
   onComplete?: (result: CursorRunResult<Row>) => void
 }
 
@@ -99,7 +100,7 @@ function boundCursorQuery<Row>(
   const values = explicitValues ?? (typeof input === 'string' ? undefined : input.values)
   if (maxRows === undefined) return { input, values, options: finalOptions }
   // One row past the cap is read to learn whether more remain, so the cap itself needs headroom.
-  if (!Number.isSafeInteger(maxRows + 1) || maxRows < 1) {
+  if (!Number.isSafeInteger(maxRows) || !Number.isSafeInteger(maxRows + 1) || maxRows < 1) {
     throw new RangeError('maxRows must be a positive safe integer')
   }
   assertLeadingQueryAnnotation(input)

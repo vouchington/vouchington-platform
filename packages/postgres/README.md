@@ -102,18 +102,21 @@ const { createAsyncGeneratorFromCursor } = createBoundedCursorApi(psql)
 
 for await (const row of createAsyncGeneratorFromCursor<{ id: string }>(
   sql`/* listStaleAccounts */ SELECT id FROM accounts WHERE id > ${after} ORDER BY id`,
-  { batchSize: 100, maxRows: 1000, onComplete: ({ hasMore, lastRow }) => save(hasMore, lastRow) },
+  { batchSize: 100, maxRows: 1000, onComplete: ({ hasMore }) => reportBacklog(hasMore) },
 )) {
   await refresh(row.id)
+  await saveCheckpoint(row.id)
 }
 ```
 
 It reads one row past `maxRows` to learn whether more remain, and never yields that row. `hasMore`
-is false only when the read drained the query. `onComplete` runs once when the read ends, including
-after a `break` or an error, and the generator returns the same result. Pass `onBeforeQuery` as the
-second argument's option to observe each statement. `resolveCursorOptionsFromQueryOptions()` keeps a
-cursor read on the caller's transaction. It also stays true when an `abortSignal` ended the read. A
-capped query cannot have a comment after a closing semicolon.
+is false only when the read drained the query, so it stays true after an abort. `lastRow` is the
+last row yielded, which the loop may have failed on: save a checkpoint after the work, as above.
+`onComplete` runs once when the read ends, including after a `break` or an error, and the generator
+returns the same result. It does not run when the options or the query are rejected. Pass
+`onBeforeQuery` as the second argument's option to observe each statement. A capped query cannot
+have a comment after a closing semicolon. `resolveCursorOptionsFromQueryOptions()` keeps a cursor
+read on the caller's transaction.
 
 ## Migrations
 

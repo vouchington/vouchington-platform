@@ -56,16 +56,19 @@ describe('createBoundedCursorApi', () => {
     expect(open.mock.calls[0]?.[0]).toMatch(/^\/\* boundedCursor \*\//)
   })
 
-  it.each([0, -1, 1.5, Number.POSITIVE_INFINITY])('rejects the bound %s', async (value) => {
-    const { open, api } = setup()
-    await expect(
-      api.createAsyncGeneratorFromCursor(QUERY, { batchSize: value }).next(),
-    ).rejects.toThrow('batchSize must be a positive safe integer')
-    await expect(
-      api.createAsyncGeneratorFromCursor(QUERY, { maxRows: value }).next(),
-    ).rejects.toThrow('maxRows must be a positive safe integer')
-    expect(open).not.toHaveBeenCalled()
-  })
+  it.each([0, -1, 1.5, 1 + Number.EPSILON, Number.POSITIVE_INFINITY])(
+    'rejects the bound %s',
+    async (value) => {
+      const { open, api } = setup()
+      await expect(
+        api.createAsyncGeneratorFromCursor(QUERY, { batchSize: value }).next(),
+      ).rejects.toThrow('batchSize must be a positive safe integer')
+      await expect(
+        api.createAsyncGeneratorFromCursor(QUERY, { maxRows: value }).next(),
+      ).rejects.toThrow('maxRows must be a positive safe integer')
+      expect(open).not.toHaveBeenCalled()
+    },
+  )
 
   it('rejects a cap with no room for the extra row', async () => {
     const { api } = setup()
