@@ -87,6 +87,7 @@ export function useGoogleSignIn({
   )
 
   function login(options?: { nonce: string }): Promise<string> {
+    const nonce = options?.nonce
     return new Promise((resolve, reject) => {
       const api = window.google?.accounts?.id
       if (!api) {
@@ -102,25 +103,33 @@ export function useGoogleSignIn({
         pendingLogin = null
         run(pending)
       }
-      api.initialize({
-        client_id: clientId,
-        ...(options && { nonce: options.nonce, auto_select: false }),
-        callback: ({ credential }) => {
-          // Google can deliver an earlier login's response to the latest callback.
-          if (credential && options && hasOtherNonce(credential, options.nonce)) return
+      try {
+        api.initialize({
+          client_id: clientId,
+          ...(nonce !== undefined && { nonce, auto_select: false }),
+          callback: ({ credential }) => {
+            // Google can deliver an earlier login's response to the latest callback.
+            if (credential && nonce !== undefined && hasOtherNonce(credential, nonce)) return
+            settle((login) =>
+              credential
+                ? login.resolve(credential)
+                : login.reject(new OAuthCancelledError('Google')),
+            )
+          },
+        })
+        api.prompt((notification) => {
+          if (!notification.isNotDisplayed() && !notification.isSkippedMoment()) return
           settle((login) =>
-            credential
-              ? login.resolve(credential)
-              : login.reject(new OAuthCancelledError('Google')),
+            login.reject(
+              new OAuthCancelledError('Google', 'Google login not displayed or skipped'),
+            ),
           )
-        },
-      })
-      api.prompt((notification) => {
-        if (!notification.isNotDisplayed() && !notification.isSkippedMoment()) return
+        })
+      } catch (cause) {
         settle((login) =>
-          login.reject(new OAuthCancelledError('Google', 'Google login not displayed or skipped')),
+          login.reject(new SignInError('provider_error', 'Google login failed', { cause })),
         )
-      })
+      }
     })
   }
 

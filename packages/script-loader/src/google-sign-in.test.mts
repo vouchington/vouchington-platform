@@ -105,6 +105,31 @@ describe('useGoogleSignIn', () => {
     await expect(second).resolves.toBe('fresh')
   })
 
+  it('gives a code to an error thrown while the login starts, then allows another', async () => {
+    const google = installGoogle()
+    const cause = new Error('bad configuration')
+    google.initialize.mockImplementationOnce(() => {
+      throw cause
+    })
+    const { result } = signIn()
+    await expect(result.current.login()).rejects.toMatchObject({ code: 'provider_error', cause })
+    const retry = result.current.login()
+    google.respond({ credential: 'id-token' })
+    await expect(retry).resolves.toBe('id-token')
+    expect(google.cancel).not.toHaveBeenCalled()
+  })
+
+  it('compares the nonce the login started with', async () => {
+    const google = installGoogle()
+    const { result } = signIn()
+    const options = { nonce: 'first' }
+    const login = result.current.login(options)
+    options.nonce = 'second'
+    const credential = idToken({ nonce: 'first' })
+    google.respond({ credential })
+    await expect(login).resolves.toBe(credential)
+  })
+
   it("ignores an earlier login's token sent to the latest callback", async () => {
     const google = installGoogle()
     const { result } = signIn()

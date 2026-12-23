@@ -37,7 +37,8 @@ rejects with `OAuthCancelledError` from `@vouchington/utils/oauth-popup`. Any ot
 
 - `not_loaded`: the provider's library is not ready.
 - `login_in_progress`: Apple only. One login runs at a time on a page.
-- `provider_error`: Apple only. Apple refused the login; its response is the `cause`.
+- `provider_error`: Apple refused the login, or either library threw while starting it. The `cause` is
+  what the library returned or threw.
 
 Google also rejects with `OAuthCancelledError` when its prompt is skipped or never appears, whatever
 the cause. That includes a setup mistake such as an unregistered origin, so do not read a Google

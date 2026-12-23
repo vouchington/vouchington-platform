@@ -84,15 +84,12 @@ export function useAppleSignIn({
     try {
       const nonce = options?.nonce ?? toHex(crypto.getRandomValues(new Uint8Array(32)))
       const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(nonce))
-      api.init({
+      const response = await signIn(api, {
         clientId,
         scope,
         redirectURI: `${window.location.origin}${callbackPath}`,
         usePopup: true,
         nonce: toHex(new Uint8Array(digest)),
-      })
-      const response = await api.signIn().catch((error: unknown) => {
-        throw toSignInError(error)
       })
       const { firstName, lastName } = response.user?.name ?? {}
       const name = [firstName, lastName].filter(Boolean).join(' ')
@@ -103,6 +100,18 @@ export function useAppleSignIn({
   }
 
   return { isAvailable, isLoaded: isLoaded && !isError, login }
+}
+
+async function signIn(
+  api: AppleIdAuthApi,
+  config: AppleSignInConfiguration,
+): Promise<AppleSignInResponse> {
+  try {
+    api.init(config)
+    return await api.signIn()
+  } catch (error) {
+    throw toSignInError(error)
+  }
 }
 
 /** Apple rejects with `{ error: code }`, not with an `Error`. */

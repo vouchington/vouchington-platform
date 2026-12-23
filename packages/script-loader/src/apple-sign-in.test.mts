@@ -110,6 +110,17 @@ describe('useAppleSignIn', () => {
     },
   )
 
+  it('gives a code to an error thrown while the login starts, then allows another', async () => {
+    const cause = new Error('bad configuration')
+    const init = installApple(async () => ({ authorization: AUTHORIZATION }))
+    init.mockImplementationOnce(() => {
+      throw cause
+    })
+    const { result } = signIn()
+    await expect(result.current.login()).rejects.toMatchObject({ code: 'provider_error', cause })
+    await expect(result.current.login()).resolves.toMatchObject({ token: 'id-token' })
+  })
+
   it.each([{ error: 'invalid_client' }, new Error('network down'), undefined])(
     'keeps any other failure as the cause: %o',
     async (cause) => {
