@@ -15,9 +15,11 @@ import { resetScriptLoaderForTests } from './testing.mts'
 function installGoogle() {
   const initialize = vi.fn<(config: GoogleIdConfiguration) => void>()
   const prompt = vi.fn<(callback: (notification: GooglePromptNotification) => void) => void>()
-  window.google = { accounts: { id: { initialize, prompt } } }
+  const cancel = vi.fn<() => void>()
+  window.google = { accounts: { id: { initialize, prompt, cancel } } }
   return {
     initialize,
+    cancel,
     respond: (response: { credential?: string }) =>
       initialize.mock.lastCall?.[0].callback(response),
     notify: (state: { notDisplayed?: boolean; skipped?: boolean }) =>
@@ -122,34 +124,30 @@ describe('useGoogleSignIn', () => {
     await expect(second).resolves.toBe('fresh')
   })
 
-  it('refuses a second login while one is pending', async () => {
+  it('replaces a login that is still pending, from any component', async () => {
     const google = installGoogle()
     const { result } = signIn()
     const first = result.current.login()
-    await expect(result.current.login()).rejects.toThrow('login already in progress')
-    google.respond({ credential: 'id-token' })
-    await expect(first).resolves.toBe('id-token')
-  })
+    const second = result.current.login()
+    await expect(first).rejects.toMatchObject({ name: 'OAuthCancelledError' })
+    expect(google.cancel).toHaveBeenCalledOnce()
 
-  it('refuses a login while another component has one pending', async () => {
-    const google = installGoogle()
-    const first = signIn().result.current.login()
     const other = signIn()
-    await expect(other.result.current.login()).rejects.toThrow('login already in progress')
-    other.unmount()
+    const third = other.result.current.login()
+    await expect(second).rejects.toMatchObject({ name: 'OAuthCancelledError' })
     google.respond({ credential: 'id-token' })
-    await expect(first).resolves.toBe('id-token')
+    await expect(third).resolves.toBe('id-token')
   })
 
-  it('cancels a pending login on unmount, then allows another', async () => {
+  it('cancels a pending login only when its own component unmounts', async () => {
     const google = installGoogle()
-    const { result, unmount } = signIn()
-    const login = result.current.login()
-    unmount()
+    const owner = signIn()
+    const other = signIn()
+    const login = owner.result.current.login()
+    other.unmount()
+    expect(google.cancel).not.toHaveBeenCalled()
+    owner.unmount()
+    expect(google.cancel).toHaveBeenCalledOnce()
     await expect(login).rejects.toMatchObject({ name: 'OAuthCancelledError' })
-
-    const next = signIn().result.current.login()
-    google.respond({ credential: 'id-token' })
-    await expect(next).resolves.toBe('id-token')
   })
 })

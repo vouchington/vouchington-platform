@@ -31,10 +31,11 @@ Identity Services. `login({ nonce })` resolves with the ID token. `scriptSrc` de
 the SHA-256 hash of the nonce; compare the raw one's hash with the ID token's `nonce` claim on the
 server. `callbackPath` is resolved against the current origin. This module declares `window.AppleID`.
 
-For both, an empty `clientId` turns sign-in off and loads no script, only one login runs at a time,
-and a login the person cancels rejects with `OAuthCancelledError` from
-`@vouchington/utils/oauth-popup`. The server must verify the ID token. For Google that limit covers
-the whole page, and unmounting the component that started a login cancels it.
+For both, an empty `clientId` turns sign-in off and loads no script, and a login the person cancels
+rejects with `OAuthCancelledError` from `@vouchington/utils/oauth-popup`. Apple refuses a second
+login while one runs. A new Google login instead cancels one still pending anywhere on the page,
+because the browser may not report a closed prompt; unmounting the component that started a login
+cancels it too. The server must verify the ID token.
 
 ## `@vouchington/script-loader/testing`
 

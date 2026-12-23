@@ -20,6 +20,7 @@ export interface GooglePromptNotification {
 export interface GoogleIdApi {
   initialize: (config: GoogleIdConfiguration) => void
   prompt: (callback: (notification: GooglePromptNotification) => void) => void
+  cancel: () => void
 }
 
 declare global {
@@ -40,19 +41,29 @@ export interface UseGoogleSignInReturn {
   isAvailable: boolean
   isLoaded: boolean
   /**
-   * Resolves with the ID token. A nonce also turns off automatic account selection. One login runs at
-   * a time on a page; unmounting the component that started it cancels it.
+   * Resolves with the ID token. A nonce also turns off automatic account selection. A new login
+   * cancels one still pending anywhere on the page, and so does unmounting the component that
+   * started it. The browser may not report a closed prompt, so a login can stay pending until then.
    */
   login: (options?: { nonce: string }) => Promise<string>
 }
 
 interface PendingLogin {
+  api: GoogleIdApi
   resolve: (credential: string) => void
   reject: (error: Error) => void
 }
 
 // Google keeps only the last configuration on a page, so every hook instance shares one login.
 let pendingLogin: PendingLogin | null = null
+
+function cancelPendingLogin(): void {
+  const login = pendingLogin
+  if (!login) return
+  pendingLogin = null
+  login.api.cancel()
+  login.reject(new OAuthCancelledError('Google'))
+}
 
 export function useGoogleSignIn({
   clientId,
@@ -65,10 +76,7 @@ export function useGoogleSignIn({
 
   useEffect(
     () => () => {
-      const own = ownLoginRef.current
-      if (!own || pendingLogin !== own) return
-      pendingLogin = null
-      own.reject(new OAuthCancelledError('Google'))
+      if (pendingLogin === ownLoginRef.current) cancelPendingLogin()
     },
     [],
   )
@@ -80,11 +88,8 @@ export function useGoogleSignIn({
         reject(new Error('Google Identity Services not loaded'))
         return
       }
-      if (pendingLogin) {
-        reject(new Error('login already in progress'))
-        return
-      }
-      const pending: PendingLogin = { resolve, reject }
+      cancelPendingLogin()
+      const pending: PendingLogin = { api, resolve, reject }
       pendingLogin = pending
       ownLoginRef.current = pending
       const settle = (run: (login: PendingLogin) => void) => {
