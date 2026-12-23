@@ -136,7 +136,7 @@ describe('scrollToLoadMore', () => {
   })
 
   it('probes a remounted sentinel without wheeling past it', async () => {
-    const { page, waitFor } = createPage({
+    const { page, waitFor, wheel } = createPage({
       counts: [1, 0, 1],
       boxes: [BELOW_FOLD_BOX, IN_VIEW_BOX],
       remountOnWait: true,
@@ -144,6 +144,7 @@ describe('scrollToLoadMore', () => {
 
     await expect(scrollToLoadMore(page)).resolves.toBeUndefined()
     expect(waitFor).toHaveBeenCalledOnce()
+    expect(wheel.mock.calls.filter(([, y]) => y === VIEWPORT.height)).toHaveLength(1)
   })
 
   it('scrolls by the window size when viewport emulation is disabled', async () => {

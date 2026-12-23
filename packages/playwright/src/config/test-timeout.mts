@@ -19,7 +19,7 @@ export type PlaywrightTimeoutGuardOptions<
   maxTimeoutMs?: number
   /** Name of the automatic guard fixture. Callers must not override it in `extend` or `use`. */
   fixtureName?: Name
-  /** Reject test, hook, and suite timeout overrides except resets to the project timeout. */
+  /** Reject timeout overrides. Only `info.setTimeout` may reset to the project timeout. */
   banOverrides?: boolean
 }
 

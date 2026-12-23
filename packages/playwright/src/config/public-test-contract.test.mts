@@ -8,11 +8,7 @@ import type {
   TestType,
 } from '@playwright/test'
 import { runnablePlaywrightTest } from './index.mts'
-import type {
-  RunnablePlaywrightFixtures,
-  RunnablePlaywrightTest,
-  RunnablePlaywrightTestInfo,
-} from './index.mts'
+import type { RunnablePlaywrightFixtures, RunnablePlaywrightTest } from './index.mts'
 
 type BaseTest = TestType<
   PlaywrightTestArgs & PlaywrightTestOptions,
@@ -258,11 +254,9 @@ export function verifyRejectedSkipTypes(
 }
 
 describe('runnablePlaywrightTest contract', () => {
-  it('returns the same callable test reference with skip/fixme removed from its type', () => {
+  it('returns the same test reference', () => {
     const source = {} as BaseTest
     const projected = runnablePlaywrightTest(source)
-    const info: RunnablePlaywrightTestInfo = { title: 't' } as RunnablePlaywrightTestInfo
     expect(projected).toBe(source)
-    expect(info.title).toBe('t')
   })
 })

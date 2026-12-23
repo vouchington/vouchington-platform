@@ -28,8 +28,7 @@ function readScrollTop(page: Page): Promise<number> {
  * The pagination control gates `onLoadMore` behind a one-shot window `scroll`
  * listener plus IntersectionObserver, so this wheels a viewport at a time
  * until the sentinel is on screen. Do not use `scrollIntoViewIfNeeded()`:
- * it is a no-op on an already-visible element and emits no `scroll` event
- * (`playwright-no-scroll-into-view-sentinel`).
+ * it is a no-op on an already-visible element and emits no `scroll` event.
  *
  * After the sentinel is in view, wait for below-fold hydration and issue a
  * net-zero extra scroll so a deferred listener still sees a live event.

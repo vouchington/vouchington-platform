@@ -37,7 +37,6 @@ export type BrowserIssueAllowlistEntry = {
   reason: string
   type: BrowserIssue['type']
 }
-export { createDialogIssue } from './browser-dialog-issues.mts'
 
 export function validateAllowlist(entries: BrowserIssueAllowlistEntry[]) {
   for (const entry of entries) {

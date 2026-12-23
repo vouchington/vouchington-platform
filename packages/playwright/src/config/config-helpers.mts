@@ -35,8 +35,8 @@ export function assetHostResolverRule(
   webPort: string,
 ): string | undefined {
   if (originOrFallback(assetPrefix ?? '', '') !== 'http://localhost') return undefined
-  // Chromium-only: every current Playwright project uses CHROMIUM_USE, and port 80 is otherwise
-  // unbound in CI, so only the build's asset URLs should reach the Next standalone server.
+  // Chromium-only flag: apply it only to Chromium projects. It assumes port 80 is otherwise
+  // unbound, so only the build's asset URLs reach the server on `webPort`.
   return `--host-resolver-rules=MAP localhost:80 127.0.0.1:${webPort}`
 }
 

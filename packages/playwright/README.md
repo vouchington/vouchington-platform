@@ -24,6 +24,8 @@ Manager, Google Analytics, and DoubleClick.
   When two rules match a URL, the later one wins.
 - `allowlist` and `warningPattern` set which issues count. The default pattern records React
   hydration and render warnings.
+- Every browser dialog is dismissed, including allowlisted ones, so a test cannot accept a
+  `confirm()` or answer a `prompt()` while the monitor is installed.
 - `assertTimeout` lets a caller that owns a timeout cap check the effective timeout.
 
 `createBrowserErrorsFixture`, `withMonitoredPage`, and `BrowserIssueMonitor` accept the narrow
@@ -43,7 +45,8 @@ Manager, Google Analytics, and DoubleClick.
   `StorybookIndexAccessError` when the index cannot be fetched. `indexPath` defaults to
   `/storybook/index.json`.
 
-`TestLifecycleReporter` prints one JSON line per test with the marker `playwright-test-lifecycle`.
+`TestLifecycleReporter` prints a `begin` and an `end` JSON line per test attempt with the marker
+`playwright-test-lifecycle`.
 Set `failOnSkippedTests` to fail the run on a skipped test; it never reads `process.env.CI`.
 
 ## Config
@@ -68,5 +71,5 @@ export default createPlaywrightConfig({
 - `assertResolvedTimeouts`: checks the resolved config in global setup.
 - `protectHookTimeouts`: checks `beforeAll` and `afterAll`.
 
-`banOverrides: true` rejects every `setTimeout` and `describe.configure({ timeout })` call, whatever
-its value. `runnablePlaywrightTest` removes the whole-test skip methods from the public types.
+`banOverrides: true` rejects `setTimeout` and `describe.configure({ timeout })` calls, whatever their
+value. Only `info.setTimeout(info.project.timeout)` is still allowed. `runnablePlaywrightTest` removes the whole-test skip methods from the public types.

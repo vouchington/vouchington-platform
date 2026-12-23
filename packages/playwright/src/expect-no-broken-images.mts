@@ -6,7 +6,7 @@ interface ImageResponseGuard {
 
 /**
  * Registers response and requestfailed listeners on `page` to record any image
- * requests that fail at the network level or return a non-2xx HTTP status.
+ * requests that fail at the network level or return an HTTP status outside 200-399.
  *
  * Call once at the top of a test, then call `assertNoImageFailures()` after the
  * interaction under test completes. This is the network-level gate — it catches

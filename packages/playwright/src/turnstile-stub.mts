@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 
 /**
  * Fulfill the Cloudflare Turnstile script with a synthetic `window.turnstile`
- * that resolves the widget synchronously. Background traffic from the real
+ * that resolves the widget in a microtask. Background traffic from the real
  * script can keep `networkidle` from settling. The synthetic widget implements
  * render, reset, remove, and getResponse. Callers that reject the token on
  * the server should mock that request.
@@ -56,16 +56,24 @@ function renderTurnstileStubScript(token: string, attributeName: string) {
 `
 }
 
-const stubbedPages = new WeakSet<Page>()
+const installedScripts = new WeakMap<Page, string>()
 
+/**
+ * Install the stub for the next load of the Turnstile script. A repeated call without options keeps
+ * the installed stub, so `navigateTo` does not replace a customized one. Different options replace it.
+ */
 export async function installTurnstileStub(
   page: Page,
   options: TurnstileStubOptions = {},
 ): Promise<void> {
-  if (stubbedPages.has(page)) return
+  const installed = installedScripts.get(page)
+  const customized = options.token !== undefined || options.attributeName !== undefined
+  if (installed !== undefined && !customized) return
   const token = options.token ?? DEFAULT_TURNSTILE_STUB_TOKEN
   const attributeName = options.attributeName ?? DEFAULT_TURNSTILE_STUB_ATTRIBUTE
   const body = renderTurnstileStubScript(token, attributeName)
+  if (installed === body) return
+  // Playwright runs the newest matching route first, so this one replaces an earlier stub.
   await page.route(TURNSTILE_API_PATTERN, (route) =>
     route.fulfill({
       status: 200,
@@ -73,5 +81,5 @@ export async function installTurnstileStub(
       body,
     }),
   )
-  stubbedPages.add(page)
+  installedScripts.set(page, body)
 }

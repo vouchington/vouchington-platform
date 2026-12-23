@@ -6,9 +6,9 @@ import type {
   Request,
   WebError,
 } from '@playwright/test'
+import { createDialogIssue } from './browser-dialog-issues.mts'
 import {
   createConsoleErrorIssue,
-  createDialogIssue,
   createPageCrashIssue,
   createRequestFailedIssue,
   createWebErrorIssue,

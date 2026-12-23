@@ -49,6 +49,18 @@ describe('installTurnstileStub', () => {
     expect(routes[0]?.body).toContain(JSON.stringify('data-test-widget'))
   })
 
+  it('applies options passed after a default install and keeps them on a later default call', async () => {
+    const { page, routes } = createPage()
+
+    await installTurnstileStub(page)
+    await installTurnstileStub(page, { token: 'later-token' })
+    await installTurnstileStub(page, { token: 'later-token' })
+    await installTurnstileStub(page)
+
+    expect(routes).toHaveLength(2)
+    expect(routes[1]?.body).toContain(JSON.stringify('later-token'))
+  })
+
   it('retries the route when the first install fails', async () => {
     let calls = 0
     const page = {
