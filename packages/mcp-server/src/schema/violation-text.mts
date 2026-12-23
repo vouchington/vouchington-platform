@@ -16,12 +16,22 @@ function listAllowed(error: ErrorObject): string {
   if (error.keyword === 'enum')
     return listNames((error.params as { allowedValues: unknown[] }).allowedValues)
   if (error.keyword !== 'additionalProperties') return ''
-  const parent = error.parentSchema as { properties?: Record<string, unknown> }
+  const parent = error.parentSchema as {
+    properties?: Record<string, unknown>
+    patternProperties?: object
+  }
+  // Names alone would be an incomplete list when a pattern also admits keys.
+  if (parent.patternProperties) return ''
   return listNames(Object.keys(parent.properties ?? {}))
 }
 
 /** ` (allowed: a, b)`, or `(allowed: none)`; empty when the list is too long to help. */
 export function listNames(names: readonly unknown[]): string {
   if (names.length > MAX_LISTED) return ''
-  return ` (allowed: ${names.length === 0 ? 'none' : names.map(String).join(', ')})`
+  return ` (allowed: ${names.length === 0 ? 'none' : names.map(nameText).join(', ')})`
+}
+
+// Enum members may be objects or arrays, which String() renders uselessly or cannot convert.
+function nameText(name: unknown): string {
+  return typeof name === 'string' ? name : JSON.stringify(name)
 }

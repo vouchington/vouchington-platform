@@ -261,4 +261,23 @@ describe('what the schema allows', () => {
       '/ must NOT have additional properties (allowed: none)',
     )
   })
+  it('writes structured enum values as JSON', () => {
+    expect(findSchemaViolation({ enum: [{ toString: 'text' }, ['a'], null, 1] }, 'x')).toBe(
+      '/ must be equal to one of the allowed values (allowed: {"toString":"text"}, ["a"], null, 1)',
+    )
+  })
+
+  it('lists no names when a pattern also allows properties', () => {
+    const schema = {
+      type: 'object',
+      properties: { id: {} },
+      patternProperties: { '^x-': { type: 'string' } },
+      additionalProperties: false,
+    }
+
+    expect(findSchemaViolation(schema, { 'x-tag': 'ok' })).toBeNull()
+    expect(findSchemaViolation(schema, { tag: 'bad' })).toBe(
+      '/ must NOT have additional properties',
+    )
+  })
 })

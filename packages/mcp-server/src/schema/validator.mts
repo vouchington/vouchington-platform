@@ -30,12 +30,10 @@ export function findSchemaViolation(schema: object, value: unknown): string | nu
   const validate = validators.get(schema) ?? compileValidator(schema)
   validators.set(schema, validate)
   if (validate(value)) return null
-  const selectedViolation = findSelectedArgumentViolation(schema, value)
-  if (selectedViolation) return selectedViolation
-  const violation = describeViolation(validate.errors)
+  const errors = validate.errors
   // Verbose errors hold the rejected value, and the validator is cached.
   validate.errors = null
-  return violation
+  return findSelectedArgumentViolation(schema, value) ?? describeViolation(errors)
 }
 
 /**
