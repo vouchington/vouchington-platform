@@ -1,13 +1,13 @@
 {
-  "changedManifests": ["packages/playwright/package.json"],
+  "changedManifests": ["packages/vitest/package.json"],
   "releases": [
     {
       "bump": "minor",
-      "directory": "playwright",
+      "directory": "vitest",
       "fromVersion": "0.0.0",
-      "name": "@vouchington/playwright",
+      "name": "@vouchington/vitest",
       "toVersion": "0.1.0"
     }
   ],
-  "selectedPackage": "@vouchington/playwright"
+  "selectedPackage": "@vouchington/vitest"
 }
