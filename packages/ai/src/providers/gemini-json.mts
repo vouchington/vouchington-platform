@@ -51,6 +51,9 @@ export async function callGeminiJson<T>(
   request: GenerateJsonRequest<T>,
   options: { serviceTier?: string; signal?: AbortSignal } = {},
 ): Promise<ModelCallResult<T>> {
-  const response = await generateContent(model, buildGeminiJsonRequest(request), options.signal)
+  const response = await generateContent(model, buildGeminiJsonRequest(request), {
+    signal: options.signal,
+    maxRetries: request.maxRetries,
+  })
   return parseGeminiJson(model, request, response, options.serviceTier)
 }

@@ -48,7 +48,10 @@ export async function callGeminiToolTurn(
   request: ToolTurnRequest,
   options: { serviceTier?: string; signal?: AbortSignal } = {},
 ): Promise<ToolTurnResult> {
-  const response = await generateContent(model, buildGeminiToolTurnRequest(request), options.signal)
+  const response = await generateContent(model, buildGeminiToolTurnRequest(request), {
+    signal: options.signal,
+    maxRetries: request.maxRetries,
+  })
   return parseGeminiToolTurn(model, response, options.serviceTier)
 }
 
