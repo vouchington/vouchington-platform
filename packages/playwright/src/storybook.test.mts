@@ -52,7 +52,7 @@ describe('storybookBundleHasStory', () => {
       name: 'StorybookIndexAccessError',
       kind: 'http',
       status: 503,
-      message: 'Storybook index /storybook/index.json returned HTTP 503',
+      message: 'Storybook index returned HTTP 503',
     })
     expect(response.json).not.toHaveBeenCalled()
   })
@@ -67,7 +67,7 @@ describe('storybookBundleHasStory', () => {
     await expect(result).rejects.toMatchObject({
       name: 'StorybookIndexAccessError',
       kind: 'request',
-      message: 'Storybook index /storybook/index.json request failed (timeout bound: 5000 ms)',
+      message: 'Storybook index request failed (timeout bound: 5000 ms)',
     })
     await expect(result).rejects.not.toHaveProperty('cause')
     expect(get).toHaveBeenCalledWith('/storybook/index.json', { timeout: 5000 })
@@ -101,6 +101,15 @@ describe('storybookBundleHasStory', () => {
     })
 
     await expect(storybookBundleHasStory(page, STORY_ID)).rejects.toBe(jsonError)
+  })
+
+  it('requests a caller-supplied index and keeps its credentials out of the error', async () => {
+    const indexPath = 'https://user:secret@stories.example.test/index.json'
+    const { page, get } = createPage(createResponse(false))
+
+    const result = storybookBundleHasStory(page, STORY_ID, { indexPath })
+    await expect(result).rejects.toThrow(/^Storybook index returned HTTP 503$/)
+    expect(get).toHaveBeenCalledWith(indexPath, { timeout: 5000 })
   })
 
   it('uses a bounded request timeout for the stale-bundle probe', async () => {

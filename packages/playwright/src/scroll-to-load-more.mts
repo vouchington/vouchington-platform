@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import { waitForBelowFoldHydration } from './wait-for-hydration.mts'
+import { readWindowSize } from './window-size.mts'
 
 const SENTINEL_TEST_ID = 'infinite-scroll-sentinel'
 const MAX_SCROLL_ATTEMPTS = 30
@@ -49,11 +50,9 @@ export async function scrollToLoadMore(
   { sentinelTestId = SENTINEL_TEST_ID }: { sentinelTestId?: string } = {},
 ): Promise<void> {
   const sentinel = page.getByTestId(sentinelTestId)
-  const viewport = page.viewportSize()
-  const centerX = (viewport?.width ?? 0) / 2
-  const viewportHeight = viewport?.height ?? 0
+  const { width, height: viewportHeight } = page.viewportSize() ?? (await readWindowSize(page))
 
-  await page.mouse.move(centerX, viewportHeight / 2)
+  await page.mouse.move(width / 2, viewportHeight / 2)
 
   let sentinelInView = false
   let lastPageConsumedSentinel = false

@@ -4,7 +4,7 @@ interface StorybookIndex {
   entries?: Record<string, unknown>
 }
 
-const INDEX_PATH = '/storybook/index.json'
+const DEFAULT_INDEX_PATH = '/storybook/index.json'
 const REQUEST_TIMEOUT_MS = 5000
 
 export class StorybookIndexAccessError extends Error {
@@ -14,8 +14,8 @@ export class StorybookIndexAccessError extends Error {
   constructor(status?: number) {
     super(
       status === undefined
-        ? `Storybook index ${INDEX_PATH} request failed (timeout bound: ${REQUEST_TIMEOUT_MS} ms)`
-        : `Storybook index ${INDEX_PATH} returned HTTP ${status}`,
+        ? `Storybook index request failed (timeout bound: ${REQUEST_TIMEOUT_MS} ms)`
+        : `Storybook index returned HTTP ${status}`,
     )
     this.name = 'StorybookIndexAccessError'
     this.kind = status === undefined ? 'request' : 'http'
@@ -23,11 +23,17 @@ export class StorybookIndexAccessError extends Error {
   }
 }
 
-export async function storybookBundleHasStory(page: Page, id: string): Promise<boolean> {
+/** `indexPath` is resolved against Playwright's `baseURL`, and may also be an absolute URL. */
+export async function storybookBundleHasStory(
+  page: Page,
+  id: string,
+  { indexPath = DEFAULT_INDEX_PATH }: { indexPath?: string } = {},
+): Promise<boolean> {
   let response: APIResponse
   try {
-    response = await page.request.get(INDEX_PATH, { timeout: REQUEST_TIMEOUT_MS })
+    response = await page.request.get(indexPath, { timeout: REQUEST_TIMEOUT_MS })
   } catch {
+    // The error omits indexPath too, because a caller's URL can hold credentials.
     // Playwright transport errors can contain request URLs and headers with credentials.
     throw new StorybookIndexAccessError()
   }

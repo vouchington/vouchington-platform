@@ -16,6 +16,7 @@ function createPage(options: {
   viewport?: null
 }): {
   getByTestId: ReturnType<typeof vi.fn<(id: string) => unknown>>
+  move: ReturnType<typeof vi.fn<(x: number, y: number) => Promise<void>>>
   page: Page
   waitFor: ReturnType<typeof vi.fn<(opts: { state: string; timeout: number }) => Promise<void>>>
   wheel: ReturnType<typeof vi.fn<(x: number, y: number) => Promise<void>>>
@@ -46,21 +47,23 @@ function createPage(options: {
   const wheel = vi.fn<(x: number, y: number) => Promise<void>>(async (_x, y) => {
     if (!options.freezeScroll) scrollTop += y
   })
+  const move = vi.fn<(x: number, y: number) => Promise<void>>().mockResolvedValue(undefined)
 
   return {
     getByTestId,
+    move,
     page: {
       getByTestId,
       viewportSize: vi.fn<() => typeof VIEWPORT | null>(() =>
         options.viewport === null ? null : VIEWPORT,
       ),
       mouse: {
-        move: vi.fn<(x: number, y: number) => Promise<void>>().mockResolvedValue(undefined),
+        move,
         wheel,
       },
       evaluate: vi.fn<(fn: () => unknown) => Promise<unknown>>(async (fn) => {
         const source = Function.prototype.toString.call(fn)
-        if (!source.includes('scrollTop') && !source.includes('scrollHeight')) return undefined
+        if (!/scrollTop|scrollHeight|innerWidth/.test(source)) return undefined
         const previousDocument = (globalThis as { document?: unknown }).document
         const previousWindow = (globalThis as { window?: unknown }).window
         Object.defineProperty(globalThis, 'document', {
@@ -72,7 +75,7 @@ function createPage(options: {
         })
         Object.defineProperty(globalThis, 'window', {
           configurable: true,
-          value: { innerHeight: VIEWPORT.height },
+          value: { innerHeight: 600, innerWidth: 1000 },
         })
         try {
           return await fn()
@@ -143,14 +146,16 @@ describe('scrollToLoadMore', () => {
     expect(waitFor).toHaveBeenCalledOnce()
   })
 
-  it('moves the pointer when the viewport size is unknown', async () => {
-    const { page } = createPage({
+  it('scrolls by the window size when viewport emulation is disabled', async () => {
+    const { move, page, wheel } = createPage({
       boxes: [null, IN_VIEW_BOX],
       counts: [1, 1],
       viewport: null,
     })
 
-    await expect(scrollToLoadMore(page)).rejects.toThrow(/did not enter the viewport/)
+    await expect(scrollToLoadMore(page)).resolves.toBeUndefined()
+    expect(move).toHaveBeenCalledWith(500, 300)
+    expect(wheel).toHaveBeenNthCalledWith(1, 0, 600)
   })
 
   it('reports a document that never scrolled', async () => {

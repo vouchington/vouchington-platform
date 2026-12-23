@@ -40,7 +40,8 @@ Manager, Google Analytics, and DoubleClick.
 - Fixtures: `randomSuffix`, `TEST_PNG`, `DESKTOP_VIEWPORT`, `MOBILE_VIEWPORTS`
 - `openRadixDropdown` opens a Radix dropdown.
 - `storybookBundleHasStory` returns `false` when a readable index lacks the story, and throws
-  `StorybookIndexAccessError` when the index cannot be fetched.
+  `StorybookIndexAccessError` when the index cannot be fetched. `indexPath` defaults to
+  `/storybook/index.json`.
 
 `TestLifecycleReporter` prints one JSON line per test with the marker `playwright-test-lifecycle`.
 Set `failOnSkippedTests` to fail the run on a skipped test; it never reads `process.env.CI`.
