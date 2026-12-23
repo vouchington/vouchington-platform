@@ -1,7 +1,7 @@
 {
   "name": "@vouchington/script-loader",
   "version": "0.1.0",
-  "description": "Shared browser script loader and a Cloudflare Turnstile widget hook.",
+  "description": "Shared browser script loader, with Cloudflare Turnstile and Google and Apple sign-in hooks.",
   "homepage": "https://github.com/vouchington/vouchington-platform/tree/main/packages/script-loader#readme",
   "license": "MIT",
   "author": "Jonathan Ong",
@@ -29,6 +29,16 @@
       "import": "./dist/turnstile.mjs",
       "default": "./dist/turnstile.mjs"
     },
+    "./google-sign-in": {
+      "types": "./dist/google-sign-in.d.mts",
+      "import": "./dist/google-sign-in.mjs",
+      "default": "./dist/google-sign-in.mjs"
+    },
+    "./apple-sign-in": {
+      "types": "./dist/apple-sign-in.d.mts",
+      "import": "./dist/apple-sign-in.mjs",
+      "default": "./dist/apple-sign-in.mjs"
+    },
     "./testing": {
       "types": "./dist/testing.d.mts",
       "import": "./dist/testing.mjs",
@@ -41,6 +51,9 @@
   "scripts": {
     "build": "tsc --project tsconfig.build.json",
     "prepack": "pnpm run build"
+  },
+  "dependencies": {
+    "@vouchington/utils": "^0.16.0"
   },
   "devDependencies": {
     "@testing-library/dom": "^10.4.2",

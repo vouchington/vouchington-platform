@@ -108,7 +108,7 @@ the migration advisory lock is per database, and `VITEST_MAX_WORKERS` overrides 
 - `@vouchington/ai` — subpath-only model-call primitives: `/providers` (usage, pricing, JSON-output adapters) and `/structured-decisions` (codecs, classification)
 - `@vouchington/aws` — SES, SQS, Firehose, and CloudWatch command builders, batching, codecs, and throttling classifiers, plus `/testing`: AWS Emulator lifecycle and S3, SQS, and Firehose seeding helpers
 - `@vouchington/oauth-client` — subpath-only `/atproto`: injected-store AT Protocol OAuth client builder and EC keyset parser
-- `@vouchington/script-loader` — shared script loader and a Cloudflare Turnstile widget hook
+- `@vouchington/script-loader` — shared script loader, a Cloudflare Turnstile widget hook, and Google and Apple sign-in hooks
 - `@vouchington/explain-plan` — dev-time, injected-client EXPLAIN ANALYZE capture, plan-only probes, versioned capture files, plan statistics, warnings, and pressure gates
 - `@vouchington/mcp-server` — subpath-only MCP building blocks: `/types`, `/schema`, `/tools` (merged and manage-entity tools), `/results`, `/untrusted`, and a stateless `/http` handler
 

@@ -429,6 +429,10 @@ importers:
         version: 3.1.0
 
   packages/script-loader:
+    dependencies:
+      '@vouchington/utils':
+        specifier: ^0.16.0
+        version: link:../utils
     devDependencies:
       '@testing-library/dom':
         specifier: ^10.4.2
