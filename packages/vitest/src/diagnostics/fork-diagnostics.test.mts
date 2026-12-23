@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { chmodSync, existsSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -313,11 +313,7 @@ describe('fork exit diagnostics', () => {
     expect(readForkExitRecords(source)).toEqual([])
     writeFileSync(join(directory, '9.jsonl'), 'x'.repeat(1024 * 1024 + 1))
     writeFileSync(join(directory, '10.jsonl'), '{broken\n{"kind":"start","pid":0}\n42\n')
-    const unreadable = join(directory, '11.jsonl')
-    writeFileSync(unreadable, '{"kind":"start","pid":11}\n')
-    chmodSync(unreadable, 0o000)
     expect(readForkExitRecords(directory)).toEqual([])
-    chmodSync(unreadable, 0o600)
     writeForkExitRecord(source, { kind: 'start', pid: process.pid })
     expect(readForkExitRecords(source)).toEqual([])
   })

@@ -66,7 +66,7 @@ export function installTestNetworkAllowlist(options: TestNetworkAllowlistOptions
   const current = state(key)
   if (current.installed) return
   current.installed = true
-  current.allowedHosts = new Set(options.allowedHosts ?? DEFAULT_HOSTS)
+  current.allowedHosts = new Set((options.allowedHosts ?? DEFAULT_HOSTS).map(normalizeHost))
   current.isExempt = options.isExempt ?? defaultExempt
   if (typeof process.getBuiltinModule !== 'function') return
   const dns = process.getBuiltinModule('node:dns') as DnsSurface

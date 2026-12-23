@@ -122,6 +122,19 @@ describe('installTestNetworkAllowlist', () => {
     expect(consumeTestNetworkAllowlistViolation('test.network-allowlist.block')).toBeNull()
   })
 
+  it('matches configured hosts whatever their case or trailing dot', () => {
+    const net = createSocket()
+    install(
+      'test.network-allowlist.spelling',
+      { dns: {}, net },
+      { allowedHosts: ['EXAMPLE.Test.'] },
+    )
+
+    net.Socket.prototype.connect({ host: 'example.test' })
+    net.Socket.prototype.connect({ host: 'EXAMPLE.TEST' })
+    expect(net.calls).toHaveLength(2)
+  })
+
   it('allows exempt callers, loopback, and non-host argument forms', () => {
     const net = createSocket()
     install(
