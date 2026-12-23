@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import {
+  DnsLookupError,
+  DnsMxLookupError,
+  DnsMxTimeoutError,
   DnsTimeoutError,
+  DnsTxtLookupError,
   hasDnsTxtRecord,
   resolveMxRecords,
   resolveTxtRecords,
@@ -53,14 +57,15 @@ describe('resolveTxtRecords', () => {
     await Promise.resolve()
     fire()
     await expect(pending).rejects.toBeInstanceOf(DnsTimeoutError)
+    await expect(pending).rejects.toBeInstanceOf(DnsTxtLookupError)
     expect(lookup).toHaveBeenCalledTimes(2)
-    await expect(
-      resolveTxtRecords('example.test', {
-        lookup: async () => {
-          throw 'unavailable'
-        },
-      }),
-    ).rejects.toThrow('unavailable')
+    const wrapped = resolveTxtRecords('example.test', {
+      lookup: async () => {
+        throw 'unavailable'
+      },
+    })
+    await expect(wrapped).rejects.toBeInstanceOf(DnsTxtLookupError)
+    await expect(wrapped).rejects.toMatchObject({ cause: 'unavailable' })
   })
 
   it('validates retry and timeout configuration', async () => {
@@ -90,7 +95,7 @@ describe('resolveMxRecords', () => {
     expect(lookup).toHaveBeenNthCalledWith(2, 'example.test')
   })
 
-  it('names the record type in a timeout and passes other failures through', async () => {
+  it('reports failures as MX errors, never as TXT errors', async () => {
     const { clock, fire } = clockFixture()
     const pending = resolveMxRecords('example.test', {
       lookup: () => new Promise(() => {}),
@@ -98,9 +103,18 @@ describe('resolveMxRecords', () => {
       retries: 0,
     })
     fire()
-    await expect(pending).rejects.toEqual(new DnsTimeoutError(undefined, 'MX'))
-    await expect(pending).rejects.toThrow('DNS MX lookup timed out')
+    await expect(pending).rejects.toBeInstanceOf(DnsMxTimeoutError)
+    await expect(pending).rejects.toBeInstanceOf(DnsLookupError)
+    await expect(pending).rejects.not.toBeInstanceOf(DnsTxtLookupError)
 
+    const cause = { code: 'ESERVFAIL' }
+    const wrapped = resolveMxRecords('example.test', { lookup: () => Promise.reject(cause) })
+    await expect(wrapped).rejects.toBeInstanceOf(DnsMxLookupError)
+    await expect(wrapped).rejects.not.toBeInstanceOf(DnsTxtLookupError)
+    await expect(wrapped).rejects.toMatchObject({ cause })
+  })
+
+  it('passes an error from the lookup through without a retry', async () => {
     const failure = new Error('ENOTFOUND')
     const lookup = vi.fn<(hostname: string) => Promise<MxRecord[]>>().mockRejectedValue(failure)
     await expect(resolveMxRecords('example.test', { lookup })).rejects.toBe(failure)

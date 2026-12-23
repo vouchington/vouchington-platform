@@ -1,4 +1,7 @@
 export {
+  DnsLookupError,
+  DnsMxLookupError,
+  DnsMxTimeoutError,
   DnsTimeoutError,
   DnsTxtLookupError,
   hasDnsTxtRecord,
