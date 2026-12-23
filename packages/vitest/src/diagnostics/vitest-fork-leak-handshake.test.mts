@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { createForkLeakDetector } from './vitest-fork-leak-detection.mts'
-import type { PoolMetrics, PoolSocketHandles } from './vitest-fork-leak-handshake-samples.mts'
 import {
   recordForkLeakCheckpoint,
-  waitForForkLeakHandshakeSettle,
   type ForkLeakHandshakeSnapshot,
+  type PoolMetrics,
+  type PoolSocketHandles,
+} from './vitest-fork-leak-handshake-samples.mts'
+import {
+  waitForForkLeakHandshakeSettle,
   type ForkLeakHandshakeSettlement,
 } from './vitest-fork-leak-handshake.mts'
 

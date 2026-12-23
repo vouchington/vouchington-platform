@@ -184,6 +184,27 @@ describe('fork exit diagnostics', () => {
     )
   })
 
+  it('lists crashed forks before forks that exited normally', () => {
+    const exits = Array.from({ length: 25 }, (_, index) => ({
+      kind: 'exit' as const,
+      pid: index + 1,
+      project: 'sample',
+      module: 'clean.test.mts',
+      mode: 'exit' as const,
+      code: 0,
+    }))
+    const section = formatForkExitSentinelSection(
+      summarizeForkExitRecords([
+        ...exits,
+        { ...exits[0]!, pid: 100, module: 'crashed.test.mts', mode: 'uncaught', code: 1 },
+        { ...exits[0]!, pid: 101, module: 'failed-exit.test.mts', code: 3 },
+      ]),
+    ).join('\n')
+
+    expect(section).toContain('module=crashed.test.mts mode=uncaught')
+    expect(section).toContain('module=failed-exit.test.mts mode=exit code=3')
+  })
+
   it('bounds large diagnostic lists and long error and stderr values', () => {
     const records = Array.from({ length: 21 }, (_, index) => ({
       kind: 'exit' as const,
@@ -218,8 +239,10 @@ describe('fork exit diagnostics', () => {
       Array.from({ length: 21 }, (_, index) => `unfinished-${index}`),
       summary,
     )
-    expect(diagnostics).toContain('1 more unfinished modules')
-    expect(diagnostics).toContain('1 more')
+    // Each overflow line belongs to its own list, before the sentinel section.
+    const beforeSentinel = diagnostics.slice(0, diagnostics.indexOf('forks started:'))
+    expect(beforeSentinel).toContain('... 1 more unfinished modules')
+    expect(beforeSentinel).toContain('... 1 more unhandled errors')
     expect(diagnostics).toContain('...')
     expect(isWorkerExitError({ cause: 42 })).toBe(false)
     const resourceSpy = vi

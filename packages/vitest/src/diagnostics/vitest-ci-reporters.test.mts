@@ -1,13 +1,15 @@
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ciOutputFile, ciReporters, type VitestReporter } from './vitest-ci-reporters.mts'
 import { isFileProgressReporter } from './vitest-file-progress-reporter.mts'
 import {
   githubActionsReporter,
   normalizeGithubActionsPath,
 } from './vitest-github-actions-reporter.mts'
+
+afterEach(() => vi.unstubAllEnvs())
 
 function list(env: Record<string, string | undefined>, extra = {}): unknown[] {
   const reporters = ciReporters({ env, ...extra })
@@ -22,6 +24,13 @@ describe('ciReporters', () => {
 
   it.each([undefined, ''])('adds file progress locally for %j with diagnostics', (configured) => {
     const reporters = list({ VITEST_CI_REPORTERS: configured, VITEST_DIAGNOSTICS: '1' })
+    expect(reporters[0]).toBe('default')
+    expect(reporters.filter(isFileProgressReporter)).toHaveLength(1)
+  })
+
+  it('writes the progress file locally without diagnostics', () => {
+    const file = path.join(mkdtempSync(path.join(tmpdir(), 'ci-reporters-')), 'p.log')
+    const reporters = list({ VITEST_FILE_PROGRESS_FILE: file })
     expect(reporters[0]).toBe('default')
     expect(reporters.filter(isFileProgressReporter)).toHaveLength(1)
   })
@@ -78,8 +87,10 @@ describe('ciReporters', () => {
   })
 
   it('defaults to process.env', () => {
-    expect(() => ciReporters()).not.toThrow()
-    expect(() => ciOutputFile()).not.toThrow()
+    vi.stubEnv('VITEST_CI_REPORTERS', 'run')
+    vi.stubEnv('VITEST_JUNIT_OUTPUT_FILE', 'from-process-env.xml')
+    expect(ciReporters()).toContain('junit')
+    expect(ciOutputFile()).toEqual({ junit: 'from-process-env.xml' })
   })
 })
 

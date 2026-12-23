@@ -20,7 +20,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function connectHost(args: unknown[]): ConnectTarget {
   const list = Array.isArray(args[0]) ? (args[0] as unknown[]) : args
   const first = list[0]
-  if (typeof first === 'number') {
+  // Node reads a numeric string as a port and any other string as a pipe path.
+  if (typeof first === 'number' || (typeof first === 'string' && Number(first) >= 0)) {
     return { host: typeof list[1] === 'string' ? list[1] : 'localhost', options: null }
   }
   if (!isRecord(first)) return { host: null, options: null }

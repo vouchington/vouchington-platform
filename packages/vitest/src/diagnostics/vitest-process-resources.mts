@@ -11,8 +11,7 @@ export function formatProcessResources(): string {
     `rssMB=${formatBytes(memory.rss)}`,
     `heapUsedMB=${formatBytes(memory.heapUsed)}`,
     `heapTotalMB=${formatBytes(memory.heapTotal)}`,
-    // heap_size_limit and its ratio to heapUsed — not heapTotal, which is steady-state V8
-    // bookkeeping and was previously misread as "occupancy" against a limit it never carried.
+    // The ratio uses heap_size_limit, not heapTotal: V8 keeps heapTotal close to heapUsed.
     `heapLimitMB=${formatBytes(heapLimitBytes)}`,
     `heapPctOfLimit=${formatPercent(memory.heapUsed, heapLimitBytes)}`,
     `userCpuMs=${Math.round(usage.userCPUTime / 1000)}`,

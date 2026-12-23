@@ -15,7 +15,7 @@ function call(fn: unknown, ...args: unknown[]): void {
 }
 
 function wrapDns(original: DnsFn, promises: boolean, hooks: DnsAllowlistHooks): DnsFn {
-  return function wrapped(this: unknown, ...args: unknown[]) {
+  function wrapped(this: unknown, ...args: unknown[]) {
     const host = typeof args[0] === 'string' ? args[0] : null
     const callback = args.at(-1)
     if (host !== null && !hooks.isAllowedHost(host)) {
@@ -43,6 +43,12 @@ function wrapDns(original: DnsFn, promises: boolean, hooks: DnsAllowlistHooks): 
       return value
     })
   }
+  // Node marks `lookup` and `lookupService` with a symbol that makes `util.promisify` resolve an
+  // object instead of the first callback value.
+  for (const key of Object.getOwnPropertySymbols(original)) {
+    Object.defineProperty(wrapped, key, Object.getOwnPropertyDescriptor(original, key)!)
+  }
+  return wrapped
 }
 
 export function patchDnsSurface(

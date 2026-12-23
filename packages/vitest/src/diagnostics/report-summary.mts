@@ -1,12 +1,10 @@
 import { join, posix, win32 } from 'node:path'
 import { isDiagnosticReportDirectoryCurrent, readDiagnosticReportDirectory } from './directory.mts'
 import { readBoundedRegularFile } from './read-file.mts'
-export { MAX_DIAGNOSTIC_REPORT_BYTES } from './read-file.mts'
 
 export const DEFAULT_MAX_DIAGNOSTIC_REPORTS = 100
 export const DEFAULT_MAX_FORMATTED_DIAGNOSTIC_REPORTS = 20
 export const HARD_MAX_DIAGNOSTIC_REPORTS = 100
-export { HARD_MAX_DIAGNOSTIC_DIRECTORY_ENTRIES } from './directory.mts'
 
 export interface DiagnosticReportSummary {
   file: string

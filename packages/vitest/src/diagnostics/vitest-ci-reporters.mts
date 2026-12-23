@@ -85,8 +85,10 @@ export function ciReporters(options: CiReportersOptions = {}): VitestReporters |
   const selected = env[names.reporters]
   switch (selected) {
     case undefined:
-    case '':
-      return env[names.diagnostics] === '1' ? ['default', fileProgress(prefix)] : undefined
+    case '': {
+      const progress = fileProgressReporters(env, names, prefix)
+      return progress.length > 0 ? ['default', ...progress] : undefined
+    }
     case 'run':
       return [
         'minimal',

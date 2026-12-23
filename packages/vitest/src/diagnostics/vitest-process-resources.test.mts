@@ -1,8 +1,3 @@
-// Regression coverage for the fields that guard against a misread: heapUsedMB/heapTotalMB
-// ("~97% occupancy") is not measured against a limit, since V8 steady-state keeps heapTotal near
-// heapUsed by design. formatProcessResources() therefore also reports
-// heapLimitMB/heapPctOfLimit from v8.getHeapStatistics().heap_size_limit — the actual ceiling —
-// and this file is the first dedicated spec for that computation.
 import { getHeapStatistics } from 'node:v8'
 import { describe, expect, it, vi } from 'vitest'
 import {
@@ -84,8 +79,7 @@ describe('formatProcessResources', () => {
 
     // heap_size_limit is V8's fixed ceiling (well over 1000 MB on every runtime this repo
     // targets) — strictly above heapTotalMB, which is steady-state bookkeeping that sits close
-    // to heapUsedMB by design. Equal or smaller here would mean heapLimitMB regressed back to
-    // reading heapTotal, reproducing the issue's original false "near the limit" premise.
+    // to heapUsedMB by design. Equal or smaller here would mean heapLimitMB reads heapTotal.
     const heapLimitBytes = getHeapStatistics().heap_size_limit
     expect(fields.heapLimitMB).toBeCloseTo(heapLimitBytes / (1024 * 1024), 1)
     expect(fields.heapLimitMB).toBeGreaterThan(fields.heapTotalMB)
@@ -97,9 +91,8 @@ describe('formatProcessResources', () => {
       [...line.matchAll(/(\w+)=(-?\d+(?:\.\d+)?)/g)].map(([, key, value]) => [key, Number(value)]),
     )
 
-    // Recomputed the same way formatPercent does, from the line's own heapUsedMB/heapLimitMB —
-    // this is the assertion that would have caught the issue's misreading: a wrong wiring back to
-    // heapTotalMB would produce a percentage close to 100, not this one.
+    // Recomputed the same way formatPercent does, from the line's own heapUsedMB/heapLimitMB.
+    // Dividing by heapTotalMB instead would give a percentage close to 100.
     const expectedPct = Number(((fields.heapUsedMB / fields.heapLimitMB) * 100).toFixed(1))
     // The displayed MB values have already been rounded independently, so recomputing from them
     // can differ by one tenth from the percentage calculated from the original byte values.

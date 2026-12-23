@@ -1,6 +1,3 @@
-// Split out of vitest-fork-exit-sentinel.mts to keep that file under the repo's 200-line cap —
-// mirrors vitest-worker-exit-diagnostics-errors.mts's split from the reporter file next door.
-//
 // Node's own --report-uncaught-exception mechanism can never fire for mode=uncaught: it only
 // auto-writes a report when an exception would otherwise reach Node's default handler, and
 // registering vitest-fork-exit-sentinel.mts's uncaughtException listener is exactly what prevents

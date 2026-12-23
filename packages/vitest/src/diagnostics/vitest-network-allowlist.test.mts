@@ -1,3 +1,5 @@
+import realDns from 'node:dns'
+import { promisify } from 'node:util'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -115,6 +117,7 @@ describe('installTestNetworkAllowlist', () => {
       /a connection to "203.0.113.10".*example\.test/,
     )
     expect(() => net.Socket.prototype.connect(443, '203.0.113.50')).toThrow(/203\.0\.113\.50/)
+    expect(() => net.Socket.prototype.connect('443', '203.0.113.60')).toThrow(/203\.0\.113\.60/)
     const message = consumeTestNetworkAllowlistViolation('test.network-allowlist.block')
     expect(message).toContain('203.0.113.10')
     expect(message).toContain('\n')
@@ -223,6 +226,20 @@ describe('installTestNetworkAllowlist', () => {
     net.Socket.prototype.connect({ host: '2001:db8::1' })
     net.Socket.prototype.connect({ host: '10.1.1.1' })
     expect(net.calls).toHaveLength(3)
+  })
+
+  it('keeps what util.promisify returns for an allowed lookup', async () => {
+    const dns = createDns()
+    const marker = Object.getOwnPropertySymbols(realDns.lookup)
+    expect(marker).toHaveLength(1)
+    Object.defineProperty(dns.lookup, marker[0]!, { value: ['address', 'family'] })
+    install('test.network-allowlist.promisify', { dns, net: createSocket() })
+
+    const lookup = promisify(dns.lookup) as (host: string) => Promise<unknown>
+    await expect(lookup('example.com')).resolves.toEqual({
+      address: '203.0.113.9',
+      family: 4,
+    })
   })
 
   it('installs once per state key and skips patching when Socket is not a function', () => {

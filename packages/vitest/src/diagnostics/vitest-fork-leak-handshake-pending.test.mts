@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import type { PoolMetrics, PoolSocketHandles } from './vitest-fork-leak-handshake-samples.mts'
 import {
   recordForkLeakCheckpoint,
-  waitForForkLeakHandshakeSettle,
-} from './vitest-fork-leak-handshake.mts'
+  type PoolMetrics,
+  type PoolSocketHandles,
+} from './vitest-fork-leak-handshake-samples.mts'
+import { waitForForkLeakHandshakeSettle } from './vitest-fork-leak-handshake.mts'
 
 function poolMetrics(total: number, idle = total): PoolMetrics {
   const metric = { total, idle, nonIdleOrConnecting: total - idle, waiting: 0 }

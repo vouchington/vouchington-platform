@@ -120,8 +120,7 @@ export function summarizeForkExitRecords(records: ForkExitSentinelRecord[]): For
 
 const MAX_SENTINEL_EXIT_RECORDS = 20
 
-// Consumed by vitest-worker-exit-diagnostics-reporter.mts's onTestRunEnd — kept here rather than
-// there so the record shape and its presentation stay next to each other.
+// Kept here so the record shape and its presentation stay next to each other.
 export function formatForkExitSentinelSection(summary: ForkExitRecordSummary): string[] {
   const lines = [
     `forks started: ${summary.startedPidCount}`,
@@ -132,7 +131,11 @@ export function formatForkExitSentinelSection(summary: ForkExitRecordSummary): s
     lines.push('  (none recorded)')
     return lines
   }
-  for (const record of summary.exitRecords.slice(0, MAX_SENTINEL_EXIT_RECORDS)) {
+  // Forks that exited normally have records too, so list crashes first to keep them within the limit.
+  const rank = (record: { mode: string; code: number }) =>
+    record.mode === 'exit' && record.code === 0 ? 1 : 0
+  const crashesFirst = summary.exitRecords.toSorted((left, right) => rank(left) - rank(right))
+  for (const record of crashesFirst.slice(0, MAX_SENTINEL_EXIT_RECORDS)) {
     lines.push(
       `  - pid=${record.pid} project=${sanitizeInlineErrorMessage(record.project)} module=${sanitizeInlineErrorMessage(record.module)} mode=${record.mode} code=${record.code}`,
     )

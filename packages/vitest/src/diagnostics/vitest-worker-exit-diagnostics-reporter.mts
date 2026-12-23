@@ -152,20 +152,16 @@ export function formatWorkerExitDiagnostics(
     ...formatList(recentModuleEvents, (event) => `${event.kind}: ${event.moduleId}`),
     'unfinished modules:',
     ...formatList(unfinishedModules.slice(0, MAX_UNFINISHED_MODULES), (moduleId) => moduleId),
+    ...formatOverflow(unfinishedModules.length - MAX_UNFINISHED_MODULES, 'unfinished modules'),
     'recent stderr:',
     ...formatList(recentStderrLines, (line) => line),
     'unhandled errors:',
     ...formatList(unhandledErrors.slice(0, MAX_UNHANDLED_ERRORS), (error) =>
       truncateBounded(JSON.stringify(serializeDiagnosticsError(error)), MAX_SERIALIZED_ERROR_CHARS),
     ),
+    ...formatOverflow(unhandledErrors.length - MAX_UNHANDLED_ERRORS, 'unhandled errors'),
     ...formatForkExitSentinelSection(sentinelSummary),
   ]
-  if (unfinishedModules.length > MAX_UNFINISHED_MODULES) {
-    lines.push(`  ... ${unfinishedModules.length - MAX_UNFINISHED_MODULES} more unfinished modules`)
-  }
-  if (unhandledErrors.length > MAX_UNHANDLED_ERRORS) {
-    lines.push(`  ... ${unhandledErrors.length - MAX_UNHANDLED_ERRORS} more`)
-  }
   return `${lines.join(EOL)}${EOL}`
 }
 
@@ -186,6 +182,10 @@ function unfinishedModuleIds(testModules: ReadonlyArray<TestModule>): string[] {
 function formatList<T>(items: T[], label: (item: T) => string): string[] {
   if (items.length === 0) return ['  (none recorded)']
   return items.map((item) => `  - ${label(item)}`)
+}
+
+function formatOverflow(hidden: number, noun: string): string[] {
+  return hidden > 0 ? [`  ... ${hidden} more ${noun}`] : []
 }
 
 function truncateBounded(text: string, maxChars: number): string {

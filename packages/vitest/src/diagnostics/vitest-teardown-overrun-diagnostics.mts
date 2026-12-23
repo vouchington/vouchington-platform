@@ -1,5 +1,5 @@
 import { EOL } from 'node:os'
-import { formatActiveResources, formatProcessResources } from './vitest-fork-leak-handshake.mts'
+import { formatActiveResources, formatProcessResources } from './vitest-process-resources.mts'
 
 export const DEFAULT_TEARDOWN_OVERRUN_TAG = '[vitest-teardown-overrun]'
 

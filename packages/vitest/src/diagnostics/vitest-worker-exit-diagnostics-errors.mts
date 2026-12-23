@@ -1,6 +1,5 @@
-// Shared error-introspection helpers for vitest-worker-exit-diagnostics-reporter.mts. Split out so
-// that file stays focused on the Reporter implementation and its own formatting; these two walk an
-// arbitrary, possibly-circular error-shaped value (Vitest's SerializedError, or anything nested
+// Shared error-introspection helpers for vitest-worker-exit-diagnostics-reporter.mts. They
+// walk an arbitrary, possibly-circular error-shaped value (Vitest's SerializedError, or anything nested
 // inside it) without assuming a fixed shape, since the "Worker exited unexpectedly" wrapper varies
 // by which layer (pool, tinypool-alike, Node) produced it.
 const diagnosticPropertyNames = ['name', 'message', 'stack', 'code', 'type', 'workerError', 'cause']

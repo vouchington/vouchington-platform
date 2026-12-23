@@ -36,6 +36,6 @@ describe('createFixtureDeadline', () => {
     const advance = fakeClock(0n)
     const remaining = createFixtureDeadline(100)
     advance(100n)
-    expect(() => remaining()).toThrow('Analyzer fixture case deadline exhausted')
+    expect(() => remaining()).toThrow('Fixture deadline exhausted')
   })
 })

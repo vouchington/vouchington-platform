@@ -2,7 +2,6 @@
 // It spans setup-file resets with one episode per type and stable candidate plateau.
 // Episodes combine new high-water marks with rolling samples for transient-high recovery.
 
-export { formatForkLeakDiagnostics } from './vitest-fork-leak-diagnostics.mts'
 import {
   createForkLeakEpisode,
   findForkLeakEpisodeEvidence,
@@ -102,7 +101,9 @@ export function createForkLeakDetector(options: ForkLeakDetectorOptions = {}): F
           continue
         }
 
-        const base = baseline.get(type)!
+        // Without a warmup, the first observed count is the baseline.
+        const base = baseline.get(type) ?? previous
+        baseline.set(type, base)
         if (current <= base + leakThreshold) {
           episodes.delete(type)
           continue

@@ -96,8 +96,10 @@ describe('checkFiniteTimeoutProfiles', () => {
 
   it('uses the default scratch directory and reports a failed admission', async () => {
     const repoRoot = await mkdtemp(join(tmpdir(), 'effective-timeout-root-'))
+    const roots: string[] = []
     const failing: OpenTimeoutRun = async ({ root }) => ({
       async start() {
+        roots.push(root)
         await rm(root, { recursive: true, force: true })
         await writeFile(root, 'not-a-directory')
         return { testModules: [{ ok: () => true }], unhandledErrors: [] }
@@ -106,6 +108,9 @@ describe('checkFiniteTimeoutProfiles', () => {
     })
     try {
       await expect(checkFiniteTimeoutProfiles(repoRoot, { open: failing })).rejects.toThrow()
+      expect(roots).toEqual([
+        expect.stringContaining(join(repoRoot, '.cache', 'effective-timeout-cap-')),
+      ])
       expect(effectiveTimeoutGuardHref('file:///pkg/run-profile.mjs')).toMatch(/cap\.mjs$/)
     } finally {
       await rm(repoRoot, { recursive: true, force: true })

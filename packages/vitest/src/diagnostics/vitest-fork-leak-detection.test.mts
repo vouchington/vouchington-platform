@@ -105,6 +105,12 @@ describe('createForkLeakDetector', () => {
     ])
   })
 
+  it('applies the threshold to the first observed count when there is no warmup', () => {
+    const detector = createForkLeakDetector({ warmupCheckpoints: 0, leakThreshold: 100 })
+
+    expect(recordAll(detector, [5, 6, 7, 8, 9, 10, 11, 12, 13, 14])).toEqual([])
+  })
+
   it('attributes a bystander trip to the file with the largest growth step', () => {
     const detector = createForkLeakDetector({
       warmupCheckpoints: 1,

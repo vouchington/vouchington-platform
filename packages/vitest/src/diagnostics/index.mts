@@ -18,7 +18,6 @@ export {
 } from './vitest-worker-exit-diagnostics-reporter.mts'
 export {
   createForkLeakDetector,
-  formatForkLeakDiagnostics,
   getForkLeakDetector,
   waitForResourceCloseCallbacks,
 } from './vitest-fork-leak-detection.mts'
@@ -33,18 +32,21 @@ export {
 } from './vitest-network-allowlist.mts'
 export type { TestNetworkAllowlistOptions } from './vitest-network-allowlist.mts'
 export {
+  formatForkLeakDiagnostics,
   getRegisteredPoolMetrics,
   getRegisteredPoolSocketHandles,
 } from './vitest-fork-leak-diagnostics.mts'
 export {
   FORK_LEAK_HANDSHAKE_MAX_TURNS,
   FORK_LEAK_HANDSHAKE_STABLE_OBSERVATIONS,
+  waitForForkLeakHandshakeSettle,
+} from './vitest-fork-leak-handshake.mts'
+export {
+  countResourcesByType,
   formatActiveResources,
   formatProcessResources,
   formatResourceCounts,
-  waitForForkLeakHandshakeSettle,
-} from './vitest-fork-leak-handshake.mts'
-export { countResourcesByType } from './vitest-process-resources.mts'
+} from './vitest-process-resources.mts'
 export { recordForkLeakCheckpoint } from './vitest-fork-leak-handshake-samples.mts'
 export type { ForkLeakHandshakeSettlement } from './vitest-fork-leak-handshake.mts'
 export type { PoolMetrics, PoolSocketHandles } from './vitest-fork-leak-handshake-samples.mts'
@@ -60,11 +62,11 @@ export {
   DEFAULT_MAX_FORMATTED_DIAGNOSTIC_REPORTS,
   formatDiagnosticReportSummaries,
   HARD_MAX_DIAGNOSTIC_REPORTS,
-  MAX_DIAGNOSTIC_REPORT_BYTES,
-  HARD_MAX_DIAGNOSTIC_DIRECTORY_ENTRIES,
   readDiagnosticReportSummaries,
   summarizeDiagnosticReport,
 } from './report-summary.mts'
+export { HARD_MAX_DIAGNOSTIC_DIRECTORY_ENTRIES } from './directory.mts'
+export { MAX_DIAGNOSTIC_REPORT_BYTES } from './read-file.mts'
 export type { DiagnosticReportLimitOptions, DiagnosticReportSummary } from './report-summary.mts'
 export { DEFAULT_CI_REPORTER_ENV_NAMES, ciOutputFile, ciReporters } from './vitest-ci-reporters.mts'
 export type {

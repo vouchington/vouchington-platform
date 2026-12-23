@@ -1,8 +1,3 @@
-export {
-  formatActiveResources,
-  formatProcessResources,
-  formatResourceCounts,
-} from './vitest-process-resources.mts'
 import {
   handshakeSettled,
   handshakeSnapshot,
@@ -13,10 +8,6 @@ import {
   type ForkLeakHandshakeSnapshot,
   type PoolMetrics,
   type PoolSocketHandles,
-} from './vitest-fork-leak-handshake-samples.mts'
-export {
-  recordForkLeakCheckpoint,
-  type ForkLeakHandshakeSnapshot,
 } from './vitest-fork-leak-handshake-samples.mts'
 
 // Two quiet event-loop turns settle a completed pool transition. The hard cap

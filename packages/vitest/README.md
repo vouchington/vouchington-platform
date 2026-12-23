@@ -13,7 +13,9 @@ Node-only helpers for setup files and reporters.
   `createVitestTeardownOverrunReporter()`, through `extraReporters`.
 - **Fork exits:** call `registerForkExitSentinel({ recordDirectory })` once in each fork, and add
   `createVitestWorkerExitDiagnosticsReporter({ recordDirectory })` to the reporters. An abnormal
-  worker exit then names the test file that was running. Use a directory that only this run owns:
+  worker exit then names the test file that was running, once a setup file reports it: call
+  `setCurrentForkExitModule(testPath)` and `setCurrentForkExitProject(projectName)` in `beforeEach`,
+  and `setCurrentForkExitModule(null)` in `afterEach`. Use a directory that only this run owns:
   the reporter clears the `<pid>.jsonl` files in it.
 - **Fork leaks:** `getForkLeakDetector`, `waitForForkLeakHandshakeSettle`, and
   `formatForkLeakDiagnostics` find resources that grow from one test file to the next.
