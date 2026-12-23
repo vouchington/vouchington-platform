@@ -1,6 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { DnsTimeoutError, hasDnsTxtRecord, resolveTxtRecords, type DnsClock } from './dns.mts'
+import {
+  DnsTimeoutError,
+  hasDnsTxtRecord,
+  resolveMxRecords,
+  resolveTxtRecords,
+  type DnsClock,
+  type MxRecord,
+} from './dns.mts'
 
 describe('resolveTxtRecords', () => {
   it('joins split TXT chunks while preserving individual records', async () => {
@@ -62,6 +69,42 @@ describe('resolveTxtRecords', () => {
         resolveTxtRecords('example.test', { lookup: async () => [], ...overrides }),
       ).rejects.toThrow('safe integer')
     }
+  })
+})
+
+describe('resolveMxRecords', () => {
+  const records: MxRecord[] = [
+    { exchange: 'mx2.example.test', priority: 20 },
+    { exchange: 'mx1.example.test', priority: 10 },
+  ]
+
+  it('returns the records and retries a timed-out lookup', async () => {
+    const { clock, fire } = clockFixture()
+    const lookup = vi
+      .fn<(hostname: string) => Promise<MxRecord[]>>()
+      .mockReturnValueOnce(new Promise(() => {}))
+      .mockResolvedValueOnce(records)
+    const pending = resolveMxRecords('example.test', { lookup, clock })
+    fire()
+    await expect(pending).resolves.toEqual(records)
+    expect(lookup).toHaveBeenNthCalledWith(2, 'example.test')
+  })
+
+  it('names the record type in a timeout and passes other failures through', async () => {
+    const { clock, fire } = clockFixture()
+    const pending = resolveMxRecords('example.test', {
+      lookup: () => new Promise(() => {}),
+      clock,
+      retries: 0,
+    })
+    fire()
+    await expect(pending).rejects.toEqual(new DnsTimeoutError(undefined, 'MX'))
+    await expect(pending).rejects.toThrow('DNS MX lookup timed out')
+
+    const failure = new Error('ENOTFOUND')
+    const lookup = vi.fn<(hostname: string) => Promise<MxRecord[]>>().mockRejectedValue(failure)
+    await expect(resolveMxRecords('example.test', { lookup })).rejects.toBe(failure)
+    expect(lookup).toHaveBeenCalledOnce()
   })
 })
 

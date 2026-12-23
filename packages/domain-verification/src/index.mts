@@ -2,9 +2,13 @@ export {
   DnsTimeoutError,
   DnsTxtLookupError,
   hasDnsTxtRecord,
+  resolveMxRecords,
   resolveTxtRecords,
   type DnsClock,
+  type DnsMxResolverOptions,
+  type DnsRetryOptions,
   type DnsTxtResolverOptions,
+  type MxRecord,
 } from './dns.mts'
 export {
   fetchWellKnownText,

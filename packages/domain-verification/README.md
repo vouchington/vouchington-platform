@@ -16,6 +16,19 @@ const verified = await hasDnsTxtRecord('example.test', 'example-verification=tok
 `resolveTxtRecords` has a bounded timeout and retries only timeout failures. Inject `lookup` and
 `clock` for custom resolvers and deterministic tests.
 
+## MX lookup
+
+```ts
+import { DnsTimeoutError, resolveMxRecords } from '@vouchington/domain-verification'
+
+const servers = await resolveMxRecords('example.test', {
+  lookup: (hostname) => dns.resolveMx(hostname),
+})
+```
+
+It uses the same timeout and retries as the TXT lookup. A `DnsTimeoutError` says nothing about the
+domain, so do not cache it as "no mail servers".
+
 ## Well-known verification
 
 ```ts
