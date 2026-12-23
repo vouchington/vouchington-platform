@@ -40,6 +40,13 @@ describe('Bun bundle smoke test', () => {
     writePackage(root, 'c', {
       name: '@scope/c-testing',
       exports: { './faults': { import: './dist/faults/index.mjs' } },
+      peerDependencies: { vitest: '^5.0.0' },
+    })
+    writePackage(root, 'd', {
+      name: '@scope/d',
+      exports: { '.': { import: './dist/index.mjs' } },
+      peerDependencies: { vitest: '^5.0.0' },
+      peerDependenciesMeta: { vitest: { optional: true } },
     })
 
     expect(listExportEntries(root)).toEqual([
@@ -47,6 +54,7 @@ describe('Bun bundle smoke test', () => {
       { id: '@scope/b/sub', file: join(root, 'packages/b/dist/sub.mjs') },
       { id: '@scope/b/plain', file: join(root, 'packages/b/dist/plain.mjs') },
       { id: '@scope/b/nested', file: join(root, 'packages/b/dist/n.mjs') },
+      { id: '@scope/d', file: join(root, 'packages/d/dist/index.mjs') },
     ])
   })
 

@@ -1,0 +1,71 @@
+# @vouchington/playwright
+
+Test-only Playwright helpers. Install it as a dev dependency with its required peer,
+`@playwright/test`. Runtime packages must not import it.
+
+## Browser tests
+
+```ts
+import { createBrowserTest, expect } from '@vouchington/playwright'
+
+const test = createBrowserTest()
+
+test('opens the inbox', async ({ page }) => {
+  await page.goto('/inbox')
+  await expect(page.getByRole('heading', { name: 'Inbox' })).toBeVisible()
+})
+```
+
+`createBrowserTest` and `withMonitoredPage` record console errors, web errors, dialogs, page crashes,
+and failed requests, and fail the test when one is not allowlisted. They also block Google Tag
+Manager, Google Analytics, and DoubleClick.
+
+- `rules` replaces the default block rules. Spread `BLOCKED_EXTERNAL_NETWORK_RULES` to extend them.
+  When two rules match a URL, the later one wins.
+- `allowlist` and `warningPattern` set which issues count. The default pattern records React
+  hydration and render warnings.
+- `assertTimeout` lets a caller that owns a timeout cap check the effective timeout.
+
+`createBrowserErrorsFixture`, `withMonitoredPage`, and `BrowserIssueMonitor` accept the narrow
+`MonitoredTestInfo` type. A real Playwright `TestInfo` is assignable to it.
+
+## Page helpers
+
+- Navigation and loading: `navigateTo`, `retryOnConnectionLost`, `waitForBelowFoldHydration`,
+  `scrollToLoadMore` (sentinel test id defaults to `infinite-scroll-sentinel`)
+- Browser state: `resetAnonymousBrowserStateBeforeNavigation`, `clearCookiesPreservingLocalStorage`,
+  `removeLocalStorageKeys`, `removeLocalStorageKeysBeforeNavigation`
+- Sign-in: `setupVirtualAuthenticator`, `generateTotpCode` (RFC 6238), `installTurnstileStub`
+- Assertions: `requireTestValue`, `assertNoHorizontalScroll`, `installImageResponseGuard`
+- Fixtures: `randomSuffix`, `TEST_PNG`, `DESKTOP_VIEWPORT`, `MOBILE_VIEWPORTS`
+- `openRadixDropdown` opens a Radix dropdown.
+- `storybookBundleHasStory` returns `false` when a readable index lacks the story, and throws
+  `StorybookIndexAccessError` when the index cannot be fetched.
+
+`TestLifecycleReporter` prints one JSON line per test with the marker `playwright-test-lifecycle`.
+Set `failOnSkippedTests` to fail the run on a skipped test; it never reads `process.env.CI`.
+
+## Config
+
+`@vouchington/playwright/config` is for `playwright.config` files.
+
+```ts
+import { createPlaywrightConfig } from '@vouchington/playwright/config'
+
+export default createPlaywrightConfig({
+  testDir: './tests',
+  baseURL: 'http://localhost:3000',
+})
+```
+
+`createPlaywrightTimeoutGuard({ maxTimeoutMs, fixtureName, banOverrides })` caps test timeouts
+(default 30,000 ms) and returns:
+
+- `guardTestTimeouts(test)`: rejects `slow` calls and any timeout above the cap. Pass Playwright's
+  own `test`: fixtures inherited from an earlier `extend` cannot be listed, so they are not checked.
+- `validateConfigTimeouts`: checks a config object.
+- `assertResolvedTimeouts`: checks the resolved config in global setup.
+- `protectHookTimeouts`: checks `beforeAll` and `afterAll`.
+
+`banOverrides: true` rejects every `setTimeout` and `describe.configure({ timeout })` call, whatever
+its value. `runnablePlaywrightTest` removes the whole-test skip methods from the public types.
