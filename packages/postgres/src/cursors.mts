@@ -91,6 +91,11 @@ async function openCursor<Row>(
     : await acquireCursorClient(runtime, options)
 
   if (acquired.client && !abortSignal?.aborted) {
+    try {
+      runtime.onBeforeQuery?.(input, statementValues)
+    } catch {
+      // capture is best-effort; never break real queries
+    }
     cursor = acquired.client.query(
       new Cursor<Row>(statementText, normalizedValues),
     ) as CursorInstance<Row>

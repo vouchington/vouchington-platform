@@ -14,35 +14,32 @@ const QUERY = '/* listIds */ SELECT id FROM accounts'
 
 function setup() {
   const open = vi.fn<(...args: unknown[]) => void>()
-  const onBeforeQuery = vi.fn<(input: unknown, values?: unknown) => void>()
   const psql = {
     async *createAsyncGeneratorFromCursor(...args: unknown[]) {
       open(...args)
       yield* []
     },
   } as unknown as Pick<Psql, 'createAsyncGeneratorFromCursor'>
-  return { open, onBeforeQuery, api: createBoundedCursorApi(psql, { onBeforeQuery }) }
+  return { open, api: createBoundedCursorApi(psql) }
 }
 
 describe('createBoundedCursorApi', () => {
   it('passes an uncapped read through unchanged', async () => {
-    const { open, onBeforeQuery, api } = setup()
+    const { open, api } = setup()
     await expect(api.createAsyncGeneratorFromCursor(QUERY).next()).resolves.toEqual({
       done: true,
       value: { rowsRead: 0, hasMore: false },
     })
     expect(open).toHaveBeenCalledExactlyOnceWith(QUERY, undefined, {})
-    expect(onBeforeQuery).toHaveBeenCalledExactlyOnceWith(QUERY, undefined)
   })
 
   it('reads one row past the cap, in batches no larger than that', async () => {
-    const { open, onBeforeQuery, api } = setup()
+    const { open, api } = setup()
     await api.createAsyncGeneratorFromCursor(QUERY, ['a'], { batchSize: 500, maxRows: 2 }).next()
     const [text, values, options] = open.mock.calls[0] ?? []
     expect(text).toMatch(/^\/\* listIds \*\/ .* LIMIT \$2$/s)
     expect(values).toEqual(['a', 3])
     expect(options).toEqual({ batchSize: 3 })
-    expect(onBeforeQuery).toHaveBeenCalledExactlyOnceWith(text, values)
   })
 
   it('keeps the default batch size under a larger cap', async () => {
@@ -71,8 +68,8 @@ describe('createBoundedCursorApi', () => {
       throw callbackError
     }
     const failWith = (readError: unknown) => {
-      const { api, onBeforeQuery } = setup()
-      onBeforeQuery.mockImplementation(() => {
+      const { api, open } = setup()
+      open.mockImplementation(() => {
         throw readError
       })
       return api.createAsyncGeneratorFromCursor(QUERY, { onComplete }).next()
@@ -81,13 +78,22 @@ describe('createBoundedCursorApi', () => {
     await expect(failWith(readError)).rejects.toBe(readError)
     expect(readError.cause).toBe(callbackError)
     await expect(failWith('read failed')).rejects.toBe('read failed')
+
+    const cause = new Error('connection lost')
+    const wrapped = new Error('read failed', { cause })
+    await expect(failWith(wrapped)).rejects.toBe(wrapped)
+    expect(wrapped.cause).toBe(cause)
   })
 
   it('requires an annotation unless the caller opted that query out', async () => {
     const { open, api } = setup()
-    await expect(
-      api.createAsyncGeneratorFromCursor('SELECT 1', { maxRows: 1 }).next(),
-    ).rejects.toThrow('must start with an annotation comment')
+    const onComplete = vi.fn<() => void>()
+    for (const options of [{ onComplete }, { onComplete, maxRows: 1 }]) {
+      await expect(api.createAsyncGeneratorFromCursor('SELECT 1', options).next()).rejects.toThrow(
+        'must start with an annotation comment',
+      )
+    }
+    expect(onComplete).not.toHaveBeenCalled()
     await api
       .createAsyncGeneratorFromCursor(allowUnannotatedQuery('SELECT 1'), { maxRows: 1 })
       .next()

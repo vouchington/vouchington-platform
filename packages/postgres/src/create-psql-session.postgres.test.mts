@@ -47,23 +47,33 @@ describe('createPsql session hooks', () => {
       { env: { PG_MIGRATION_LOCK_TIMEOUT_MS: '2000' } },
     )
   })
-  it('captures query and pipeline inputs even when the hook throws', async () => {
+  it('captures query, pipeline, and cursor inputs even when the hook throws', async () => {
     const captured: string[] = []
     await withPsql(
       async (psql) => {
         await psql.read('/* capturedRead */ SELECT 1')
         await psql.pipelineBatch(['/* capturedOk */ SELECT 1', '/* capturedPipe */ SELECT 2'])
+        const rows: unknown[] = []
+        const cursorSql = '/* capturedCursor */ SELECT $1::int AS id'
+        for await (const row of psql.createAsyncGeneratorFromCursor(cursorSql, [7])) rows.push(row)
+        expect(rows).toEqual([{ id: 7 }])
+        await psql
+          .createAsyncGeneratorFromCursor('/* neverOpened */ SELECT 1', {
+            abortSignal: AbortSignal.abort(),
+          })
+          .next()
         expect(captured).toEqual([
           '/* capturedRead */ SELECT 1',
           '/* capturedOk */ SELECT 1',
           '/* capturedPipe */ SELECT 2',
+          cursorSql,
         ])
       },
       {
         onBeforeQuery: (input) => {
           const text = typeof input === 'string' ? input : input.text
           captured.push(text)
-          if (text.includes('capturedPipe')) throw new Error('capture boom')
+          if (/capturedPipe|capturedCursor/.test(text)) throw new Error('capture boom')
         },
       },
     )
