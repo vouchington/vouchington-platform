@@ -39,7 +39,10 @@ export interface UseGoogleSignInOptions {
 export interface UseGoogleSignInReturn {
   isAvailable: boolean
   isLoaded: boolean
-  /** Resolves with the ID token. A nonce also turns off automatic account selection. */
+  /**
+   * Resolves with the ID token. A nonce also turns off automatic account selection. One login runs at
+   * a time on a page; unmounting the component that started it cancels it.
+   */
   login: (options?: { nonce: string }) => Promise<string>
 }
 
@@ -48,6 +51,9 @@ interface PendingLogin {
   reject: (error: Error) => void
 }
 
+// Google keeps only the last configuration on a page, so every hook instance shares one login.
+let pendingLogin: PendingLogin | null = null
+
 export function useGoogleSignIn({
   clientId,
   scriptSrc = GOOGLE_SIGN_IN_SCRIPT_SRC,
@@ -55,11 +61,14 @@ export function useGoogleSignIn({
   const isAvailable = Boolean(clientId)
   const hasLibrary = useGoogleLibrary(isAvailable)
   const { isLoaded } = useLoadScript(isAvailable ? scriptSrc : '')
-  const pendingRef = useRef<PendingLogin | null>(null)
+  const ownLoginRef = useRef<PendingLogin | null>(null)
 
   useEffect(
     () => () => {
-      pendingRef.current = null
+      const own = ownLoginRef.current
+      if (!own || pendingLogin !== own) return
+      pendingLogin = null
+      own.reject(new OAuthCancelledError('Google'))
     },
     [],
   )
@@ -71,15 +80,16 @@ export function useGoogleSignIn({
         reject(new Error('Google Identity Services not loaded'))
         return
       }
-      if (pendingRef.current) {
+      if (pendingLogin) {
         reject(new Error('login already in progress'))
         return
       }
       const pending: PendingLogin = { resolve, reject }
-      pendingRef.current = pending
+      pendingLogin = pending
+      ownLoginRef.current = pending
       const settle = (run: (login: PendingLogin) => void) => {
-        if (pendingRef.current !== pending) return
-        pendingRef.current = null
+        if (pendingLogin !== pending) return
+        pendingLogin = null
         run(pending)
       }
       api.initialize({

@@ -130,4 +130,26 @@ describe('useGoogleSignIn', () => {
     google.respond({ credential: 'id-token' })
     await expect(first).resolves.toBe('id-token')
   })
+
+  it('refuses a login while another component has one pending', async () => {
+    const google = installGoogle()
+    const first = signIn().result.current.login()
+    const other = signIn()
+    await expect(other.result.current.login()).rejects.toThrow('login already in progress')
+    other.unmount()
+    google.respond({ credential: 'id-token' })
+    await expect(first).resolves.toBe('id-token')
+  })
+
+  it('cancels a pending login on unmount, then allows another', async () => {
+    const google = installGoogle()
+    const { result, unmount } = signIn()
+    const login = result.current.login()
+    unmount()
+    await expect(login).rejects.toMatchObject({ name: 'OAuthCancelledError' })
+
+    const next = signIn().result.current.login()
+    google.respond({ credential: 'id-token' })
+    await expect(next).resolves.toBe('id-token')
+  })
 })

@@ -33,7 +33,8 @@ server. `callbackPath` is resolved against the current origin. This module decla
 
 For both, an empty `clientId` turns sign-in off and loads no script, only one login runs at a time,
 and a login the person cancels rejects with `OAuthCancelledError` from
-`@vouchington/utils/oauth-popup`. The server must verify the ID token.
+`@vouchington/utils/oauth-popup`. The server must verify the ID token. For Google that limit covers
+the whole page, and unmounting the component that started a login cancels it.
 
 ## `@vouchington/script-loader/testing`
 
