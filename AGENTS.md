@@ -5,7 +5,7 @@ pnpm workspace. Node >= 24. Published packages live under `packages/`.
 ## Scope
 
 This repository holds reusable modules: libraries with a stable API that several `vouchington*`
-repositories import, including testing and dev subpaths such as `@vouchington/worker-runtime/testing`.
+repositories import, including testing and dev subpaths such as `@vouchington/postgres/testing`.
 One-off CI scripts, CLI glue, and repository policy checks belong in `vouchington-tooling`. Code
 that is useful outside Vouchington and carries none of its conventions belongs upstream in
 `jongleberry/*` or `jonathanong/*`. The extraction rules under Packages decide what qualifies.

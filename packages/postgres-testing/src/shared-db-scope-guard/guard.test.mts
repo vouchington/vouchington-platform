@@ -83,8 +83,13 @@ describe('assertGuardedDatabaseName and installSharedDbScopeObserver', () => {
     disposeInner()
     observer.observe('listOrders', sharedDbIdsScope(['order-6']))
     expect(seenA).toEqual(['listOrders'])
-    observer.install(() => {})
+    const externalSeen: string[] = []
+    observer.install((event) => {
+      externalSeen.push(event.operation)
+    })
     disposeOuter()
+    observer.observe('listOrders', sharedDbIdsScope(['order-7']))
+    expect(externalSeen).toEqual(['listOrders'])
     observer.install(undefined)
   })
 })

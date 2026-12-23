@@ -1,4 +1,3 @@
-import { vi } from 'vitest'
 import {
   extractSqlStatement,
   type ManagedSqlTransaction,
@@ -6,6 +5,7 @@ import {
   type SqlStatementInput,
   type TransactionBeginTarget,
 } from '@vouchington/postgres/testing'
+import { addMethodLayer } from './method-layers.mts'
 
 export type PoolQueryMethod = (
   input: SqlStatementInput,
@@ -20,6 +20,21 @@ export interface WriteQueryTarget {
   write: PoolQueryMethod
 }
 
+function layerQueries(
+  target: object,
+  method: 'read' | 'write',
+  layer: (
+    next: () => Promise<SqlQueryResult>,
+    ...args: Parameters<PoolQueryMethod>
+  ) => Promise<SqlQueryResult>,
+): () => void {
+  return addMethodLayer<Parameters<PoolQueryMethod>, Promise<SqlQueryResult>>(
+    target,
+    method,
+    (next, args) => layer(next, ...args),
+  )
+}
+
 /** Reject matching pool reads outside caller-owned transactions; returns the restore. */
 export function rejectPostgresReadForTest(
   target: ReadQueryTarget,
@@ -28,20 +43,18 @@ export function rejectPostgresReadForTest(
   onRejected: (values: readonly unknown[]) => void = () => {},
   matchesValues: (values: readonly unknown[]) => boolean = () => true,
 ): () => void {
-  const realRead = target.read
-  const spy = vi.spyOn(target, 'read').mockImplementation((query, ...rest) => {
+  return layerQueries(target, 'read', (next, query, ...rest) => {
     const { text, values } = extractSqlStatement(
       query,
       Array.isArray(rest[0]) ? (rest[0] as readonly unknown[]) : undefined,
     )
     if (!text.includes(marker) || !matchesValues(values)) {
-      return Reflect.apply(realRead, target, [query, ...rest])
+      return next()
     }
     onRejected(values)
     // oxlint-disable-next-line typescript/prefer-promise-reject-errors -- Callers inject non-Error rejection values on purpose.
     return Promise.reject(error)
   })
-  return () => spy.mockRestore()
 }
 
 /** Reject matching pool writes outside caller-owned transactions; returns the restore. */
@@ -51,17 +64,15 @@ export function rejectPostgresWriteForTest(
   error: unknown,
   matchesValues: (values: readonly unknown[]) => boolean = () => true,
 ): () => void {
-  const realWrite = target.write
-  const spy = vi.spyOn(target, 'write').mockImplementation((query, ...rest) => {
+  return layerQueries(target, 'write', (next, query, ...rest) => {
     const { text, values } = extractSqlStatement(
       query,
       Array.isArray(rest[0]) ? (rest[0] as readonly unknown[]) : undefined,
     )
     // oxlint-disable-next-line typescript/prefer-promise-reject-errors -- Callers inject non-Error rejection values on purpose.
     if (text.includes(marker) && matchesValues(values)) return Promise.reject(error)
-    return Reflect.apply(realWrite, target, [query, ...rest])
+    return next()
   })
-  return () => spy.mockRestore()
 }
 
 /** Reject the next `beginTransaction()` call, then run normally; returns the restore. */
@@ -69,8 +80,12 @@ export function rejectNextPostgresTransactionForTest<
   Tx extends ManagedSqlTransaction,
   Options = unknown,
 >(target: TransactionBeginTarget<Tx, Options>, error: Error): () => void {
-  const spy = vi.spyOn(target, 'beginTransaction').mockRejectedValueOnce(error)
-  return () => spy.mockRestore()
+  let rejected = false
+  return addMethodLayer<[Options?], Promise<Tx>>(target, 'beginTransaction', (next) => {
+    if (rejected) return next()
+    rejected = true
+    return Promise.reject(error)
+  })
 }
 
 /** Answer matching pool reads in order; exhausted or undefined answers run for real. */
@@ -79,16 +94,14 @@ export function answerPostgresReadsForTest(
   marker: string,
   answers: ReadonlyArray<Record<string, unknown>[] | undefined>,
 ): () => void {
-  const realRead = target.read
   let calls = 0
-  const spy = vi.spyOn(target, 'read').mockImplementation((query, ...rest) => {
+  return layerQueries(target, 'read', (next, query) => {
     const { text } = extractSqlStatement(query)
-    if (!text.includes(marker)) return Reflect.apply(realRead, target, [query, ...rest])
+    if (!text.includes(marker)) return next()
     const rows = answers[calls++]
-    if (!rows) return Reflect.apply(realRead, target, [query, ...rest])
+    if (!rows) return next()
     return Promise.resolve({ command: 'SELECT', rowCount: rows.length, oid: 0, fields: [], rows })
   })
-  return () => spy.mockRestore()
 }
 
 /** Answer matching pool writes in order; exhausted or undefined answers run for real. */
@@ -97,16 +110,14 @@ export function answerPostgresWritesForTest(
   marker: string,
   answers: ReadonlyArray<Record<string, unknown>[] | undefined>,
 ): () => void {
-  const realWrite = target.write
   let calls = 0
-  const spy = vi.spyOn(target, 'write').mockImplementation((query, ...rest) => {
+  return layerQueries(target, 'write', (next, query) => {
     const { text } = extractSqlStatement(query)
-    if (!text.includes(marker)) return Reflect.apply(realWrite, target, [query, ...rest])
+    if (!text.includes(marker)) return next()
     const rows = answers[calls++]
-    if (!rows) return Reflect.apply(realWrite, target, [query, ...rest])
+    if (!rows) return next()
     return Promise.resolve({ command: 'UPDATE', rowCount: rows.length, oid: 0, fields: [], rows })
   })
-  return () => spy.mockRestore()
 }
 
 /**
@@ -121,9 +132,8 @@ export function runAfterPostgresWriteForTest(
     result: { rowCount: number | null; rows: readonly Record<string, unknown>[] },
   ) => void | Promise<void>,
 ): () => void {
-  const realWrite = target.write
-  const spy = vi.spyOn(target, 'write').mockImplementation(async (query, ...rest) => {
-    const result = await Reflect.apply(realWrite, target, [query, ...rest])
+  return layerQueries(target, 'write', async (next, query, ...rest) => {
+    const result = await next()
     const { text, values } = extractSqlStatement(
       query,
       Array.isArray(rest[0]) ? (rest[0] as readonly unknown[]) : undefined,
@@ -131,7 +141,6 @@ export function runAfterPostgresWriteForTest(
     await after(text, values, result)
     return result
   })
-  return () => spy.mockRestore()
 }
 
 /** Record each pool write whose SQL text contains `marker` while still executing it. */
@@ -140,12 +149,11 @@ export function observePostgresWritesForTest(
   marker: string,
 ): { writes: Promise<SqlQueryResult>[]; restore(): void } {
   const writes: Promise<SqlQueryResult>[] = []
-  const realWrite = target.write
-  const spy = vi.spyOn(target, 'write').mockImplementation((query, ...rest) => {
-    const result = Reflect.apply(realWrite, target, [query, ...rest])
+  const restore = layerQueries(target, 'write', (next, query) => {
+    const result = next()
     const { text } = extractSqlStatement(query)
     if (text.includes(marker)) writes.push(result)
     return result
   })
-  return { writes, restore: () => spy.mockRestore() }
+  return { writes, restore }
 }

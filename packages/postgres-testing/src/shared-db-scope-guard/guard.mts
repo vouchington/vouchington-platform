@@ -84,10 +84,12 @@ export function createSharedDbScopeGuard<
   const idsOnly = new Set<Operation>(options.idsOnlyOperations ?? [])
   const reservable = options.reservableOperations ?? []
   const policies = options.policies ?? []
-  const admittedKeysetPolicies = new Map<
+  const admittedKey = Symbol.for(`${database}.vitest-shared-db-scope-admitted-keyset-policies`)
+  const host = globalThis as unknown as Record<
     symbol,
-    SharedDbScopePolicy<Operation, Table, KeysetRead>
-  >()
+    Map<symbol, SharedDbScopePolicy<Operation, Table, KeysetRead>> | undefined
+  >
+  const admittedKeysetPolicies = (host[admittedKey] ??= new Map())
   const store =
     getSharedDbScopeViolationStore<SharedDbScopeEvent<Operation, Table, KeysetRead>>(database)
   const reservations = getSharedDbTransactionReservationStore<Transaction>(database)

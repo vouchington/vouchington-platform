@@ -179,11 +179,9 @@ export function getSharedOwnedKeysetReadPolicy<
   const database = assertGuardedDatabaseName(options.database)
   const limit = options.limit ?? 1
   const sqlLimit = options.sqlLimit ?? limit + 1
-  const key =
-    options.policyKey ??
-    `${database}.vitest-owned-keyset-read-policy:${options.operation}:${options.table}:${limit}:${sqlLimit}`
+  const key = options.policyKey ?? `${options.operation}:${options.table}:${limit}:${sqlLimit}`
   if (key.trim().length === 0) throw new RangeError('Owned keyset policy key must be non-empty')
-  const symbol = Symbol.for(key)
+  const symbol = Symbol.for(`${database}.vitest-owned-keyset-read-policy:${key}`)
   const host = globalThis as unknown as Record<symbol, OwnedKeysetReadPolicy<Operation, Table>>
   const existing = host[symbol]
   if (existing) {

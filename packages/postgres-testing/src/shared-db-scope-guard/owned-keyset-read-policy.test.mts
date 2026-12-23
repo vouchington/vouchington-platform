@@ -1,6 +1,7 @@
 import type { SharedDbScopeEvent } from '@vouchington/postgres/query-telemetry'
 import { describe, expect, it } from 'vitest'
 import {
+  createSharedDbScopeGuard,
   getSharedOwnedKeysetReadPolicy,
   isImmediateUuidPredecessor,
   OwnedKeysetReadPolicy,
@@ -231,5 +232,33 @@ describe('getSharedOwnedKeysetReadPolicy', () => {
     expect(() =>
       getSharedOwnedKeysetReadPolicy({ database: db, policyKey: '   ', ...TARGET }),
     ).toThrow(RangeError)
+  })
+})
+
+describe('policies shared by one database', () => {
+  it('keeps the same custom policy key separate for each database', () => {
+    const get = (database: string) =>
+      getSharedOwnedKeysetReadPolicy({ database, policyKey: 'inbox', ...TARGET })
+
+    expect(get('policy-key-a')).toBe(get('policy-key-a'))
+    expect(get('policy-key-a')).not.toBe(get('policy-key-b'))
+  })
+
+  it('completes a read through a second guard for the same database', () => {
+    const database = 'cross-guard-completion'
+    const admits = { observe: () => true }
+    const rejects = { observe: () => false }
+    const starting = createSharedDbScopeGuard<string, string, SharedDbOwnedKeysetRead>({
+      database,
+      policies: [admits],
+    })
+    const completing = createSharedDbScopeGuard<string, string, SharedDbOwnedKeysetRead>({
+      database,
+      policies: [rejects],
+    })
+    const identity = Symbol('read')
+
+    starting.rejectUnscopedCall(startEvent(identity))
+    expect(() => completing.rejectUnscopedCall(completedEvent(identity))).not.toThrow()
   })
 })

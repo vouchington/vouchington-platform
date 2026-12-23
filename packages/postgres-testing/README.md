@@ -63,3 +63,22 @@ guard.installObserver()
 // In a Vitest runner file:
 export default createSharedDbScopeGuardRunner({ database: 'myapp' })
 ```
+
+The guard does not intercept queries. It checks only the calls that the application reports, so
+report each guarded service call under the guard's `observerKey`:
+
+```ts
+import {
+  createSharedDbScopeObserver,
+  sharedDbIdsScope,
+} from '@vouchington/postgres/query-telemetry'
+
+const observer = createSharedDbScopeObserver({
+  key: 'myapp.shared-db-scope-observer', // the default `guard.observerKey`
+  tables: { searchInbox: 'inbox_items' },
+})
+
+observer.observe('searchInbox', sharedDbIdsScope(ids))
+```
+
+Give each guard its own `observerKey`: guards that share one receive each other's events.

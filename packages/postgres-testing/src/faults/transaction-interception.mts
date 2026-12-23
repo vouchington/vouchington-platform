@@ -1,4 +1,3 @@
-import { vi } from 'vitest'
 import {
   extractSqlStatement,
   type CallableSqlQueryExecutor,
@@ -6,6 +5,7 @@ import {
   type SqlQueryResult,
   type TransactionBeginTarget,
 } from '@vouchington/postgres/testing'
+import { addMethodLayer } from './method-layers.mts'
 
 /**
  * Wrap transactions opened through `target.beginTransaction` (only the next one when `once`)
@@ -19,13 +19,12 @@ export function interceptPostgresTransactionsForTest<
   wrap: (transaction: Tx) => Tx,
   once = false,
 ): () => void {
-  const realBegin = Reflect.get(target, 'beginTransaction') as (options?: Options) => Promise<Tx>
-  const spy = vi.spyOn(target, 'beginTransaction')
-  const intercept = async (options?: Options) =>
-    wrap(await Reflect.apply(realBegin, target, [options]))
-  if (once) spy.mockImplementationOnce(intercept)
-  else spy.mockImplementation(intercept)
-  return () => spy.mockRestore()
+  let wrapped = false
+  return addMethodLayer<[Options?], Promise<Tx>>(target, 'beginTransaction', async (next) => {
+    if (once && wrapped) return next()
+    wrapped = true
+    return wrap(await next())
+  })
 }
 
 /** Rewrite rows returned by matching transaction statements while still executing the SQL. */
