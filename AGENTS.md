@@ -5,7 +5,7 @@ pnpm workspace. Node >= 24. Published packages live under `packages/`.
 ## Scope
 
 This repository holds reusable modules: libraries with a stable API that several `vouchington*`
-repositories import, including testing and dev subpaths such as `@vouchington/worker-runtime/testing`.
+repositories import, including testing and dev subpaths such as `@vouchington/postgres/testing`.
 One-off CI scripts, CLI glue, and repository policy checks belong in `vouchington-tooling`. Code
 that is useful outside Vouchington and carries none of its conventions belongs upstream in
 `jongleberry/*` or `jonathanong/*`. The extraction rules under Packages decide what qualifies.
@@ -25,8 +25,8 @@ pnpm run test:valkey
 pnpm run test:bun-bundles
 ```
 
-`test:bun-bundles` needs Bun and a prior `pnpm run build`. It bundles every export entry with Bun
-and fails when a bundle's exports differ from Node's, including when the bundler could not follow
+`test:bun-bundles` needs Bun and a prior `pnpm run build`. It bundles every export entry, except
+test-only ones, with Bun and fails when a bundle's exports differ from Node's, including when the bundler could not follow
 a dependency. Entries that cannot run under Bun for other reasons are listed, with a reason, in
 `KNOWN_BUN_INCOMPATIBLE` in `scripts/bun-bundle-smoke.mts`.
 
@@ -56,6 +56,7 @@ the migration advisory lock is per database, and `VITEST_MAX_WORKERS` overrides 
 
 - `@vouchington/auth` — injected WebAuthn passkey ceremony primitives
 - `@vouchington/postgres` — PostgreSQL runtime factory
+- `@vouchington/postgres-testing` — subpath-only, dev-time Vitest helpers for `@vouchington/postgres`: `/faults` (query and transaction spies) and `/shared-db-scope-guard`
 - `@vouchington/postgres/views` — managed view runner for SQL files and named generated SQL sources; behavior in `packages/postgres/README.md`
 - `@vouchington/utils` — dependency-free, runtime-portable explicit-subpath utilities; no source file imports a Node built-in
 - `@vouchington/server-utils` — dependency-free server-only explicit-subpath utilities for Node and Bun: `api-errors`, `child-process`, `error-tree`, `graceful-shutdown`, `http-signatures`, `jsonl-partition-writer` (buffered per-partition JSON Lines file appender with injected paths and error sink), `provider-replay` (recorded HTTP responses for Fetch and AWS SDK tests), `token-secrets`, `url-signing`, and `web-push-vapid`
@@ -127,6 +128,10 @@ own `@vouchington/<name>` package and declare that dependency there. Node built-
 third-party dependencies.
 Exception: reusable, standalone development tooling that consumers install as a devDependency, such
 as `@vouchington/explain-plan`, may be its own package even with no third-party runtime dependencies.
+
+Test code that needs a test runner or another test-only dependency belongs in its own
+`@vouchington/<name>-testing` package, never in a subpath of a runtime package, so production installs
+do not resolve it.
 
 Record the source SHA and path list in the commit body when copying from the product monorepo.
 

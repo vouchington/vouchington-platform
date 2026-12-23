@@ -1,0 +1,52 @@
+{
+  "name": "@vouchington/postgres-testing",
+  "version": "0.0.0",
+  "description": "Test-only Vitest helpers for @vouchington/postgres: query and transaction spies, and a shared-database scope guard.",
+  "homepage": "https://github.com/vouchington/vouchington-platform/tree/main/packages/postgres-testing#readme",
+  "bugs": {
+    "url": "https://github.com/vouchington/vouchington-platform/issues"
+  },
+  "license": "MIT",
+  "author": "Jonathan Ong",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vouchington/vouchington-platform.git",
+    "directory": "packages/postgres-testing"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "type": "module",
+  "exports": {
+    "./faults": {
+      "types": "./dist/faults/index.d.mts",
+      "import": "./dist/faults/index.mjs",
+      "default": "./dist/faults/index.mjs"
+    },
+    "./shared-db-scope-guard": {
+      "types": "./dist/shared-db-scope-guard/index.d.mts",
+      "import": "./dist/shared-db-scope-guard/index.mjs",
+      "default": "./dist/shared-db-scope-guard/index.mjs"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc --project tsconfig.build.json",
+    "prepack": "pnpm run build"
+  },
+  "devDependencies": {
+    "@vouchington/postgres": "^0.8.0",
+    "vitest": "^5.1.0"
+  },
+  "peerDependencies": {
+    "@vouchington/postgres": ">=0.8.0 <1",
+    "vitest": "^5.1.0"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  }
+}

@@ -22,6 +22,12 @@ export default defineConfig({
       '@vouchington/utils/sentry-envelope': fileURLToPath(
         new URL('./packages/utils/src/sentry-envelope.mts', import.meta.url),
       ),
+      '@vouchington/postgres/query-telemetry': fileURLToPath(
+        new URL('./packages/postgres/src/query-telemetry/index.mts', import.meta.url),
+      ),
+      '@vouchington/postgres/testing': fileURLToPath(
+        new URL('./packages/postgres/src/testing/index.mts', import.meta.url),
+      ),
       '@vouchington/http-transport': fileURLToPath(
         new URL('./packages/http-transport/src/index.mts', import.meta.url),
       ),

@@ -12,6 +12,7 @@ SKU names.
 | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | [`@vouchington/auth`](packages/auth)                                               | Injected WebAuthn passkey ceremony primitives                                        |
 | [`@vouchington/postgres`](packages/postgres)                                       | PostgreSQL runtime, migrations, and structural schema snapshots                      |
+| [`@vouchington/postgres-testing`](packages/postgres-testing)                       | Test-only Vitest spies and shared-database scope guard for PostgreSQL code           |
 | [`@vouchington/utils`](packages/utils)                                             | Dependency-free explicit-subpath utilities, including moderation                     |
 | [`@vouchington/session-jwt`](packages/session-jwt)                                 | Portable RS512 JWT primitives and UUIDv7 identifiers                                 |
 | [`@vouchington/queue-errors`](packages/queue-errors)                               | glide-mq retry classification and rate-limit helpers                                 |
@@ -56,6 +57,7 @@ SKU names.
 | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------                   |
 | [`@vouchington/auth`](packages/auth)                                               | Injected WebAuthn passkey ceremony primitives                                        |
 | [`@vouchington/postgres`](packages/postgres)                                       | PostgreSQL runtime, migrations, and structural schema snapshots                      |
+| [`@vouchington/postgres-testing`](packages/postgres-testing)                       | Test-only Vitest spies and shared-database scope guard for PostgreSQL code           |
 | [`@vouchington/utils`](packages/utils)                                             | Dependency-free explicit-subpath utilities, including moderation                     |
 | [`@vouchington/session-jwt`](packages/session-jwt)                                 | Portable RS512 JWT primitives and UUIDv7 identifiers                                 |
 | [`@vouchington/queue-errors`](packages/queue-errors)                               | glide-mq retry classification and rate-limit helpers                                 |
