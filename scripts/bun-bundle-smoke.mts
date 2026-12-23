@@ -1,5 +1,5 @@
-// Bundles every published export entry with Bun and checks that the bundle exposes the same
-// exports as Node. The bundles run from a directory outside node_modules, so a dependency the
+// Bundles every published export entry, except test-only ones, with Bun and checks that the
+// bundle exposes the same exports as Node. The bundles run from a directory outside node_modules, so a dependency the
 // bundler could not follow (for example one loaded through createRequire) fails or goes missing.
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'

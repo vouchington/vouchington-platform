@@ -85,6 +85,20 @@ describe('helpers stacked on one method', () => {
     expect(target.write).toBe(write)
   })
 
+  it.each(['the same helper', 'a later helper'])(
+    "puts the caller's mock back through %s after Vitest restored every mock",
+    (through) => {
+      const write = vi.fn<(input: SqlStatementInput) => Promise<SqlQueryResult>>(async () => RESULT)
+      const target = { write }
+      const restore = rejectPostgresWriteForTest(target, '/* a */', new Error('a'))
+      vi.restoreAllMocks()
+
+      if (through === 'the same helper') restore()
+      else rejectPostgresWriteForTest(target, '/* b */', new Error('b'))()
+      expect(target.write).toBe(write)
+    },
+  )
+
   it('ignores a restore that runs after Vitest restored every mock', async () => {
     const { target } = createTarget()
     const restoreStale = rejectPostgresWriteForTest(target, '/* a */', new Error('stale'))

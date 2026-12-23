@@ -25,8 +25,8 @@ pnpm run test:valkey
 pnpm run test:bun-bundles
 ```
 
-`test:bun-bundles` needs Bun and a prior `pnpm run build`. It bundles every export entry with Bun
-and fails when a bundle's exports differ from Node's, including when the bundler could not follow
+`test:bun-bundles` needs Bun and a prior `pnpm run build`. It bundles every export entry, except
+test-only ones, with Bun and fails when a bundle's exports differ from Node's, including when the bundler could not follow
 a dependency. Entries that cannot run under Bun for other reasons are listed, with a reason, in
 `KNOWN_BUN_INCOMPATIBLE` in `scripts/bun-bundle-smoke.mts`.
 
@@ -126,11 +126,12 @@ Dependency-free server-only code, which imports Node built-ins, belongs in an ex
 test:bun-bundles` covers every entry). Code requiring any third-party runtime dependency must be its
 own `@vouchington/<name>` package and declare that dependency there. Node built-ins do not count as
 third-party dependencies.
+Exception: reusable, standalone development tooling that consumers install as a devDependency, such
+as `@vouchington/explain-plan`, may be its own package even with no third-party runtime dependencies.
+
 Test code that needs a test runner or another test-only dependency belongs in its own
 `@vouchington/<name>-testing` package, never in a subpath of a runtime package, so production installs
 do not resolve it.
-Exception: reusable, standalone development tooling that consumers install as a devDependency, such
-as `@vouchington/explain-plan`, may be its own package even with no third-party runtime dependencies.
 
 Record the source SHA and path list in the commit body when copying from the product monorepo.
 

@@ -10,12 +10,19 @@ interface LayerStack {
 }
 
 const stacks = new WeakMap<Method, LayerStack>()
+/** Maps each wrapper to the caller's mock it hides. */
+const hiddenMocks = new WeakMap<Method, Method>()
 
 function installStack(target: object, host: Record<string, Method>, method: string): LayerStack {
-  const original = host[method]!
+  // `vi.restoreAllMocks()` removes our spy but leaves the wrapper, so look through it.
+  const original = hiddenMocks.get(host[method]!) ?? host[method]!
   const alreadyMocked = vi.isMockFunction(original)
   // `vi.spyOn` returns an existing mock instead of wrapping it, so hide the caller's mock.
-  if (alreadyMocked) host[method] = (...args) => Reflect.apply(original, target, args)
+  if (alreadyMocked) {
+    const wrapper: Method = (...args) => Reflect.apply(original, target, args)
+    hiddenMocks.set(wrapper, original)
+    host[method] = wrapper
+  }
   const base = host[method]!
   const spy = vi.spyOn(host, method)
 
@@ -31,9 +38,8 @@ function installStack(target: object, host: Record<string, Method>, method: stri
 
   const restore = () => {
     // `vi.restoreAllMocks()` may already have removed the spy, and another one may have replaced it.
-    if (host[method] !== spy) return
-    spy.mockRestore()
-    if (alreadyMocked) host[method] = original
+    if (host[method] === spy) spy.mockRestore()
+    if (alreadyMocked && host[method] === base) host[method] = original
   }
   const stack = { dispatch, layers, restore }
   stacks.set(spy, stack)
