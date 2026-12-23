@@ -58,5 +58,5 @@
     "types": ["node"]
   },
   "include": ["packages/*/src/**/*.mts", "packages/*/src/**/*.d.ts", "scripts/**/*.mts"],
-  "exclude": ["packages/script-loader"]
+  "exclude": ["packages/script-loader", "packages/vitest"]
 }
