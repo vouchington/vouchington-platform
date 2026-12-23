@@ -23,7 +23,14 @@ export function interceptPostgresTransactionsForTest<
   return addMethodLayer<[Options?], Promise<Tx>>(target, 'beginTransaction', async (next) => {
     if (once && wrapped) return next()
     wrapped = true
-    return wrap(await next())
+    const transaction = await next()
+    try {
+      return wrap(transaction)
+    } catch (error) {
+      // The caller never receives this transaction, so release it here. `wrap`'s error wins.
+      await Promise.allSettled([transaction[Symbol.asyncDispose]()])
+      throw error
+    }
   })
 }
 
@@ -61,10 +68,13 @@ export function afterNextPostgresCommitForTest<Tx extends ManagedSqlTransaction,
     target,
     (transaction) => {
       const commit = Reflect.get(transaction, 'commit') as () => Promise<void>
-      transaction.commit = async () => {
+      const commitThenRunEffect = async () => {
         await Reflect.apply(commit, transaction, [])
         effect()
       }
+      // A transaction commits once, so repeated and concurrent calls share one settlement.
+      let settlement: Promise<void> | undefined
+      transaction.commit = () => (settlement ??= commitThenRunEffect())
       return transaction
     },
     true,

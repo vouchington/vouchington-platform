@@ -51,6 +51,32 @@ afterEach(() => {
 })
 
 describe('transaction interception helpers', () => {
+  it('runs the commit effect once for repeated and concurrent commits', async () => {
+    const target = { beginTransaction: async () => createFakeTransaction() }
+    const effect = vi.fn<() => void>()
+    const restore = afterNextPostgresCommitForTest(target, effect)
+
+    const transaction = await target.beginTransaction()
+    await Promise.all([transaction.commit(), transaction.commit()])
+    await transaction.commit()
+    expect(effect).toHaveBeenCalledOnce()
+    restore()
+  })
+
+  it('disposes the transaction and keeps the error when the wrapper throws', async () => {
+    const transaction = createFakeTransaction()
+    const dispose = vi.fn<() => Promise<void>>().mockRejectedValue(new Error('dispose failed'))
+    transaction[Symbol.asyncDispose] = dispose
+    const target = { beginTransaction: async () => transaction }
+    const restore = interceptPostgresTransactionsForTest(target, () => {
+      throw new Error('wrap failed')
+    })
+
+    await expect(target.beginTransaction()).rejects.toThrow('wrap failed')
+    expect(dispose).toHaveBeenCalledOnce()
+    restore()
+  })
+
   it('intercepts transactions (once and persistent), rewrites rows, and runs commit/before/after hooks', async () => {
     const target = {
       beginTransaction: async () => createFakeTransaction(),

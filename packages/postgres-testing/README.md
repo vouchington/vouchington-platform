@@ -81,4 +81,7 @@ const observer = createSharedDbScopeObserver({
 observer.observe('searchInbox', sharedDbIdsScope(ids))
 ```
 
+The guard does not support `it.concurrent`. Vitest shares the current test name between concurrent
+tests, so a reservation or keyset fixture can be credited to the wrong one.
+
 Give each guard its own `observerKey`: guards that share one receive each other's events.
