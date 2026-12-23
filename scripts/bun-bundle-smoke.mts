@@ -17,6 +17,7 @@ type ExportTarget = string | { import?: ExportTarget; default?: ExportTarget } |
 
 // Test-harness entries import vitest, which only loads inside a test runner.
 const SKIPPED_SUBPATHS = new Set(['./testing'])
+const TEST_ONLY_PACKAGE_SUFFIX = '-testing'
 
 // Entries that cannot run under Bun for reasons other than bundling. Each one must keep failing,
 // so the list stays current once Bun or the dependency catches up.
@@ -33,6 +34,7 @@ export function listExportEntries(root: string): ExportEntry[] {
       name: string
       exports?: Record<string, ExportTarget>
     }
+    if (manifest.name.endsWith(TEST_ONLY_PACKAGE_SUFFIX)) continue
     for (const [subpath, target] of Object.entries(manifest.exports ?? {})) {
       if (SKIPPED_SUBPATHS.has(subpath)) continue
       const file = runtimeFile(target)

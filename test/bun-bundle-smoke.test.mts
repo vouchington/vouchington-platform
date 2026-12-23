@@ -37,6 +37,10 @@ describe('Bun bundle smoke test', () => {
       },
     })
     writePackage(root, 'a', { name: '@scope/a' })
+    writePackage(root, 'c', {
+      name: '@scope/c-testing',
+      exports: { './faults': { import: './dist/faults/index.mjs' } },
+    })
 
     expect(listExportEntries(root)).toEqual([
       { id: '@scope/b', file: join(root, 'packages/b/dist/index.mjs') },

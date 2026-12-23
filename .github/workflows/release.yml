@@ -11,6 +11,7 @@ on:
         options:
           - '@vouchington/auth'
           - '@vouchington/postgres'
+          - '@vouchington/postgres-testing'
           - '@vouchington/utils'
           - '@vouchington/server-utils'
           - '@vouchington/session-jwt'

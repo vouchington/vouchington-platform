@@ -19,6 +19,10 @@
       ],
       "project": ["src/**/*.mts!", "!src/**/*.test.mts!", "!src/**/test-helpers.mts!"],
     },
+    "packages/postgres-testing": {
+      "entry": ["src/faults/index.mts!", "src/shared-db-scope-guard/index.mts!"],
+      "project": ["src/**/*.mts!", "!src/**/*.test.mts!"],
+    },
     "packages/utils": {
       "entry": [
         "src/ai-moderation.mts!",
