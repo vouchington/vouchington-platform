@@ -7,6 +7,7 @@ import {
 import {
   acquireCursorClient,
   Cursor,
+  DEFAULT_CURSOR_BATCH_SIZE,
   getCursorPoolLabel,
   normalizeCursorValues,
   resolveCursorOptions,
@@ -68,7 +69,7 @@ async function openCursor<Row>(
   values: CursorQueryValues | undefined,
   options: CursorGeneratorOptions,
 ) {
-  const { batchSize = 1000, abortSignal } = options
+  const { batchSize = DEFAULT_CURSOR_BATCH_SIZE, abortSignal } = options
   if (!Number.isInteger(batchSize) || batchSize <= 0) {
     throw new Error('batchSize must be a positive integer')
   }

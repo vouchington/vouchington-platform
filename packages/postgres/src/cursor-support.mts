@@ -22,6 +22,8 @@ export type CursorGeneratorOptions = QueryOptions & {
   abortSignal?: AbortSignal
 }
 
+export const DEFAULT_CURSOR_BATCH_SIZE = 1000
+
 // A static import keeps pg-cursor visible to bundlers; `bun build --compile` cannot follow createRequire
 export const Cursor = PgCursor as unknown as CursorConstructor
 

@@ -1,7 +1,8 @@
 import type { PoolClient } from 'pg'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, expectTypeOf, it, vi } from 'vitest'
 
 import {
+  type BoundedCursorOptions,
   createBoundedCursorApi,
   resolveCursorOptionsFromQueryOptions,
 } from './bounded-cursor-api.mts'
@@ -42,6 +43,44 @@ describe('createBoundedCursorApi', () => {
     expect(values).toEqual(['a', 3])
     expect(options).toEqual({ batchSize: 3 })
     expect(onBeforeQuery).toHaveBeenCalledExactlyOnceWith(text, values)
+  })
+
+  it('keeps the default batch size under a larger cap', async () => {
+    const { open, api } = setup()
+    await api.createAsyncGeneratorFromCursor(QUERY, { maxRows: 50_000 }).next()
+    expect(open.mock.calls[0]?.[2]).toEqual({ batchSize: 1000 })
+  })
+
+  it('does not accept a query executor, which a cursor would ignore', () => {
+    expectTypeOf<BoundedCursorOptions<unknown>['query']>().toEqualTypeOf<undefined>()
+  })
+
+  it('passes on an error thrown by the completion callback', async () => {
+    const { api } = setup()
+    const onComplete = () => {
+      throw new Error('callback failed')
+    }
+    await expect(api.createAsyncGeneratorFromCursor(QUERY, { onComplete }).next()).rejects.toThrow(
+      'callback failed',
+    )
+  })
+
+  it('keeps the read error when the completion callback also throws', async () => {
+    const callbackError = new Error('callback failed')
+    const onComplete = () => {
+      throw callbackError
+    }
+    const failWith = (readError: unknown) => {
+      const { api, onBeforeQuery } = setup()
+      onBeforeQuery.mockImplementation(() => {
+        throw readError
+      })
+      return api.createAsyncGeneratorFromCursor(QUERY, { onComplete }).next()
+    }
+    const readError = new Error('read failed')
+    await expect(failWith(readError)).rejects.toBe(readError)
+    expect(readError.cause).toBe(callbackError)
+    await expect(failWith('read failed')).rejects.toBe('read failed')
   })
 
   it('requires an annotation unless the caller opted that query out', async () => {

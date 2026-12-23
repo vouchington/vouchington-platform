@@ -113,7 +113,8 @@ It reads one row past `maxRows` to learn whether more remain, and never yields t
 is false only when the read drained the query, so it stays true after an abort. `lastRow` is the
 last row yielded, which the loop may have failed on: save a checkpoint after the work, as above.
 `onComplete` runs once when the read ends, including after a `break` or an error, and the generator
-returns the same result. It does not run when the options or the query are rejected. Pass
+returns the same result. It does not run when the options or the query are rejected. If the read failed and `onComplete`
+throws too, the caller gets the read error, with the other as its `cause`. Pass
 `onBeforeQuery` as the second argument's option to observe each statement. A capped query cannot
 have a comment after a closing semicolon. `resolveCursorOptionsFromQueryOptions()` keeps a cursor
 read on the caller's transaction.

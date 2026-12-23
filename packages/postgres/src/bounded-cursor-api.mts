@@ -1,5 +1,5 @@
 import type { Psql } from './create-psql-types.mts'
-import { resolveCursorOptions } from './cursor-support.mts'
+import { DEFAULT_CURSOR_BATCH_SIZE, resolveCursorOptions } from './cursor-support.mts'
 import type {
   CursorGeneratorOptions,
   CursorQueryInput,
@@ -19,13 +19,21 @@ export interface CursorRunResult<Row> {
   lastRow?: Row
 }
 
-export type BoundedCursorOptions<Row> = CursorGeneratorOptions & {
+/** Cursor options without `query`, which a cursor ignores: it needs the transaction's client. */
+type CursorReadOptions = Omit<CursorGeneratorOptions, 'query'>
+
+export type BoundedCursorOptions<Row> = CursorReadOptions & {
+  /** Not supported. Use `resolveCursorOptionsFromQueryOptions` to read on a transaction. */
+  query?: never
   /**
    * Most rows to yield. Omit it only for reads that must be complete. The query becomes a subquery,
    * so it cannot have a comment after a closing semicolon.
    */
   maxRows?: number
-  /** Runs once when the read ends, even after an early stop or an error; not when options are rejected. */
+  /**
+   * Runs once when the read ends, even after an early stop or an error; not when options are rejected.
+   * If the read failed and this throws too, the caller gets the read error with this one as its `cause`.
+   */
   onComplete?: (result: CursorRunResult<Row>) => void
 }
 
@@ -47,6 +55,7 @@ export function createBoundedCursorApi(
     const resolved = boundCursorQuery(input, valuesOrOptions, options)
     const { maxRows, onComplete, ...cursorOptions } = resolved.options
     const result: CursorRunResult<Row> = { rowsRead: 0, hasMore: true }
+    let failure: { error: unknown } | undefined
     try {
       onBeforeQuery?.(resolved.input, resolved.values)
       for await (const row of psql.createAsyncGeneratorFromCursor<Row>(
@@ -62,8 +71,11 @@ export function createBoundedCursorApi(
       // An aborted cursor ends like a drained one.
       result.hasMore = cursorOptions.abortSignal?.aborted ?? false
       return { ...result }
+    } catch (error) {
+      failure = { error }
+      throw error
     } finally {
-      onComplete?.({ ...result })
+      reportCompletion(() => onComplete?.({ ...result }), failure)
     }
   }
 
@@ -74,7 +86,7 @@ export function createBoundedCursorApi(
 export function resolveCursorOptionsFromQueryOptions(
   options: QueryOptions,
   batchSize: number,
-): CursorGeneratorOptions {
+): CursorReadOptions {
   if (options.query && !('client' in options.query)) {
     throw new Error('Cursor read requires query.client to preserve transaction visibility')
   }
@@ -82,6 +94,16 @@ export function resolveCursorOptionsFromQueryOptions(
   return client
     ? { batchSize, readOnly: false, client }
     : { batchSize, readOnly: options.readOnly ?? true }
+}
+
+/** An error from the callback must not replace the read error, which the caller may retry on. */
+function reportCompletion(report: () => void, failure?: { error: unknown }): void {
+  try {
+    report()
+  } catch (error) {
+    if (!failure) throw error
+    if (failure.error instanceof Error) failure.error.cause ??= error
+  }
 }
 
 function boundCursorQuery<Row>(
@@ -110,6 +132,9 @@ function boundCursorQuery<Row>(
   return {
     input: `/* ${annotation} */ SELECT * FROM (${text.trimEnd().replace(/;$/, '')}\n) bounded_cursor_rows LIMIT $${boundedValues.length}`,
     values: boundedValues,
-    options: { ...finalOptions, batchSize: Math.min(batchSize ?? maxRows + 1, maxRows + 1) },
+    options: {
+      ...finalOptions,
+      batchSize: Math.min(batchSize ?? DEFAULT_CURSOR_BATCH_SIZE, maxRows + 1),
+    },
   }
 }
