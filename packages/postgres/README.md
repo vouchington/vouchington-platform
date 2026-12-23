@@ -100,24 +100,33 @@ not read an unbounded result:
 ```ts
 const { createAsyncGeneratorFromCursor } = createBoundedCursorApi(psql)
 
+const ids: string[] = []
 for await (const row of createAsyncGeneratorFromCursor<{ id: string }>(
   sql`/* listStaleAccounts */ SELECT id FROM accounts WHERE id > ${after} ORDER BY id`,
   { batchSize: 100, maxRows: 1000, onComplete: ({ hasMore }) => reportBacklog(hasMore) },
 )) {
-  await refresh(row.id)
-  await saveCheckpoint(row.id)
+  ids.push(row.id)
+}
+for (const id of ids) {
+  await refresh(id)
+  await saveCheckpoint(id)
 }
 ```
+
+The cursor holds a pooled connection until the loop ends. Collect the rows first and work on them
+after, as above: slow work inside the loop can use up the pool.
 
 It reads one row past `maxRows` to learn whether more remain, and never yields that row. `hasMore`
 is false only when the read drained the query, so it stays true after an abort. `lastRow` is the
 last row yielded, which the loop may have failed on: save a checkpoint after the work, as above.
 `onComplete` runs once when the read ends, including after a `break` or an error, and the generator
-returns the same result. It does not run when the options or the query are rejected. If the read failed and `onComplete`
-throws too, the caller gets the read error, with the other as its `cause`. Pass
-`onBeforeQuery` as the second argument's option to observe each statement. A capped query cannot
-have a comment after a closing semicolon. `resolveCursorOptionsFromQueryOptions()` keeps a cursor
-read on the caller's transaction.
+returns the same result. It does not run when `batchSize` or `maxRows` is invalid or the query has no
+annotation. If the read failed and `onComplete` throws too, the caller gets the read error, with the
+other as its `cause` if the read error is an `Error` that has none yet. A capped query cannot have a
+comment after a closing semicolon. `resolveCursorOptionsFromQueryOptions()` keeps a cursor read on
+the caller's transaction.
+
+`createPsql({ onBeforeQuery })` observes cursor reads too, just before each cursor opens.
 
 ## Migrations
 

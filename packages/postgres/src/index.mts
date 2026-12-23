@@ -31,11 +31,7 @@ export {
   createBoundedCursorApi,
   resolveCursorOptionsFromQueryOptions,
 } from './bounded-cursor-api.mts'
-export type {
-  BoundedCursorApiOptions,
-  BoundedCursorOptions,
-  CursorRunResult,
-} from './bounded-cursor-api.mts'
+export type { BoundedCursorOptions, CursorRunResult } from './bounded-cursor-api.mts'
 export { isUniqueViolation } from './unique-violation.mts'
 export { createPostCommitActions } from './post-commit-actions.mts'
 export type {

@@ -31,22 +31,15 @@ export type BoundedCursorOptions<Row> = CursorReadOptions & {
    */
   maxRows?: number
   /**
-   * Runs once when the read ends, even after an early stop or an error; not when options are rejected.
-   * If the read failed and this throws too, the caller gets the read error with this one as its `cause`.
+   * Runs once when the read ends, even after an early stop or an error; not when the options are
+   * rejected or the query has no annotation. If the read failed and this throws too, the caller gets
+   * the read error. This one becomes its `cause` only if it is an `Error` that has none yet.
    */
   onComplete?: (result: CursorRunResult<Row>) => void
 }
 
-export interface BoundedCursorApiOptions {
-  /** Observes each statement before its cursor opens, such as a query capture. */
-  onBeforeQuery?: (input: CursorQueryInput, values?: CursorQueryValues) => void
-}
-
 /** Wraps the cursor generator with a row cap and a report of whether rows remain. */
-export function createBoundedCursorApi(
-  psql: Pick<Psql, 'createAsyncGeneratorFromCursor'>,
-  { onBeforeQuery }: BoundedCursorApiOptions = {},
-) {
+export function createBoundedCursorApi(psql: Pick<Psql, 'createAsyncGeneratorFromCursor'>) {
   async function* createAsyncGeneratorFromCursor<Row = Record<string, unknown>>(
     input: CursorQueryInput,
     valuesOrOptions?: CursorQueryValues | BoundedCursorOptions<Row>,
@@ -57,7 +50,6 @@ export function createBoundedCursorApi(
     const result: CursorRunResult<Row> = { rowsRead: 0, hasMore: true }
     let failure: { error: unknown } | undefined
     try {
-      onBeforeQuery?.(resolved.input, resolved.values)
       for await (const row of psql.createAsyncGeneratorFromCursor<Row>(
         resolved.input,
         resolved.values,
@@ -119,13 +111,13 @@ function boundCursorQuery<Row>(
   if (batchSize !== undefined && (!Number.isSafeInteger(batchSize) || batchSize < 1)) {
     throw new RangeError('batchSize must be a positive safe integer')
   }
+  assertLeadingQueryAnnotation(input)
   const values = explicitValues ?? (typeof input === 'string' ? undefined : input.values)
   if (maxRows === undefined) return { input, values, options: finalOptions }
   // One row past the cap is read to learn whether more remain, so the cap itself needs headroom.
   if (!Number.isSafeInteger(maxRows) || !Number.isSafeInteger(maxRows + 1) || maxRows < 1) {
     throw new RangeError('maxRows must be a positive safe integer')
   }
-  assertLeadingQueryAnnotation(input)
   const text = typeof input === 'string' ? input : input.text
   const annotation = extractLeadingQueryAnnotation(text) ?? 'boundedCursor'
   const boundedValues = [...(values ?? []), maxRows + 1]
