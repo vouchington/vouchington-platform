@@ -1,6 +1,6 @@
 {
   "name": "@vouchington/postgres-testing",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Test-only Vitest helpers for @vouchington/postgres: query and transaction spies, and a shared-database scope guard.",
   "homepage": "https://github.com/vouchington/vouchington-platform/tree/main/packages/postgres-testing#readme",
   "bugs": {

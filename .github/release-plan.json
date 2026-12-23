@@ -1,13 +1,13 @@
 {
-  "changedManifests": ["packages/mcp-server/package.json"],
+  "changedManifests": ["packages/postgres-testing/package.json"],
   "releases": [
     {
-      "bump": "patch",
-      "directory": "mcp-server",
-      "fromVersion": "0.2.1",
-      "name": "@vouchington/mcp-server",
-      "toVersion": "0.2.2"
+      "bump": "minor",
+      "directory": "postgres-testing",
+      "fromVersion": "0.0.0",
+      "name": "@vouchington/postgres-testing",
+      "toVersion": "0.1.0"
     }
   ],
-  "selectedPackage": "@vouchington/mcp-server"
+  "selectedPackage": "@vouchington/postgres-testing"
 }
