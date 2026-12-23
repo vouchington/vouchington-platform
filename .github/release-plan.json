@@ -1,13 +1,13 @@
 {
-  "changedManifests": ["packages/vitest/package.json"],
+  "changedManifests": ["packages/dynamic-config/package.json"],
   "releases": [
     {
       "bump": "minor",
-      "directory": "vitest",
-      "fromVersion": "0.0.0",
-      "name": "@vouchington/vitest",
-      "toVersion": "0.1.0"
+      "directory": "dynamic-config",
+      "fromVersion": "0.4.0",
+      "name": "@vouchington/dynamic-config",
+      "toVersion": "0.5.0"
     }
   ],
-  "selectedPackage": "@vouchington/vitest"
+  "selectedPackage": "@vouchington/dynamic-config"
 }
