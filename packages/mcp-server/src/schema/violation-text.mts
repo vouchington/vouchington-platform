@@ -8,8 +8,9 @@ export function describeViolation(errors: readonly ErrorObject[] | null | undefi
   /* v8 ignore next -- Ajv reports at least one error for an invalid value */
   if (!error) return '/ is invalid'
   const text = `${error.instancePath || '/'} ${error.message}`
-  // Several errors mean a union failed, and the first describes only one of its branches.
-  return errors.length === 1 ? text + listAllowed(error) : text
+  // When a union fails, the first error describes only one of its branches.
+  const isUnion = errors.some(({ keyword }) => keyword === 'anyOf' || keyword === 'oneOf')
+  return isUnion ? text : text + listAllowed(error)
 }
 
 function listAllowed(error: ErrorObject): string {
@@ -22,7 +23,8 @@ function listAllowed(error: ErrorObject): string {
   }
   // Names alone would be an incomplete list when a pattern also admits keys.
   if (parent.patternProperties) return ''
-  return listNames(Object.keys(parent.properties ?? {}))
+  const properties = Object.entries(parent.properties ?? {})
+  return listNames(properties.filter(([, schema]) => schema !== false).map(([name]) => name))
 }
 
 /** ` (allowed: a, b)`, or `(allowed: none)`; empty when the list is too long to help. */

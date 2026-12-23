@@ -280,4 +280,41 @@ describe('what the schema allows', () => {
       '/ must NOT have additional properties',
     )
   })
+  it('lists every option when the arguments are missing', () => {
+    expect(findSchemaViolation(merged, { option: 'secret-name' })).toBe(
+      '/option must be equal to one of the allowed values (allowed: members, details)',
+    )
+    expect(findSchemaViolation(merged, { option: 'details' })).toBe(
+      "/ must have required property 'arguments'",
+    )
+  })
+
+  it('does not call an option refused when its branch declares no arguments', () => {
+    const ping = {
+      type: 'object',
+      properties: { option: { enum: ['ping'] } },
+      additionalProperties: false,
+    }
+    const schema = { oneOf: [ping, branch('get', {})] }
+
+    expect(findSchemaViolation(schema, { option: 'ping', arguments: {} })).toBe(
+      '/ must NOT have additional properties',
+    )
+  })
+
+  it('leaves out a property the schema always refuses', () => {
+    const schema = { properties: { forbidden: false, id: {} }, additionalProperties: false }
+
+    expect(findSchemaViolation(schema, { other: 1 })).toBe(
+      '/ must NOT have additional properties (allowed: id)',
+    )
+  })
+
+  it('lists the names a map allows as keys', () => {
+    const schema = { propertyNames: { enum: ['new', 'top'] } }
+
+    expect(findSchemaViolation(schema, { 'secret-name': 1 })).toBe(
+      '/ must be equal to one of the allowed values (allowed: new, top)',
+    )
+  })
 })
