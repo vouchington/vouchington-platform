@@ -79,7 +79,7 @@ the migration advisory lock is per database, and `VITEST_MAX_WORKERS` overrides 
 - `@vouchington/rss-crawler` — transport-injected feed crawling
 - `@vouchington/robots` — transport- and cache-injected robots.txt evaluation
 - `@vouchington/browser-crawl` — injected Playwright rendered-page collection
-- `@vouchington/domain-verification` — DNS TXT and secure-transport verification primitives
+- `@vouchington/domain-verification` — DNS TXT and secure-transport verification primitives, and MX lookup
 - `@vouchington/http-transport` — redirect-safe transport with injected fetch/address pinning, plus `/fetch` (timed fetch, HTTP error mapping) and `/dispatchers` (injectable undici dispatcher factory)
 - `@vouchington/image-resize` — Sharp transforms, file output, metadata, and negotiation
 - `@vouchington/media` — media validation, stream lifecycle, and injected S3 primitives

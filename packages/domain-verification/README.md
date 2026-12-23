@@ -1,7 +1,7 @@
 # @vouchington/domain-verification
 
-Generic DNS TXT and HTTPS well-known-file verification primitives. Applications choose records,
-paths, DNS providers, and secure HTTP transport policy.
+DNS TXT and HTTPS well-known-file verification primitives, and an MX (mail server) lookup.
+Applications choose records, paths, DNS providers, and secure HTTP transport policy.
 
 ## DNS TXT verification
 
@@ -19,15 +19,26 @@ const verified = await hasDnsTxtRecord('example.test', 'example-verification=tok
 ## MX lookup
 
 ```ts
-import { DnsTimeoutError, resolveMxRecords } from '@vouchington/domain-verification'
+import { DnsMxTimeoutError, resolveMxRecords } from '@vouchington/domain-verification'
 
 const servers = await resolveMxRecords('example.test', {
   lookup: (hostname) => dns.resolveMx(hostname),
 })
 ```
 
-It uses the same timeout and retries as the TXT lookup. A `DnsTimeoutError` says nothing about the
+It uses the same timeout and retries as the TXT lookup. A `DnsMxTimeoutError` says nothing about the
 domain, so do not cache it as "no mail servers".
+
+## Errors
+
+| Lookup | Timed out           | Rejected with a value that is not an `Error` |
+| ------ | ------------------- | -------------------------------------------- |
+| TXT    | `DnsTimeoutError`   | `DnsTxtLookupError`                          |
+| MX     | `DnsMxTimeoutError` | `DnsMxLookupError`                           |
+
+Each timeout class extends the other class in its row, and all of them extend `DnsLookupError`. The
+rejected value is kept as `cause`. An `Error` from `lookup`, such as Node's `ENOTFOUND`, is passed on
+unchanged.
 
 ## Well-known verification
 

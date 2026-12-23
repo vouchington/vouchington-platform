@@ -45,7 +45,7 @@ SKU names.
 | [`@vouchington/wikimedia`](packages/wikimedia)                                     | Injected Wikimedia search and page-summary client                                    |
 | [`@vouchington/memberships`](packages/memberships)                                 | Membership catalog, SKU grouping, and status utilities                               |
 | [`@vouchington/browser-crawl`](packages/browser-crawl)                             | Injected Playwright rendered-page collection                                         |
-| [`@vouchington/domain-verification`](packages/domain-verification)                 | DNS TXT and secure-transport well-known verification                                 |
+| [`@vouchington/domain-verification`](packages/domain-verification)                 | DNS TXT and well-known verification, and MX lookup                                   |
 | [`@vouchington/crawler-html`](packages/crawler-html)                               | HTML content decoding and extraction                                                 |
 | [`@vouchington/embeds`](packages/embeds)                                           | Policy-injected HTML unfurl and oEmbed resolution                                    |
 | [`@vouchington/rss-parser`](packages/rss-parser)                                   | RSS, Atom, and JSON feed parsing                                                     |
@@ -87,7 +87,7 @@ SKU names.
 | [`@vouchington/wikimedia`](packages/wikimedia)                                     | Injected Wikimedia search and page-summary client                                    |
 | [`@vouchington/memberships`](packages/memberships)                                 | Membership catalog, SKU grouping, and status utilities                               |
 | [`@vouchington/browser-crawl`](packages/browser-crawl)                             | Injected Playwright rendered-page collection                                         |
-| [`@vouchington/domain-verification`](packages/domain-verification)                 | DNS TXT and secure-transport well-known verification                                 |
+| [`@vouchington/domain-verification`](packages/domain-verification)                 | DNS TXT and well-known verification, and MX lookup                                   |
 | [`@vouchington/crawler-html`](packages/crawler-html)                               | HTML content decoding and extraction                                                 |
 | [`@vouchington/embeds`](packages/embeds)                                           | Policy-injected HTML unfurl and oEmbed resolution                                    |
 | [`@vouchington/rss-parser`](packages/rss-parser)                                   | RSS, Atom, and JSON feed parsing                                                     |

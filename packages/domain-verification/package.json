@@ -1,7 +1,7 @@
 {
   "name": "@vouchington/domain-verification",
   "version": "0.0.0",
-  "description": "Injectable DNS TXT and well-known-file domain verification primitives.",
+  "description": "Injectable DNS TXT and well-known-file domain verification, and MX lookup.",
   "homepage": "https://github.com/vouchington/vouchington-platform/tree/main/packages/domain-verification#readme",
   "bugs": {
     "url": "https://github.com/vouchington/vouchington-platform/issues"
