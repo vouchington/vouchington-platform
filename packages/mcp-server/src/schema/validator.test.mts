@@ -193,7 +193,7 @@ describe('validateToolArguments', () => {
   it('rejects extra arguments when parameters are null or declare open properties', () => {
     expect(validateToolArguments(null, {})).toBeNull()
     expect(validateToolArguments(null, { unexpected: true })).toBe(
-      '/ must NOT have additional properties',
+      '/ must NOT have additional properties (allowed: none)',
     )
     const openSchema = {
       type: 'object',
@@ -202,7 +202,63 @@ describe('validateToolArguments', () => {
     }
     expect(validateToolArguments(openSchema, { id: 'abc' })).toBeNull()
     expect(validateToolArguments(openSchema, { id: 'abc', extra: 1 })).toBe(
-      '/ must NOT have additional properties',
+      '/ must NOT have additional properties (allowed: id)',
+    )
+  })
+})
+
+describe('what the schema allows', () => {
+  const branch = (option: string, properties: object) => ({
+    type: 'object',
+    properties: {
+      option: { enum: [option] },
+      arguments: { type: 'object', properties, additionalProperties: false },
+    },
+    required: ['option', 'arguments'],
+    additionalProperties: false,
+  })
+  const merged = {
+    type: 'object',
+    oneOf: [
+      branch('members', { community_id: { type: 'string' }, role: { enum: ['owner', 'member'] } }),
+      branch('details', { community_id: { type: 'string' } }),
+    ],
+  }
+
+  it("lists the selected option's properties without repeating the unknown name", () => {
+    expect(
+      findSchemaViolation(merged, { option: 'members', arguments: { 'secret-name': 1 } }),
+    ).toBe('/ must NOT have additional properties (allowed: community_id, role)')
+  })
+
+  it('lists enum values and every option', () => {
+    expect(findSchemaViolation(merged, { option: 'members', arguments: { role: 'x' } })).toBe(
+      '/role must be equal to one of the allowed values (allowed: owner, member)',
+    )
+    expect(findSchemaViolation(merged, { option: 'secret-name', arguments: {} })).toBe(
+      '/option must be equal to one of the allowed values (allowed: members, details)',
+    )
+  })
+
+  it('does not list one branch of a failed union as if it were the whole answer', () => {
+    const union = {
+      oneOf: ['a', 'b'].map((name) => ({
+        type: 'object',
+        properties: { [name]: {} },
+        required: [name],
+        additionalProperties: false,
+      })),
+    }
+
+    expect(findSchemaViolation(union, { a: 1, b: 1 })).toBe('/ must NOT have additional properties')
+  })
+
+  it('leaves out a list too long to help and handles a schema with no properties', () => {
+    const long = { enum: Array.from({ length: 41 }, (_, index) => index) }
+
+    expect(findSchemaViolation(long, 'x')).toBe('/ must be equal to one of the allowed values')
+    expect(findSchemaViolation({ type: 'object', additionalProperties: false }, { a: 1 })).toBe(
+      '/ must NOT have additional properties (allowed: none)',
     )
   })
 })
