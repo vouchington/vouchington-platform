@@ -4,6 +4,7 @@ import { parseGeminiAnswer, type GenerateGeminiContent } from './gemini-response
 import type { AgentTurnMessage, ToolTurnRequest, ToolTurnResult } from './tool-turn-types.mts'
 
 type FunctionReference = { name: string; id?: string }
+type SentCall = { position: number; reference: FunctionReference }
 
 /** Builds a `generateContent` body for one tool turn. Mode `ANY` makes the model call a tool. */
 export function buildGeminiToolTurnRequest(request: ToolTurnRequest) {
@@ -46,14 +47,16 @@ export async function callGeminiToolTurn(
 }
 
 function toGeminiContents(messages: readonly AgentTurnMessage[]) {
-  // Gemini matches a result to its call by function name, and by id only when it sent one.
-  const calls = new Map<string, FunctionReference>()
+  // Gemini matches a result to its call by id when it sent one. Without ids it matches calls to the
+  // same function in order, so results go out in call order.
+  const calls = new Map<string, SentCall>()
   return messages.map((message) => {
     if (message.role === 'user') return { role: 'user', parts: [{ text: message.text }] }
     if (message.role === 'assistant') {
       const sentIds = providerCallIds(message.providerItems ?? [])
       for (const { id, name } of message.toolCalls) {
-        calls.set(id, sentIds.has(id) ? { name, id } : { name })
+        const reference = sentIds.has(id) ? { name, id } : { name }
+        calls.set(id, { position: calls.size, reference })
       }
       return {
         role: 'model',
@@ -65,7 +68,7 @@ function toGeminiContents(messages: readonly AgentTurnMessage[]) {
         ],
       }
     }
-    const parts = message.results.map((result) => {
+    const answered = message.results.map((result) => {
       const call = calls.get(result.callId)
       if (!call) {
         throw new ModelProviderError('invalid-request', 'Unmatched Gemini function result.', {
@@ -73,9 +76,11 @@ function toGeminiContents(messages: readonly AgentTurnMessage[]) {
         })
       }
       const response = result.isError ? { error: result.content } : { output: result.content }
-      return { functionResponse: { ...call, response } }
+      const part = { functionResponse: { ...call.reference, response } }
+      return { position: call.position, part }
     })
-    return { role: 'user', parts }
+    answered.sort((left, right) => left.position - right.position)
+    return { role: 'user', parts: answered.map(({ part }) => part) }
   })
 }
 

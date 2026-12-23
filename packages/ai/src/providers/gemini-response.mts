@@ -46,12 +46,17 @@ export function parseGeminiAnswer(
     if (typeof part.text === 'string') text += part.text
     if (part.functionCall === undefined) continue
     const call = part.functionCall
-    if (!isObject(call) || !isNonEmptyString(call.name) || !isObject(call.args)) {
+    if (!isObject(call)) {
+      throw unusable('invalid-response', 'Invalid Gemini function call.', billed)
+    }
+    // Gemini may omit the arguments of a function that takes none.
+    const { name, args = {} } = call
+    if (!isNonEmptyString(name) || !isObject(args)) {
       throw unusable('invalid-response', 'Invalid Gemini function call.', billed)
     }
     // Vertex can omit call ids, so make one for the transcript without changing the signed parts.
     const id = isNonEmptyString(call.id) ? call.id : `${billed.responseId}-${index}`
-    toolCalls.push({ id, name: call.name, input: call.args })
+    toolCalls.push({ id, name, input: args })
   }
   if (!text && toolCalls.length === 0) {
     throw unusable('invalid-response', 'Gemini returned no answer.', billed)

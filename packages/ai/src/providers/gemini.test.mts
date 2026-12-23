@@ -104,6 +104,7 @@ describe('Gemini JSON calls', () => {
     ['no text', answer(), 'invalid-response'],
     ['a malformed part', answer(null), 'invalid-response'],
     ['a malformed call', answer({ functionCall: { name: 'x', args: [] } }), 'invalid-response'],
+    ['a call that is not an object', answer({ functionCall: 'x' }), 'invalid-response'],
     ['a missing candidate', undefined, 'invalid-response'],
     ['an unknown finish reason', { finishReason: 'OTHER' }, 'invalid-response'],
     ['a stop without content', { finishReason: 'STOP' }, 'invalid-response'],
@@ -252,6 +253,49 @@ describe('Gemini tool turns', () => {
       { role: 'model', parts: [{ text: 'Dividing.' }, call] },
       { role: 'model', parts: [call] },
     ])
+  })
+
+  it('accepts a call without arguments and replays it unchanged', async () => {
+    const part = { functionCall: { name: 'finish' } }
+    const { output } = await callGeminiToolTurn(
+      async () => respond(answer(part)),
+      MODEL,
+      toolRequest,
+    )
+    expect(output).toEqual({
+      text: '',
+      toolCalls: [{ id: 'response-0', name: 'finish', input: {} }],
+      providerItems: [part],
+    })
+  })
+
+  it('sends results in call order, because calls without IDs are matched by order', async () => {
+    const lookup = (key: string) => ({ functionCall: { name: 'lookup', args: { key } } })
+    const { output } = await callGeminiToolTurn(
+      async () => respond(answer(lookup('a'), lookup('b'))),
+      MODEL,
+      toolRequest,
+    )
+    const { contents } = buildGeminiToolTurnRequest({
+      ...toolRequest,
+      messages: [
+        { role: 'assistant', ...output },
+        {
+          role: 'tool',
+          results: [
+            { callId: 'response-1', content: 'result b' },
+            { callId: 'response-0', content: 'result a' },
+          ],
+        },
+      ],
+    })
+    expect(contents[1]).toEqual({
+      role: 'user',
+      parts: [
+        { functionResponse: { name: 'lookup', response: { output: 'result a' } } },
+        { functionResponse: { name: 'lookup', response: { output: 'result b' } } },
+      ],
+    })
   })
 
   it('rejects a result that matches no earlier call', () => {
