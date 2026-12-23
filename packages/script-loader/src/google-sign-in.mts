@@ -2,6 +2,9 @@ import { OAuthCancelledError } from '@vouchington/utils/oauth-popup'
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react'
 
 import { useLoadScript } from './index.mts'
+import { SignInError } from './sign-in-error.mts'
+
+export { SignInError, type SignInErrorCode } from './sign-in-error.mts'
 
 export const GOOGLE_SIGN_IN_SCRIPT_SRC = 'https://accounts.google.com/gsi/client'
 
@@ -44,6 +47,7 @@ export interface UseGoogleSignInReturn {
    * Resolves with the ID token. A nonce also turns off automatic account selection. A new login
    * cancels one still pending anywhere on the page, and so does unmounting the component that
    * started it. The browser may not report a closed prompt, so a login can stay pending until then.
+   * Pass a nonce: without one, a late response to a replaced login can resolve the new one.
    */
   login: (options?: { nonce: string }) => Promise<string>
 }
@@ -85,7 +89,7 @@ export function useGoogleSignIn({
     return new Promise((resolve, reject) => {
       const api = window.google?.accounts?.id
       if (!api) {
-        reject(new Error('Google Identity Services not loaded'))
+        reject(new SignInError('not_loaded', 'Google Identity Services not loaded'))
         return
       }
       cancelPendingLogin()
@@ -100,12 +104,15 @@ export function useGoogleSignIn({
       api.initialize({
         client_id: clientId,
         ...(options && { nonce: options.nonce, auto_select: false }),
-        callback: ({ credential }) =>
+        callback: ({ credential }) => {
+          // Google can deliver an earlier login's response to the latest callback.
+          if (credential && options && hasOtherNonce(credential, options.nonce)) return
           settle((login) =>
             credential
               ? login.resolve(credential)
               : login.reject(new OAuthCancelledError('Google')),
-          ),
+          )
+        },
       })
       api.prompt((notification) => {
         if (!notification.isNotDisplayed() && !notification.isSkippedMoment()) return
@@ -117,6 +124,18 @@ export function useGoogleSignIn({
   }
 
   return { isAvailable, isLoaded: isLoaded && hasLibrary, login }
+}
+
+/** Only compares nonces. The server verifies the token, so an unreadable one is left for it to refuse. */
+function hasOtherNonce(idToken: string, nonce: string): boolean {
+  try {
+    const payload = (idToken.split('.')[1] ?? '').replaceAll('-', '+').replaceAll('_', '/')
+    const bytes = Uint8Array.from(atob(payload), (character) => character.charCodeAt(0))
+    const claims = JSON.parse(new TextDecoder().decode(bytes)) as { nonce?: unknown }
+    return claims.nonce !== nonce
+  } catch {
+    return false
+  }
 }
 
 // The script's load event can fire before the library is ready; Google calls this global when it is.

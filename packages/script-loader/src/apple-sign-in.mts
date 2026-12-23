@@ -1,7 +1,9 @@
 import { OAuthCancelledError } from '@vouchington/utils/oauth-popup'
-import { useRef } from 'react'
 
 import { useLoadScript } from './index.mts'
+import { SignInError } from './sign-in-error.mts'
+
+export { SignInError, type SignInErrorCode } from './sign-in-error.mts'
 
 export const APPLE_SIGN_IN_SCRIPT_SRC =
   'https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js'
@@ -55,6 +57,14 @@ export interface UseAppleSignInReturn {
   login: (options?: { nonce: string }) => Promise<AppleSignInResult>
 }
 
+const CANCELLATION_CODES: ReadonlySet<unknown> = new Set([
+  'popup_closed_by_user',
+  'user_cancelled_authorize',
+])
+
+// Every hook instance shares the page's one `window.AppleID`, so it allows one login at a time.
+let loginInProgress = false
+
 export function useAppleSignIn({
   clientId,
   callbackPath,
@@ -63,13 +73,14 @@ export function useAppleSignIn({
 }: UseAppleSignInOptions): UseAppleSignInReturn {
   const isAvailable = Boolean(clientId)
   const { isLoaded, isError } = useLoadScript(isAvailable ? scriptSrc : '')
-  const inProgressRef = useRef(false)
 
   async function login(options?: { nonce: string }): Promise<AppleSignInResult> {
     const api = window.AppleID?.auth
-    if (!api) throw new Error('Apple Sign In not loaded')
-    if (inProgressRef.current) throw new Error('login already in progress')
-    inProgressRef.current = true
+    if (!api) throw new SignInError('not_loaded', 'Apple Sign In not loaded')
+    if (loginInProgress) {
+      throw new SignInError('login_in_progress', 'Apple login already in progress')
+    }
+    loginInProgress = true
     try {
       const nonce = options?.nonce ?? toHex(crypto.getRandomValues(new Uint8Array(32)))
       const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(nonce))
@@ -80,18 +91,25 @@ export function useAppleSignIn({
         usePopup: true,
         nonce: toHex(new Uint8Array(digest)),
       })
-      const response = await api.signIn().catch(() => {
-        throw new OAuthCancelledError('Apple')
+      const response = await api.signIn().catch((error: unknown) => {
+        throw toSignInError(error)
       })
       const { firstName, lastName } = response.user?.name ?? {}
       const name = [firstName, lastName].filter(Boolean).join(' ')
       return { token: response.authorization.id_token, nonce, ...(name && { userData: { name } }) }
     } finally {
-      inProgressRef.current = false
+      loginInProgress = false
     }
   }
 
   return { isAvailable, isLoaded: isLoaded && !isError, login }
+}
+
+/** Apple rejects with `{ error: code }`, not with an `Error`. */
+function toSignInError(cause: unknown): Error {
+  const code = (cause as { error?: unknown } | null | undefined)?.error
+  if (CANCELLATION_CODES.has(code)) return new OAuthCancelledError('Apple')
+  return new SignInError('provider_error', 'Apple login failed', { cause })
 }
 
 function toHex(bytes: Uint8Array): string {
