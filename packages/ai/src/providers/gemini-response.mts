@@ -2,11 +2,14 @@ import { ModelProviderError, unusable } from './errors.mts'
 import type { ToolCall } from './tool-turn-types.mts'
 import type { BilledModelResponse } from './types.mts'
 
-/** Sends one `generateContent` body and returns the parsed response; the caller owns auth and HTTP. */
+/**
+ * Sends one `generateContent` body and returns the parsed response; the caller owns auth and HTTP.
+ * `maxRetries` is the request's own limit, where 0 disables retries. When unset, the function decides.
+ */
 export type GenerateGeminiContent = (
   model: string,
   body: unknown,
-  signal?: AbortSignal,
+  options: { signal: AbortSignal | undefined; maxRetries: number | undefined },
 ) => Promise<unknown>
 
 const BLOCKED_FINISH_REASONS = new Set([

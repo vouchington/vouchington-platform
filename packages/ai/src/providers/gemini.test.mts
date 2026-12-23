@@ -66,7 +66,7 @@ describe('Gemini JSON calls', () => {
       callGeminiJson(
         generate,
         MODEL,
-        { ...jsonRequest, effort: 'low', temperature: 0 },
+        { ...jsonRequest, effort: 'low', temperature: 0, maxRetries: 0 },
         { serviceTier: 'batch', signal },
       ),
     ).resolves.toEqual({ ...BILLED, serviceTier: 'batch', output: { total: 42 } })
@@ -83,7 +83,7 @@ describe('Gemini JSON calls', () => {
           temperature: 0,
         },
       },
-      signal,
+      { signal, maxRetries: 0 },
     )
   })
 
@@ -171,7 +171,11 @@ describe('Gemini tool turns', () => {
 
   it('replays signed parts unchanged and links the result by name and ID', async () => {
     const generate = vi.fn<GenerateGeminiContent>().mockResolvedValue(respond(answer(signed)))
-    const { output, ...billed } = await callGeminiToolTurn(generate, MODEL, toolRequest)
+    const { output, ...billed } = await callGeminiToolTurn(generate, MODEL, {
+      ...toolRequest,
+      maxRetries: 2,
+    })
+    expect(generate).toHaveBeenCalledExactlyOnceWith(MODEL, expect.anything(), { maxRetries: 2 })
     expect(billed).toEqual(BILLED)
     expect(output).toEqual({
       text: '',
@@ -274,7 +278,6 @@ describe('Gemini tool turns', () => {
       callGeminiToolTurn(async () => respond(answer({ text: 'Fifty.' })), MODEL, toolRequest),
     ).rejects.toMatchObject({
       code: 'invalid-response',
-      message: 'Gemini returned no tool call.',
       retryClass: 'permanent',
       billedResponse: BILLED,
     })

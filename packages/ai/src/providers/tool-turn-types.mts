@@ -32,9 +32,9 @@ export type AgentTurnMessage =
       toolCalls: readonly ToolCall[]
       /**
        * The provider's raw output items from `ToolTurnOutput.providerItems`. When present they are
-       * replayed verbatim in place of `text` and `toolCalls`, so reasoning items (OpenAI) and
-       * signed thinking blocks (Anthropic) survive between tool turns. Replay them only to the
-       * provider that produced them.
+       * replayed verbatim in place of `text` and `toolCalls`, so reasoning items (OpenAI), signed
+       * thinking blocks (Anthropic), and thought signatures (Gemini) survive between tool turns.
+       * Replay them only to the provider that produced them.
        */
       providerItems?: readonly unknown[]
     }
@@ -55,15 +55,16 @@ export type ToolTurnRequest = {
 /**
  * What one model turn produced: free text, and the tool calls it requires an answer to. Anthropic
  * turns use `tool_choice: auto`, so `toolCalls` may be empty: the model answered in text only, and
- * the caller decides whether to nudge it toward a tool. The OpenAI adapter still requires a call.
+ * the caller decides whether to nudge it toward a tool. The OpenAI and Gemini adapters
+ * require a call.
  */
 export type ToolTurnOutput = {
   text: string
   toolCalls: readonly ToolCall[]
   /**
    * The provider's raw output items, to replay on the next turn as the assistant message's
-   * `providerItems`: OpenAI output items (reasoning included), or Anthropic content blocks
-   * (thinking blocks and their signatures included).
+   * `providerItems`: OpenAI output items (reasoning included), Anthropic content blocks (thinking
+   * blocks and their signatures included), or Gemini parts (thought signatures included).
    */
   providerItems?: readonly unknown[]
 }

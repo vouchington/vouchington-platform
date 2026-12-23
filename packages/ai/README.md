@@ -31,7 +31,8 @@ client). Tests use fakes and recorded-shape fixtures only; no live provider call
 - `buildGeminiJsonRequest` / `parseGeminiJson` / `callGeminiJson(generateContent, ...)`: the same for
   Gemini `generateContent`. The injected function owns authentication, HTTP, and HTTP error
   classification, so it works for both Vertex AI and the Gemini API. Batch rows can use the builder and
-  parser alone. Pass `serviceTier` to label the price tier, which the response does not report.
+  parser alone. Pass `serviceTier` to label the price tier, which the response does not report. The
+  injected function receives the request's `maxRetries` with the abort signal, and must apply both.
 - `effort` (`low` | `medium` | `high`) on `GenerateJsonRequest` and `ToolTurnRequest` is sent to
   Anthropic as `output_config.effort` (merged with `output_config.format` on the JSON path) and to
   Gemini as `thinkingConfig.thinkingLevel`; unset keeps the model's default. The OpenAI adapters do not send it. No adapter sends `thinking`, so a
