@@ -39,6 +39,10 @@ rejects with `OAuthCancelledError` from `@vouchington/utils/oauth-popup`. Any ot
 - `login_in_progress`: Apple only. One login runs at a time on a page.
 - `provider_error`: Apple only. Apple refused the login; its response is the `cause`.
 
+Google also rejects with `OAuthCancelledError` when its prompt is skipped or never appears, whatever
+the cause. That includes a setup mistake such as an unregistered origin, so do not read a Google
+cancellation as proof that the person declined.
+
 A new Google login instead cancels one still pending anywhere on the page, because the browser may not
 report a closed prompt; unmounting the component that started a login cancels it too. Pass Google a
 `nonce`: without one, a late response to the replaced login can resolve the new one. The server must

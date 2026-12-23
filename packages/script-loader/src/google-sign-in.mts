@@ -1,4 +1,5 @@
 import { OAuthCancelledError } from '@vouchington/utils/oauth-popup'
+import { decodeBase64Url } from '@vouchington/utils/web-push'
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react'
 
 import { useLoadScript } from './index.mts'
@@ -129,9 +130,8 @@ export function useGoogleSignIn({
 /** Only compares nonces. The server verifies the token, so an unreadable one is left for it to refuse. */
 function hasOtherNonce(idToken: string, nonce: string): boolean {
   try {
-    const payload = (idToken.split('.')[1] ?? '').replaceAll('-', '+').replaceAll('_', '/')
-    const bytes = Uint8Array.from(atob(payload), (character) => character.charCodeAt(0))
-    const claims = JSON.parse(new TextDecoder().decode(bytes)) as { nonce?: unknown }
+    const payload = decodeBase64Url(idToken.split('.')[1] ?? '')
+    const claims = JSON.parse(new TextDecoder().decode(payload)) as { nonce?: unknown }
     return claims.nonce !== nonce
   } catch {
     return false
