@@ -4,6 +4,9 @@ import { nonNegativeInteger, positiveInteger } from './env-integers.mts'
 
 const DEFAULT_POOL_MAX = 20
 const DEFAULT_CONNECTION_TIMEOUT_MS = 5_000
+const DEFAULT_STATEMENT_TIMEOUT_MS = 30_000
+// PostgreSQL refuses the connection when statement_timeout is above this.
+const MAX_STATEMENT_TIMEOUT_MS = 2_147_483_647
 const DEFAULT_ADVISORY_LOCK_POOL_MAX = 4
 
 export interface PsqlPoolConfiguration {
@@ -64,7 +67,7 @@ export function getPsqlPoolConfiguration(
       idle_in_transaction_session_timeout: 10_000,
       idleTimeoutMillis: 30_000,
       options: '-c jit=off',
-      statement_timeout: 30_000,
+      statement_timeout: statementTimeout(env),
     },
     advisoryLockMax,
     readMax,
@@ -72,6 +75,16 @@ export function getPsqlPoolConfiguration(
     writeMax,
     writeMin,
   }
+}
+
+function statementTimeout(env: NodeJS.ProcessEnv): number {
+  const timeout = positiveInteger(env, 'PG_STATEMENT_TIMEOUT_MS', DEFAULT_STATEMENT_TIMEOUT_MS)
+  if (timeout > MAX_STATEMENT_TIMEOUT_MS) {
+    throw new Error(
+      `PG_STATEMENT_TIMEOUT_MS must be at most ${MAX_STATEMENT_TIMEOUT_MS}, got ${timeout}`,
+    )
+  }
+  return timeout
 }
 
 function poolMin(env: NodeJS.ProcessEnv, name: string, pool: string, max: number): number {

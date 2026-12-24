@@ -15,3 +15,17 @@ it('passes pool minimums to the read and write pools only', async () => {
     await psql.close()
   }
 })
+
+it('passes PG_STATEMENT_TIMEOUT_MS to all three pools', async () => {
+  const psql = createPsql({
+    connectionString: 'postgres://localhost/unused',
+    env: { NODE_ENV: 'production', PG_STATEMENT_TIMEOUT_MS: '5000' },
+  })
+  try {
+    expect(psql.readPool.options.statement_timeout).toBe(5_000)
+    expect(psql.writePool.options.statement_timeout).toBe(5_000)
+    expect(psql.advisoryLockPool.options.statement_timeout).toBe(5_000)
+  } finally {
+    await psql.close()
+  }
+})
