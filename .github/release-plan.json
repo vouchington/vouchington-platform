@@ -1,13 +1,13 @@
 {
-  "changedManifests": ["packages/domain-verification/package.json"],
+  "changedManifests": ["packages/postgres-testing/package.json", "packages/postgres/package.json"],
   "releases": [
     {
       "bump": "minor",
-      "directory": "domain-verification",
-      "fromVersion": "0.0.0",
-      "name": "@vouchington/domain-verification",
-      "toVersion": "0.1.0"
+      "directory": "postgres",
+      "fromVersion": "0.9.0",
+      "name": "@vouchington/postgres",
+      "toVersion": "0.10.0"
     }
   ],
-  "selectedPackage": "@vouchington/domain-verification"
+  "selectedPackage": "@vouchington/postgres"
 }

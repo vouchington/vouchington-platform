@@ -380,7 +380,7 @@ importers:
   packages/postgres-testing:
     devDependencies:
       '@vouchington/postgres':
-        specifier: ^0.9.0
+        specifier: ^0.10.0
         version: link:../postgres
       vitest:
         specifier: ^5.1.0
