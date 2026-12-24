@@ -1,13 +1,13 @@
 {
-  "changedManifests": ["packages/postgres-testing/package.json", "packages/postgres/package.json"],
+  "changedManifests": ["packages/script-loader/package.json"],
   "releases": [
     {
       "bump": "minor",
-      "directory": "postgres",
-      "fromVersion": "0.9.0",
-      "name": "@vouchington/postgres",
-      "toVersion": "0.10.0"
+      "directory": "script-loader",
+      "fromVersion": "0.1.0",
+      "name": "@vouchington/script-loader",
+      "toVersion": "0.2.0"
     }
   ],
-  "selectedPackage": "@vouchington/postgres"
+  "selectedPackage": "@vouchington/script-loader"
 }
