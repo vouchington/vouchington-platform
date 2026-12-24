@@ -22,12 +22,18 @@ function readScrollTop(page: Page): Promise<number> {
   )
 }
 
+/** How far to scroll until the box, or as much of it as fits, is in view. */
+function hiddenHeight(box: { y: number; height: number }, viewportHeight: number): number {
+  return Math.ceil(Math.min(box.y, box.y + box.height - viewportHeight))
+}
+
 /**
  * Trigger pagination with a real scroll gesture.
  *
  * The pagination control gates `onLoadMore` behind a one-shot window `scroll`
  * listener plus IntersectionObserver, so this wheels a viewport at a time
- * until the sentinel is on screen. Do not use `scrollIntoViewIfNeeded()`:
+ * until the sentinel shows, then by the part still hidden: an observer with a
+ * threshold ignores a few pixels. Do not use `scrollIntoViewIfNeeded()`:
  * it is a no-op on an already-visible element and emits no `scroll` event.
  *
  * After the sentinel is in view, wait for below-fold hydration and issue a
@@ -63,6 +69,7 @@ export async function scrollToLoadMore(
   const attemptStates: AttemptState[] = []
   const loopDeadline = Date.now() + SCROLL_LOOP_BUDGET_MS
   for (let attempt = 0; attempt < MAX_SCROLL_ATTEMPTS && Date.now() < loopDeadline; attempt++) {
+    let wheelDistance = viewportHeight
     // oxlint-disable-next-line no-await-in-loop -- count() must resolve before deciding whether to probe further
     lastCount = await sentinel.count()
     if (lastCount > 0) {
@@ -75,8 +82,9 @@ export async function scrollToLoadMore(
       })
       if (lastBox && lastBox.y < viewportHeight) {
         sentinelInView = true
-        break
-      }
+        wheelDistance = hiddenHeight(lastBox, viewportHeight)
+        if (wheelDistance <= 0) break
+      } else if (sentinelInView) break // the list grew, so following it would load another page
       attemptStates.push(lastBox ? 'below-fold' : boundingBoxTimedOut ? 'race-detach' : 'no-box')
     } else {
       lastBox = null
@@ -94,7 +102,7 @@ export async function scrollToLoadMore(
       }
     }
     // oxlint-disable-next-line no-await-in-loop -- scrolling all at once would overshoot the sentinel
-    await page.mouse.wheel(0, viewportHeight)
+    await page.mouse.wheel(0, wheelDistance)
     // oxlint-disable-next-line no-await-in-loop -- records this attempt's post-wheel position for diagnosis
     scrollTops.push(await readScrollTop(page))
   }
