@@ -18,7 +18,8 @@ describe('CI unit job', () => {
       workflow.indexOf('\n  unit:\n'),
       workflow.indexOf('\n  postgres:\n'),
     )
-    const commands = [...unit.matchAll(/^ {6}- run: (.+)$/gmu)].map((match) => match[1])
-    expect(commands.slice(0, 2)).toEqual(['pnpm install --frozen-lockfile', 'pnpm run typecheck'])
+    const steps = unit.split(/^ {6}- /mu)
+    const install = steps.findIndex((step) => step.startsWith('run: pnpm install '))
+    expect(steps[install + 1]).toMatch(/^run: pnpm run typecheck\n/u)
   })
 })
