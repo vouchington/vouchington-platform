@@ -241,6 +241,10 @@ jobs:
           fi
 
       - name: Publish planned packages with npm OIDC
+        env:
+          # When npm refuses the OIDC token exchange, pnpm says why only at debug
+          # level, then publishes without a token and fails with a bare 404.
+          PNPM_CONFIG_LOGLEVEL: debug
         run: node scripts/release.mts publish "$RUNNER_TEMP/release-plan.json"
 
       - name: Create GitHub releases
