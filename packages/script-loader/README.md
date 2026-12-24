@@ -32,10 +32,22 @@ the SHA-256 hash of the nonce; compare the raw one's hash with the ID token's `n
 server. `callbackPath` is resolved against the current origin. This module declares `window.AppleID`.
 
 For both, an empty `clientId` turns sign-in off and loads no script, and a login the person cancels
-rejects with `OAuthCancelledError` from `@vouchington/utils/oauth-popup`. Apple refuses a second
-login while one runs. A new Google login instead cancels one still pending anywhere on the page,
-because the browser may not report a closed prompt; unmounting the component that started a login
-cancels it too. The server must verify the ID token.
+rejects with `OAuthCancelledError` from `@vouchington/utils/oauth-popup`. Any other failure is a
+`SignInError`, exported by both modules, with a `code`:
+
+- `not_loaded`: the provider's library is not ready.
+- `login_in_progress`: Apple only. One login runs at a time on a page.
+- `provider_error`: Apple refused the login, or either library threw while starting it. The `cause` is
+  what the library returned or threw.
+
+Google also rejects with `OAuthCancelledError` when its prompt is skipped or never appears, whatever
+the cause. That includes a setup mistake such as an unregistered origin, so do not read a Google
+cancellation as proof that the person declined.
+
+A new Google login instead cancels one still pending anywhere on the page, because the browser may not
+report a closed prompt; unmounting the component that started a login cancels it too. Pass Google a
+`nonce`: without one, a late response to the replaced login can resolve the new one. The server must
+verify the ID token and its nonce.
 
 ## `@vouchington/script-loader/testing`
 

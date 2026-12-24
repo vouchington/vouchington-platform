@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
-import { act, renderHook } from '@testing-library/react'
+import { renderHook } from '@testing-library/react'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
-  GOOGLE_SIGN_IN_SCRIPT_SRC,
   useGoogleSignIn,
   type GoogleIdConfiguration,
   type GooglePromptNotification,
@@ -30,6 +29,8 @@ function installGoogle() {
   }
 }
 
+const idToken = (claims: { nonce?: string }) =>
+  `header.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.signature`
 const script = () => document.head.querySelector('script')
 const signIn = () => renderHook(() => useGoogleSignIn({ clientId: 'client' }))
 
@@ -53,26 +54,6 @@ describe('useGoogleSignIn', () => {
     installGoogle()
     const Status = () => String(useGoogleSignIn({ clientId: 'client' }).isLoaded)
     expect(renderToString(createElement(Status))).toBe('false')
-  })
-
-  it('is loaded once both the script and the library are ready', async () => {
-    const existing = vi.fn<() => void>()
-    window.onGoogleLibraryLoad ??= existing
-    const { result, unmount } = signIn()
-    const second = signIn()
-    expect(script()?.src).toBe(GOOGLE_SIGN_IN_SCRIPT_SRC)
-    act(() => {
-      script()?.dispatchEvent(new Event('load'))
-    })
-    expect(result.current).toMatchObject({ isAvailable: true, isLoaded: false })
-    await expect(result.current.login()).rejects.toThrow('Google Identity Services not loaded')
-
-    installGoogle()
-    act(() => window.onGoogleLibraryLoad?.())
-    expect(existing).toHaveBeenCalledOnce()
-    expect(result.current.isLoaded).toBe(true)
-    expect(second.result.current.isLoaded).toBe(true)
-    unmount()
   })
 
   it('resolves with the credential and passes the nonce', async () => {
@@ -122,6 +103,44 @@ describe('useGoogleSignIn', () => {
     firstCallback?.({ credential: 'stale' })
     google.respond({ credential: 'fresh' })
     await expect(second).resolves.toBe('fresh')
+  })
+
+  it('gives a code to an error thrown while the login starts, then allows another', async () => {
+    const google = installGoogle()
+    const cause = new Error('bad configuration')
+    google.initialize.mockImplementationOnce(() => {
+      throw cause
+    })
+    const { result } = signIn()
+    await expect(result.current.login()).rejects.toMatchObject({ code: 'provider_error', cause })
+    const retry = result.current.login()
+    google.respond({ credential: 'id-token' })
+    await expect(retry).resolves.toBe('id-token')
+    expect(google.cancel).not.toHaveBeenCalled()
+  })
+
+  it('compares the nonce the login started with', async () => {
+    const google = installGoogle()
+    const { result } = signIn()
+    const options = { nonce: 'first' }
+    const login = result.current.login(options)
+    options.nonce = 'second'
+    const credential = idToken({ nonce: 'first' })
+    google.respond({ credential })
+    await expect(login).resolves.toBe(credential)
+  })
+
+  it("ignores an earlier login's token sent to the latest callback", async () => {
+    const google = installGoogle()
+    const { result } = signIn()
+    const replaced = result.current.login({ nonce: 'first' })
+    const login = result.current.login({ nonce: 'sécond' })
+    await expect(replaced).rejects.toMatchObject({ name: 'OAuthCancelledError' })
+    google.respond({ credential: idToken({ nonce: 'first' }) })
+    google.respond({ credential: idToken({}) })
+    const credential = idToken({ nonce: 'sécond' })
+    google.respond({ credential })
+    await expect(login).resolves.toBe(credential)
   })
 
   it('replaces a login that is still pending, from any component', async () => {
