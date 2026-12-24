@@ -2,15 +2,9 @@ import { execFileSync } from 'node:child_process'
 import { globSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { beforeAll, describe, expect, it } from 'vitest'
-
-const tsc = process.platform === 'win32' ? 'node_modules/.bin/tsc.cmd' : 'node_modules/.bin/tsc'
+import { describe, expect, it } from 'vitest'
 
 describe('auth package publication boundary', () => {
-  beforeAll(() => {
-    execFileSync(tsc, ['--project', 'packages/auth/tsconfig.build.json'])
-  })
-
   it('publishes a single framework-neutral passkey API', () => {
     const manifest = JSON.parse(readFileSync('packages/auth/package.json', 'utf8')) as {
       dependencies: Record<string, string>

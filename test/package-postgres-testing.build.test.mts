@@ -1,9 +1,6 @@
-import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 
-import { beforeAll, describe, expect, it } from 'vitest'
-
-const tsc = process.platform === 'win32' ? 'node_modules/.bin/tsc.cmd' : 'node_modules/.bin/tsc'
+import { describe, expect, it } from 'vitest'
 
 type Manifest = {
   dependencies?: Record<string, string>
@@ -16,11 +13,6 @@ function readManifest(directory: string): Manifest {
 }
 
 describe('postgres-testing package publication boundary', () => {
-  beforeAll(() => {
-    execFileSync(tsc, ['--project', 'packages/postgres/tsconfig.build.json'])
-    execFileSync(tsc, ['--project', 'packages/postgres-testing/tsconfig.build.json'])
-  })
-
   const manifest = readManifest('postgres-testing')
 
   it('publishes explicit subpaths only, with no root export', () => {

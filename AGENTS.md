@@ -36,7 +36,10 @@ Tests are split by the service they need, selected by filename (vitest `projects
 
 - `*.postgres.test.mts` needs Postgres 18 (`DATABASE_URL`). Name any test that connects to a database this way.
 - `*.valkey.test.mts` needs Valkey (`VALKEY_URL=host:port`) and skips when it is unset.
-- every other `*.test.mts` needs no service (`test:unit`).
+- `*.build.test.mts` needs no service but reads `packages/*/dist`. Name any test that needs built files
+  this way, and never build inside a test: `test/build-packages.mts` deletes and rebuilds every `dist`
+  once per run, and only when such a file is selected.
+- every other `*.test.mts` needs no service. `test:unit` runs these and the `build` tests.
 
 `pnpm test` and `pnpm run test:coverage` run all three, so they need Postgres locally. CI runs `unit`,
 `postgres` and `valkey` jobs, each with only its own service. The `test` job merges their vitest blobs

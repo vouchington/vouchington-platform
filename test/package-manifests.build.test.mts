@@ -3,9 +3,8 @@ import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-import { beforeAll, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
-const pnpm = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm'
 const caretSemverRange =
   /^\^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/u
 const packages = [
@@ -32,8 +31,6 @@ const packages = [
 ]
 
 describe('runtime package manifests', () => {
-  beforeAll(() => execFileSync(pnpm, ['run', 'build'], { encoding: 'utf8' }))
-
   it.each(packages)('publishes a single explicit public API for %s', (directory) => {
     const manifest = JSON.parse(readFileSync(`packages/${directory}/package.json`, 'utf8')) as {
       exports: Record<string, { import: string; types: string }>

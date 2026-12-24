@@ -3,9 +3,8 @@ import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-import { beforeAll, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
-const tsc = process.platform === 'win32' ? 'node_modules/.bin/tsc.cmd' : 'node_modules/.bin/tsc'
 const caretSemverRange = /^\^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/u
 
 type Manifest = {
@@ -17,10 +16,6 @@ type Manifest = {
 }
 
 describe('mcp-server package publication boundary', () => {
-  beforeAll(() => {
-    execFileSync(tsc, ['--project', 'packages/mcp-server/tsconfig.build.json'])
-  })
-
   const manifest = JSON.parse(readFileSync('packages/mcp-server/package.json', 'utf8')) as Manifest
 
   it('publishes explicit subpaths only, with no root export', () => {

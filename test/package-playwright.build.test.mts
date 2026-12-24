@@ -3,15 +3,9 @@ import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-import { beforeAll, describe, expect, it } from 'vitest'
-
-const tsc = process.platform === 'win32' ? 'node_modules/.bin/tsc.cmd' : 'node_modules/.bin/tsc'
+import { describe, expect, it } from 'vitest'
 
 describe('playwright package publication boundary', () => {
-  beforeAll(() => {
-    execFileSync(tsc, ['--project', 'packages/playwright/tsconfig.build.json'])
-  })
-
   const manifest = JSON.parse(readFileSync('packages/playwright/package.json', 'utf8')) as {
     dependencies?: Record<string, string>
     exports: Record<string, { import: string; types: string }>

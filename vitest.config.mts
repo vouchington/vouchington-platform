@@ -36,14 +36,28 @@ export default defineConfig({
   test: {
     fileParallelism: false,
     // Service-backed tests are selected by filename: `*.postgres.test.mts` needs
-    // DATABASE_URL, `*.valkey.test.mts` needs VALKEY_URL. `unit` needs neither.
+    // DATABASE_URL, `*.valkey.test.mts` needs VALKEY_URL. `unit` and `build` need neither;
+    // `build` tests read `packages/*/dist`, which its global setup builds once per run.
     projects: [
       {
         extends: true,
         test: {
           name: 'unit',
           include: ['packages/*/src/**/*.test.mts', 'test/**/*.test.mts'],
-          exclude: [...configDefaults.exclude, '**/*.postgres.test.mts', '**/*.valkey.test.mts'],
+          exclude: [
+            ...configDefaults.exclude,
+            '**/*.build.test.mts',
+            '**/*.postgres.test.mts',
+            '**/*.valkey.test.mts',
+          ],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'build',
+          include: ['test/**/*.build.test.mts'],
+          globalSetup: ['./test/build-packages.mts'],
         },
       },
       {
