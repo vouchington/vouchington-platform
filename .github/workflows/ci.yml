@@ -39,8 +39,10 @@ jobs:
           version: latest-12
           cache: true
       - run: pnpm install --frozen-lockfile
-      - run: pnpm run lint
+      # Before lint, which builds: the release also type-checks without built files, so an
+      # import that resolves only through dist must fail here first.
       - run: pnpm run typecheck
+      - run: pnpm run lint
       - run: pnpm run build
       - run: pnpm run test:partial --project unit --outputFile=.vitest-reports/unit.json
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
