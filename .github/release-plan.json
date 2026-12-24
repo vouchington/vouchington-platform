@@ -1,13 +1,13 @@
 {
-  "changedManifests": ["packages/ai/package.json"],
+  "changedManifests": ["packages/domain-verification/package.json"],
   "releases": [
     {
       "bump": "minor",
-      "directory": "ai",
-      "fromVersion": "0.5.0",
-      "name": "@vouchington/ai",
-      "toVersion": "0.6.0"
+      "directory": "domain-verification",
+      "fromVersion": "0.0.0",
+      "name": "@vouchington/domain-verification",
+      "toVersion": "0.1.0"
     }
   ],
-  "selectedPackage": "@vouchington/ai"
+  "selectedPackage": "@vouchington/domain-verification"
 }
