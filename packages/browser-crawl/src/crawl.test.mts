@@ -37,6 +37,32 @@ describe('crawlWithBrowser', () => {
     expect(fixture.close).toHaveBeenCalledTimes(3)
   })
 
+  it('requests rendered text within the caller limit and returns it', async () => {
+    const fixture = browserFixture()
+    fixture.evaluate.mockResolvedValue({ contentLength: 4, title: 'Example', text: 'Text' })
+
+    await expect(
+      crawlWithBrowser({
+        url: 'https://example.test',
+        endpoint: 'ws://browser.example.test',
+        connect: fixture.connect,
+        maxTextBytes: 64,
+      }),
+    ).resolves.toMatchObject({ text: 'Text' })
+    expect(fixture.evaluate).toHaveBeenCalledWith(
+      measureAndSerializePage,
+      expect.objectContaining({ maxTextBytes: 64 }),
+    )
+    await expect(
+      crawlWithBrowser({
+        url: 'https://example.test',
+        endpoint: 'ws://browser.example.test',
+        connect: fixture.connect,
+        maxTextBytes: 0,
+      }),
+    ).rejects.toBeInstanceOf(TypeError)
+  })
+
   it('supports the caller request policy for network and websocket requests', async () => {
     const fixture = browserFixture()
     const policy = vi.fn<(url: string, kind: 'request' | 'websocket') => void>()

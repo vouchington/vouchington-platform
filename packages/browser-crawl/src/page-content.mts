@@ -18,16 +18,19 @@ type PageDocument = { documentElement?: PageElement }
 export function measureAndSerializePage(limits: {
   maxContentLength?: number
   maxHtmlBytes: number
+  maxTextBytes?: number | undefined
   maxTitleBytes: number
   maxTraversalWork?: number
 }): {
   contentLength: number
   html?: string | undefined
+  text?: string | undefined
   title: string
 } {
   const {
     maxContentLength = Number.MAX_SAFE_INTEGER,
     maxHtmlBytes,
+    maxTextBytes,
     maxTitleBytes,
     maxTraversalWork = Number.MAX_SAFE_INTEGER,
   } = limits
@@ -40,20 +43,21 @@ export function measureAndSerializePage(limits: {
     return Reflect.get(prototype && name in prototype ? prototype : target, name, target) as T
   }
   const doc = (globalThis as unknown as { document?: PageDocument }).document
-  const getBoundedTitle = (): string => {
-    // Only called once documentElement was found, so the document exists.
-    const title = read<string | undefined>(doc!, 'Document', 'title') ?? ''
+  const truncate = (value: string, maxBytes: number): string => {
     const encoder = new TextEncoder()
     let bytes = 0
-    let boundedTitle = ''
-    for (const character of title) {
+    let truncated = ''
+    for (const character of value) {
       const characterBytes = encoder.encode(character).byteLength
-      if (bytes + characterBytes > maxTitleBytes) break
+      if (bytes + characterBytes > maxBytes) break
       bytes += characterBytes
-      boundedTitle += character
+      truncated += character
     }
-    return boundedTitle
+    return truncated
   }
+  // Only called once documentElement was found, so the document exists.
+  const getBoundedTitle = (): string =>
+    truncate(read<string | undefined>(doc!, 'Document', 'title') ?? '', maxTitleBytes)
   const ELEMENT_NODE = 1
   const TEXT_NODE = 3
   const COMMENT_NODE = 8
@@ -71,6 +75,7 @@ export function measureAndSerializePage(limits: {
   let omitHtml = false
   let traversalWork = 0
   let body: PageElement | undefined
+  let renderedText: string | undefined
   const add = (text: string, escape: 'text' | 'attribute' | 'none' = 'none') => {
     for (const char of text) {
       traversalWork += 1
@@ -170,16 +175,20 @@ export function measureAndSerializePage(limits: {
   if (traversalWork < maxTraversalWork) {
     const innerText = body ? read<string | undefined>(body, 'HTMLElement', 'innerText') : undefined
     contentLength = Math.min(maxContentLength, innerText?.length ?? 0)
+    if (maxTextBytes !== undefined) renderedText = truncate(innerText ?? '', maxTextBytes)
   }
-  if (omitHtml) return { contentLength, html: undefined, title: getBoundedTitle() }
+  const measured = () => ({
+    contentLength,
+    title: getBoundedTitle(),
+    ...(renderedText === undefined ? {} : { text: renderedText }),
+  })
+  if (omitHtml) return measured()
   let html: string
   try {
     html = read<string>(root, 'Element', 'outerHTML')
   } catch {
-    return { contentLength, html: undefined, title: getBoundedTitle() }
+    return measured()
   }
-  if (new TextEncoder().encode(html).byteLength > maxHtmlBytes) {
-    return { contentLength, html: undefined, title: getBoundedTitle() }
-  }
-  return { contentLength, html, title: getBoundedTitle() }
+  if (new TextEncoder().encode(html).byteLength > maxHtmlBytes) return measured()
+  return { ...measured(), html }
 }
