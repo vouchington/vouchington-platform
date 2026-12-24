@@ -11,3 +11,15 @@ describe('CI pull request events', () => {
     expect(workflow).not.toContain('converted_to_draft')
   })
 })
+
+describe('CI unit job', () => {
+  it('type-checks before any step that builds the packages', () => {
+    const unit = workflow.slice(
+      workflow.indexOf('\n  unit:\n'),
+      workflow.indexOf('\n  postgres:\n'),
+    )
+    const steps = unit.split(/^ {6}- /mu)
+    const install = steps.findIndex((step) => step.startsWith('run: pnpm install '))
+    expect(steps[install + 1]).toMatch(/^run: pnpm run typecheck\n/u)
+  })
+})
