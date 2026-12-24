@@ -105,6 +105,42 @@ describe('scrollToLoadMore', () => {
     expect(getByTestId).toHaveBeenCalledWith('infinite-scroll-sentinel')
   })
 
+  it.each([
+    { name: 'the rest of a sentinel that shows a few pixels', y: 710, height: 48, distance: 38 },
+    { name: 'a sentinel taller than the viewport to its top', y: 300, height: 900, distance: 300 },
+  ])('scrolls $name', async ({ y, height, distance }) => {
+    const box = { x: 0, y, width: 120, height }
+    const { page, wheel } = createPage({
+      counts: [1],
+      boxes: [box, { ...box, y: y - distance }],
+    })
+
+    await scrollToLoadMore(page)
+
+    expect(wheel.mock.calls.filter(([, delta]) => Math.abs(delta) !== 50)).toEqual([[0, distance]])
+  })
+
+  it('does not follow a sentinel that moves away because the next page loaded', async () => {
+    const { page, wheel } = createPage({
+      counts: [1],
+      boxes: [{ x: 0, y: 710, width: 120, height: 48 }, BELOW_FOLD_BOX],
+    })
+
+    await scrollToLoadMore(page)
+
+    expect(wheel.mock.calls.filter(([, delta]) => Math.abs(delta) !== 50)).toEqual([[0, 38]])
+  })
+
+  it('accepts a sentinel that can only show in part', async () => {
+    const { page } = createPage({
+      boxes: [{ x: 0, y: 710, width: 120, height: 48 }],
+      counts: [1],
+      freezeScroll: true,
+    })
+
+    await expect(scrollToLoadMore(page)).resolves.toBeUndefined()
+  })
+
   it('looks up a caller-supplied sentinel test id', async () => {
     const { getByTestId, page } = createPage({
       counts: [1],
