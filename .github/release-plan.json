@@ -1,13 +1,13 @@
 {
-  "changedManifests": ["packages/rate-limit/package.json"],
+  "changedManifests": ["packages/postgres-testing/package.json", "packages/postgres/package.json"],
   "releases": [
     {
       "bump": "minor",
-      "directory": "rate-limit",
-      "fromVersion": "0.5.0",
-      "name": "@vouchington/rate-limit",
-      "toVersion": "0.6.0"
+      "directory": "postgres",
+      "fromVersion": "0.8.0",
+      "name": "@vouchington/postgres",
+      "toVersion": "0.9.0"
     }
   ],
-  "selectedPackage": "@vouchington/rate-limit"
+  "selectedPackage": "@vouchington/postgres"
 }
