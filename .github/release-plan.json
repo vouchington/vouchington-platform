@@ -1,13 +1,13 @@
 {
-  "changedManifests": ["packages/script-loader/package.json"],
+  "changedManifests": ["packages/playwright/package.json"],
   "releases": [
     {
-      "bump": "minor",
-      "directory": "script-loader",
+      "bump": "patch",
+      "directory": "playwright",
       "fromVersion": "0.1.0",
-      "name": "@vouchington/script-loader",
-      "toVersion": "0.2.0"
+      "name": "@vouchington/playwright",
+      "toVersion": "0.1.1"
     }
   ],
-  "selectedPackage": "@vouchington/script-loader"
+  "selectedPackage": "@vouchington/playwright"
 }

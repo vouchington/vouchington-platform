@@ -1,6 +1,6 @@
 {
   "name": "@vouchington/playwright",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Test-only Playwright helpers: browser issue monitoring, blocked third-party network, hydration and scroll helpers, and a shared config builder.",
   "homepage": "https://github.com/vouchington/vouchington-platform/tree/main/packages/playwright#readme",
   "bugs": {
