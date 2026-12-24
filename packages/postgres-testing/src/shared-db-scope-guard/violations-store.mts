@@ -1,4 +1,4 @@
-import { expect } from 'vitest'
+import { expect, TestRunner } from 'vitest'
 
 export type SharedDbScopeViolation<Event = unknown> = {
   event: Event
@@ -17,8 +17,14 @@ export function assertGuardedDatabaseName(database: string): string {
   return trimmed
 }
 
-/** Identifies the currently running Vitest test (`<filepath>:<testName>`) or returns `''`. */
+/**
+ * Identifies the currently running Vitest test (`<filepath>:<testName>`). Returns `''` outside a
+ * test, and in a concurrent one: Vitest keeps a single current test, so while concurrent tests
+ * overlap it may name another of them, or none once one has finished.
+ */
 export function sharedDbScopeTestIdentity(): string {
+  const test = TestRunner.getCurrentTest()
+  if (!test || test.concurrent) return ''
   const { testPath, currentTestName } = expect.getState()
   return testPath && currentTestName ? `${testPath}:${currentTestName}` : ''
 }
@@ -95,7 +101,9 @@ export function getSharedDbTransactionReservationStore<Transaction extends objec
     register(transaction: Transaction): () => void {
       const owner = sharedDbScopeTestIdentity()
       if (!owner || reservations.has(transaction)) {
-        throw new Error('Shared DB transaction reservation requires one active test transaction')
+        throw new Error(
+          'Shared DB transaction reservation requires one active test transaction, outside concurrent tests',
+        )
       }
       reservations.set(transaction, { owner })
       let closed = false
