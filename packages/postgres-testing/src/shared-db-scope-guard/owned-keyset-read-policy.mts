@@ -92,7 +92,9 @@ export class OwnedKeysetReadPolicy<
   ): () => void {
     const snapshot: OwnedKeysetFixture = { ...fixture }
     if (!owner || !isImmediateUuidPredecessor(snapshot.afterId, snapshot.id)) {
-      throw new Error('An owned keyset requires an active test and its immediate UUID predecessor')
+      throw new Error(
+        'An owned keyset requires an active, non-concurrent test and its immediate UUID predecessor',
+      )
     }
     const registration: Registration<Operation, Table> = {
       owner,

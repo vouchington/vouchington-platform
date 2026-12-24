@@ -32,7 +32,8 @@ export interface SharedDbScopeGuardOptions<
   database: string
   /**
    * `Symbol.for(...)` registry key shared with `createSharedDbScopeObserver({ key })`.
-   * Defaults to `${database}.shared-db-scope-observer`.
+   * Defaults to `${database}.shared-db-scope-observer`. A key belongs to the first database that
+   * uses it: a guard for another database would receive its events, so creating one throws.
    */
   observerKey?: string
   /** Operations that require fixture IDs rather than a keyset cursor alone. */
@@ -80,6 +81,7 @@ export function createSharedDbScopeGuard<
 ): SharedDbScopeGuard<Operation, Table, KeysetRead, Transaction> {
   const database = assertGuardedDatabaseName(options.database)
   const observerKey = options.observerKey ?? `${database}.shared-db-scope-observer`
+  claimObserverKey(observerKey, database)
   const messagePrefix = options.messagePrefix ?? '[vitest-shared-db-scope]'
   const idsOnly = new Set<Operation>(options.idsOnlyOperations ?? [])
   const reservable = options.reservableOperations ?? []
@@ -167,5 +169,16 @@ export function createSharedDbScopeGuard<
     registerTransactionReservation(transaction) {
       return reservations.register(transaction)
     },
+  }
+}
+
+function claimObserverKey(observerKey: string, database: string): void {
+  const symbol = Symbol.for(`${observerKey}.vitest-shared-db-scope-database`)
+  const host = globalThis as unknown as Record<symbol, string | undefined>
+  const owner = (host[symbol] ??= database)
+  if (owner !== database) {
+    throw new RangeError(
+      `Shared DB scope observer key "${observerKey}" already belongs to database "${owner}"`,
+    )
   }
 }

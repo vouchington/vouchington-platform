@@ -81,7 +81,9 @@ const observer = createSharedDbScopeObserver({
 observer.observe('searchInbox', sharedDbIdsScope(ids))
 ```
 
-The guard does not support `it.concurrent`. Vitest shares the current test name between concurrent
-tests, so a reservation or keyset fixture can be credited to the wrong one.
+Transaction reservations and keyset fixtures do not work in concurrent tests (`it.concurrent`, or a
+`describe` or config that makes tests concurrent). Vitest cannot say which of the overlapping tests is
+running, so registering one there throws. Calls scoped by IDs or a cursor still work.
 
-Give each guard its own `observerKey`: guards that share one receive each other's events.
+An `observerKey` belongs to one `database`. Creating a guard with a key that another database already
+uses throws, because the two guards would receive each other's events.

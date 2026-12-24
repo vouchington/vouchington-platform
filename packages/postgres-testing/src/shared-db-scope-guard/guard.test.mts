@@ -95,6 +95,20 @@ describe('assertGuardedDatabaseName and installSharedDbScopeObserver', () => {
 })
 
 describe('createSharedDbScopeGuard', () => {
+  it('rejects an observer key that another database already uses', () => {
+    const db = uniqueDb()
+    const observerKey = `${db}.custom-key`
+    const guard = createSharedDbScopeGuard({ database: db, observerKey })
+    expect(createSharedDbScopeGuard({ database: db, observerKey }).observerKey).toBe(
+      guard.observerKey,
+    )
+    expect(() => createSharedDbScopeGuard({ database: uniqueDb(), observerKey })).toThrow(
+      new RangeError(
+        `Shared DB scope observer key "${observerKey}" already belongs to database "${db}"`,
+      ),
+    )
+  })
+
   it('namespaces state by database name and shares state across guard instances for the same database', () => {
     const dbA = uniqueDb()
     const dbB = uniqueDb()
@@ -393,5 +407,42 @@ describe('createSharedDbScopeGuard', () => {
       close()
       guard.markViolationsReported(filepath)
     }
+  })
+})
+
+describe.concurrent('createSharedDbScopeGuard in concurrent tests', () => {
+  const guard = createSharedDbScopeGuard({ database: uniqueDb() })
+  const policy = new OwnedKeysetReadPolicy({ operation: 'searchRows', table: 'rows' })
+  const fixture = {
+    actorId: 'actor-1',
+    id: '019c64e6-f710-7000-8000-000000000002',
+    afterId: '019c64e6-f710-7000-8000-000000000001',
+    timestamp: '2026-01-01T00:00:00.000000Z',
+  }
+  const finished = Promise.withResolvers<void>()
+
+  const expectNoOwnership = () => {
+    expect(guard.currentTestIdentity()).toBe('')
+    expect(() => guard.registerTransactionReservation({})).toThrow('outside concurrent tests')
+    expect(() => policy.register(guard.currentTestIdentity(), fixture, () => {})).toThrow(
+      'requires an active, non-concurrent test',
+    )
+    expect(() =>
+      guard.rejectUnscopedCall({
+        operation: 'searchRows',
+        table: 'rows',
+        scope: sharedDbIdsScope(['row-1']),
+      }),
+    ).not.toThrow()
+  }
+
+  it('refuses ownership while tests overlap', ({ onTestFinished }) => {
+    onTestFinished(() => void setImmediate(finished.resolve))
+    expectNoOwnership()
+  })
+
+  it('refuses ownership after an overlapping test has finished', async () => {
+    await finished.promise
+    expectNoOwnership()
   })
 })
