@@ -1,9 +1,9 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-import { beforeAll, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 const cruise = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm'
 const fixture = 'test/fixtures/dependency-cruiser'
@@ -11,11 +11,6 @@ const fixture = 'test/fixtures/dependency-cruiser'
 const packages = ['utils', 'server-utils']
 
 describe('utils dependency boundary', () => {
-  beforeAll(() => {
-    for (const name of packages) rmSync(`packages/${name}/dist`, { recursive: true, force: true })
-    execFileSync(cruise, ['run', 'build'], { encoding: 'utf8' })
-  })
-
   it.each(packages)('publishes every explicit subpath and no root export for %s', (name) => {
     const manifest = JSON.parse(readFileSync(`packages/${name}/package.json`, 'utf8')) as {
       exports: Record<string, unknown>

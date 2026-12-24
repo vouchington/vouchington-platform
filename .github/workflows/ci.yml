@@ -15,7 +15,8 @@ permissions:
 
 jobs:
   # Tests are split by the service they need, selected by filename:
-  # *.postgres.test.mts -> postgres, *.valkey.test.mts -> valkey, rest -> unit.
+  # *.postgres.test.mts -> postgres, *.valkey.test.mts -> valkey, rest -> unit
+  # (*.build.test.mts included).
   # Each job writes a vitest blob; `test` merges them and enforces 100% coverage.
   unit:
     # knip's oxc-parser allocates a large ArrayBuffer; ubuntu-slim OOMs.
@@ -44,7 +45,7 @@ jobs:
       - run: pnpm run typecheck
       - run: pnpm run lint
       - run: pnpm run build
-      - run: pnpm run test:partial --project unit --outputFile=.vitest-reports/unit.json
+      - run: pnpm run test:partial --project unit --project build --outputFile=.vitest-reports/unit.json
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           # Pinned: KNOWN_BUN_INCOMPATIBLE depends on what this Bun version supports.
