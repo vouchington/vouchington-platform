@@ -2,7 +2,7 @@ import type pg from 'pg'
 
 import { executeClientQuery } from './execute-client-query.mts'
 import {
-  beginTransactionBatch,
+  openTransaction,
   transactionStartControls,
   type ControlExtras as Extras,
   type TransactionStartOptions,
@@ -28,9 +28,9 @@ export type TransactionSessionOptions = TransactionStartOptions & {
 }
 
 /**
- * Opens an owned session without a round trip of its own: `BEGIN` and the
- * timeout are pipelined with the first statement, and a session settled before
- * any statement sends `BEGIN` alone first. Borrowed clients begin eagerly.
+ * Opens an owned session without sending anything: `BEGIN` and the timeout go
+ * out, and are confirmed, just before the first statement. A session settled
+ * before any statement sends `BEGIN` alone. Borrowed clients begin eagerly.
  */
 export async function beginTransactionSession(
   runtime: PsqlRuntime,
@@ -43,7 +43,7 @@ export async function beginTransactionSession(
       queryTimeoutMs: options.statementTimeoutMs,
       ...extras,
     })
-  const beginControls = (extras: Extras = {}, settings = true) =>
+  const beginControls = (extras: Extras, settings: boolean) =>
     transactionStartControls(control, options, extras, settings)
 
   let failed: unknown
@@ -67,30 +67,24 @@ export async function beginTransactionSession(
     hasFailed = true
     throw error
   }
-  const begin = async <T,>(first?: () => Promise<T>, settings = false) => {
+  const begin = async ({ settings = true, pipeline = false } = {}): Promise<void> => {
     begun = true
-    // Only the control statements report as pipelined; the caller's statement keeps its own timing.
-    const extras = { pipelined: true, batchSize: beginControls().length + 1 }
-    const outcome = first
-      ? await beginTransactionBatch(client, beginControls(extras), first)
-      : await beginTransactionBatch(
-          client,
-          beginControls(undefined, settings),
-          async () => undefined,
-          false,
-        )
-    if (outcome.kind === 'failed') {
+    const batchSize = beginControls({}, settings).length
+    const pipelined = pipeline && batchSize > 1
+    const extras = pipelined ? { pipelined, batchSize } : {}
+    try {
+      await openTransaction(client, beginControls(extras, settings), pipelined)
+    } catch (error) {
       abandoned = true
       release(true)
-      fail(outcome.error)
+      fail(error)
     }
-    return outcome.first
   }
   let opening: Promise<unknown> | undefined
   // Work sent directly on the client must run inside the transaction, so reading it
   // before the first statement sends BEGIN now, unpipelined, ahead of that work.
   const exposeClient = () => {
-    if (!begun && !settlement) opening = begin(undefined, true).catch(() => undefined)
+    if (!begun && !settlement) opening = begin().catch(() => undefined)
     return client
   }
   const query = Object.defineProperty(
@@ -106,11 +100,7 @@ export async function beginTransactionSession(
       const result = queue.then(async () => {
         await opening
         if (hasFailed) throwFailure(failed)
-        if (!begun) {
-          const first = await begin(run)
-          if (first.status === 'rejected') return fail(first.reason)
-          return first.value
-        }
+        if (!begun) await begin({ pipeline: true })
         try {
           return await run()
         } catch (error) {
@@ -139,7 +129,7 @@ export async function beginTransactionSession(
     await queue
     await opening
     // Nothing ran yet: BEGIN alone, so a nested-BEGIN client is discarded before COMMIT is sent.
-    if (!begun) await begin().catch(() => undefined)
+    if (!begun) await begin({ settings: false }).catch(() => undefined)
     if (abandoned) {
       // Only owned sessions start lazily; their connection was discarded, ending the transaction.
       if (operation === 'COMMIT') throwFailure(failed)
@@ -187,6 +177,6 @@ export async function beginTransactionSession(
   }) as Transaction
   setTransactionCleanupOutcome(transaction, { kind: 'none' })
   // The caller already holds a borrowed client, so begin it eagerly, as before.
-  if (options.releaseClient === false) await begin(undefined, true)
+  if (options.releaseClient === false) await begin()
   return transaction
 }

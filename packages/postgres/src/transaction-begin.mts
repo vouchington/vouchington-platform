@@ -34,11 +34,9 @@ export type ControlExtras = Omit<ClientQueryTimingExtras, 'onQueryTiming' | 'que
 type Control = (text: string, values?: QueryValues, extras?: ControlExtras) => Promise<unknown>
 
 /**
- * Builds the statements that open a transaction. `BEGIN` is unnamed so it uses
- * the simple protocol and cannot fail on its own: pg sends a Sync after each
- * pipelined query, so a failed `BEGIN` would leave the first statement to run
- * in autocommit. An isolation level is part of that same `BEGIN`, so no
- * separate `SET TRANSACTION` can fail after the transaction opens.
+ * Builds the statements that open a transaction. An isolation level is part of `BEGIN` itself, so
+ * no separate `SET TRANSACTION` can fail after the transaction opens. If `BEGIN` fails, the timeout
+ * setting behind it is harmless: `set_config(..., true)` lasts only for its own statement.
  */
 export function transactionStartControls(
   control: Control,
@@ -53,36 +51,28 @@ export function transactionStartControls(
   return [begin, () => control("SELECT set_config('statement_timeout', $1, true)", timeout, extras)]
 }
 
-export type BeginBatchOutcome<T> =
-  | { kind: 'begun'; first: PromiseSettledResult<T> }
-  | { kind: 'failed'; error: unknown }
-
 /**
- * Pipelines `BEGIN` and any session settings with the transaction's first
- * statement, so they share one round trip, and reports a nested `BEGIN`.
+ * Sends the opening statements and resolves once PostgreSQL has confirmed them; the caller must
+ * discard the connection when this rejects.
  *
- * A pool can hand out a connection whose previous holder released it
- * mid-transaction. PostgreSQL answers a nested `BEGIN` with only a `25001`
- * WARNING, so committing would also persist the abandoned work. The notice
- * arrives before `BEGIN`'s ReadyForQuery, so the listener has observed it once
- * the batch settles. Unlike `getTransactionStatus()`, this needs no extra round
- * trip and cannot read a stale status. By then the first statement has already
- * run inside the abandoned outer transaction, so a nested `BEGIN` reports
- * `failed` and never exposes that statement's result. A failed control
- * statement also reports `failed`; the caller must discard the connection
- * either way.
+ * Never pipeline the transaction's first statement behind `BEGIN`. pg sends a Sync after each
+ * pipelined query, so when `BEGIN` alone fails (a statement timeout or a cancel request),
+ * PostgreSQL still runs the next statement, in autocommit, and a write commits.
  *
- * The listener spans the whole batch, so a first statement that itself raises
- * `25001` (a caller-issued `BEGIN`) is also treated as a nested `BEGIN`. Pass
- * `pipeline: false` when the connection is about to receive queries outside
- * the batch, so pg's own queue orders them behind it.
+ * A pool can hand out a connection whose previous holder released it mid-transaction. PostgreSQL
+ * answers a nested `BEGIN` with only a `25001` WARNING, so committing would also persist the
+ * abandoned work. The notice arrives before `BEGIN`'s ReadyForQuery, so the listener has observed
+ * it once the statements settle. Unlike `getTransactionStatus()`, this needs no extra round trip
+ * and cannot read a stale status.
+ *
+ * Pass `pipeline: false` when the connection is about to receive queries from elsewhere, so pg's
+ * own queue orders them behind these statements.
  */
-export async function beginTransactionBatch<T>(
+export async function openTransaction(
   client: pg.PoolClient,
   controls: ReadonlyArray<() => Promise<unknown>>,
-  first: () => Promise<T>,
-  pipeline = true,
-): Promise<BeginBatchOutcome<T>> {
+  pipeline: boolean,
+): Promise<void> {
   let active = false
   const onNotice = (notice: { code?: string | undefined }) => {
     if (notice.code === ACTIVE_SQL_TRANSACTION) active = true
@@ -93,15 +83,12 @@ export async function beginTransactionBatch<T>(
   let settled: PromiseSettledResult<unknown>[]
   try {
     if (pipeline) flag.pipeline = true
-    const pending: Promise<unknown>[] = controls.map((control) => control())
-    pending.push(first())
-    settled = await Promise.allSettled(pending)
+    settled = await Promise.allSettled(controls.map((control) => control()))
   } finally {
     if (pipeline) flag.pipeline = previous
     client.off('notice', onNotice)
   }
-  if (active) return { kind: 'failed', error: new Error(NESTED_BEGIN_MESSAGE) }
-  const control = settled.slice(0, -1).find((result) => result.status === 'rejected')
-  if (control?.status === 'rejected') return { kind: 'failed', error: control.reason }
-  return { kind: 'begun', first: settled.at(-1) as PromiseSettledResult<T> }
+  if (active) throw new Error(NESTED_BEGIN_MESSAGE)
+  const failed = settled.find((result) => result.status === 'rejected')
+  if (failed) throw failed.reason
 }

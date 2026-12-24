@@ -47,8 +47,10 @@ releases the caller's client. Active caller-managed clients are rejected rather 
 transaction's callable query to nested work.
 
 Opening a transaction on a connection this package acquires sends nothing. `BEGIN`, and for bounded
-transactions the statement timeout, are pipelined with the transaction's first statement, so they
-share its round trip. A transaction settled before any statement sends `BEGIN` on its own first.
+transactions the statement timeout, go out in one round trip just before the transaction's first
+statement, which is sent only once PostgreSQL has confirmed them. If `BEGIN` fails, for example on a
+statement timeout, the statement is never sent, so a write cannot commit outside the transaction. A
+transaction settled before any statement sends `BEGIN` on its own first.
 Reading `transaction.client` before the first statement sends `BEGIN` (and the timeout) immediately,
 so work run directly on that client stays inside the transaction. As a result, those transactions no
 longer reject from `beginTransaction()` or `beginBoundedTransaction()` for `BEGIN` failures; those
