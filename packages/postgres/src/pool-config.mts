@@ -4,6 +4,7 @@ import { nonNegativeInteger, positiveInteger } from './env-integers.mts'
 
 const DEFAULT_POOL_MAX = 20
 const DEFAULT_CONNECTION_TIMEOUT_MS = 5_000
+const DEFAULT_STATEMENT_TIMEOUT_MS = 30_000
 const DEFAULT_ADVISORY_LOCK_POOL_MAX = 4
 
 export interface PsqlPoolConfiguration {
@@ -64,7 +65,11 @@ export function getPsqlPoolConfiguration(
       idle_in_transaction_session_timeout: 10_000,
       idleTimeoutMillis: 30_000,
       options: '-c jit=off',
-      statement_timeout: 30_000,
+      statement_timeout: positiveInteger(
+        env,
+        'PG_STATEMENT_TIMEOUT_MS',
+        DEFAULT_STATEMENT_TIMEOUT_MS,
+      ),
     },
     advisoryLockMax,
     readMax,

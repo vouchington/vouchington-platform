@@ -5,7 +5,11 @@ describe('PostgreSQL pool configuration', () => {
   it('uses bounded production defaults', () => {
     const config = getPsqlPoolConfiguration({ NODE_ENV: 'production' })
     expect(config).toMatchObject({
-      common: { connectionTimeoutMillis: 5_000, options: '-c jit=off' },
+      common: {
+        connectionTimeoutMillis: 5_000,
+        options: '-c jit=off',
+        statement_timeout: 30_000,
+      },
       advisoryLockMax: 4,
       readMax: 20,
       readMin: 0,
@@ -93,6 +97,9 @@ describe('PostgreSQL pool configuration', () => {
       getPsqlPoolConfiguration({ NODE_ENV: 'production', PG_CONNECTION_TIMEOUT_MS: '1.5' }),
     ).toThrow('PG_CONNECTION_TIMEOUT_MS must be a positive integer')
     expect(() =>
+      getPsqlPoolConfiguration({ NODE_ENV: 'production', PG_STATEMENT_TIMEOUT_MS: '0' }),
+    ).toThrow('PG_STATEMENT_TIMEOUT_MS must be a positive integer, got "0"')
+    expect(() =>
       getPsqlPoolConfiguration({
         NODE_ENV: 'production',
         PG_ADVISORY_LOCK_POOL_MAX: '7',
@@ -109,6 +116,7 @@ describe('PostgreSQL pool configuration', () => {
       PG_CONNECTION_TIMEOUT_MS: '1',
       PG_READ_POOL_MAX: '2',
       PG_READ_POOL_MIN: '2',
+      PG_STATEMENT_TIMEOUT_MS: '5000',
       PG_TEST_POOL_MAX: '6',
       PG_WRITE_POOL_MAX: '3',
       PG_WRITE_POOL_MIN: '1',
