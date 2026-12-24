@@ -110,6 +110,15 @@ describe('PostgreSQL pool configuration', () => {
     )
   })
 
+  it('limits the statement timeout to what PostgreSQL accepts', () => {
+    const configure = (value: string) =>
+      getPsqlPoolConfiguration({ NODE_ENV: 'production', PG_STATEMENT_TIMEOUT_MS: value })
+    expect(configure('2147483647').common.statement_timeout).toBe(2_147_483_647)
+    expect(() => configure('2147483648')).toThrow(
+      'PG_STATEMENT_TIMEOUT_MS must be at most 2147483647, got 2147483648',
+    )
+  })
+
   it('keeps the test pool contract isolated from production settings', () => {
     const config = getPsqlPoolConfiguration({
       NODE_ENV: 'test',

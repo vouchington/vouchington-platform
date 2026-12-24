@@ -81,7 +81,7 @@ an active query still reject that query.
 
 Production defaults: `statement_timeout = 30s`, `idle_in_transaction_session_timeout = 10s`,
 `jit=off`. `PG_STATEMENT_TIMEOUT_MS` changes the statement timeout for all three pools: a positive
-integer, so `0` (no limit) throws. Transactions and migrations that set their own statement timeout
+integer up to 2147483647 (PostgreSQL's maximum), so `0` (no limit) throws. Transactions and migrations that set their own statement timeout
 keep it, and test mode has no limit. Pool size comes from `PG_READ_POOL_MAX`, `PG_WRITE_POOL_MAX`, and
 `PG_ADVISORY_LOCK_POOL_MAX` (`PG_POOL_MAX` is the compatibility fallback). `PG_READ_POOL_MIN` and
 `PG_WRITE_POOL_MIN` (default 0, at most the pool's max) set pg-pool's `min` on the read and write
