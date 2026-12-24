@@ -56,7 +56,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'build',
-          include: ['test/**/*.build.test.mts'],
+          include: ['packages/*/src/**/*.build.test.mts', 'test/**/*.build.test.mts'],
           globalSetup: ['./test/build-packages.mts'],
         },
       },
