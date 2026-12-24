@@ -1,10 +1,40 @@
+import pg from 'pg'
 import { describe, expect, it } from 'vitest'
 
-import { withPsql } from './test-helpers.mts'
+import { databaseUrl, withPsql } from './test-helpers.mts'
 
 const MISSING = '/* missing */ SELECT * FROM definitely_missing_relation'
 
-describe('BEGIN pipelined with the first statement', () => {
+describe('BEGIN before the first statement', () => {
+  it('never sends the first write when BEGIN is cancelled', async () => {
+    const table = `cancelled_begin_${crypto.randomUUID().replaceAll('-', '')}`
+    const pool = new pg.Pool({ connectionString: databaseUrl(), max: 1 })
+    try {
+      await withPsql(async (psql) => {
+        await psql.write(`/* create */ CREATE TABLE ${table} (id int PRIMARY KEY)`)
+        try {
+          const client = await pool.connect()
+          await client.query('SET statement_timeout = 10')
+          makeBeginSlow(client)
+          client.release()
+
+          await expect(
+            psql.withTransactionOptions({ client: pool }, (query) =>
+              query(`/* insert */ INSERT INTO ${table} (id) VALUES (1)`),
+            ),
+          ).rejects.toMatchObject({ code: '57014' })
+          await expect(psql.read(`/* ids */ SELECT id FROM ${table}`)).resolves.toMatchObject({
+            rows: [],
+          })
+        } finally {
+          await psql.write(`/* drop */ DROP TABLE ${table}`)
+        }
+      })
+    } finally {
+      await pool.end()
+    }
+  })
+
   it('surfaces the first statement error itself and commits nothing', async () => {
     await withPsql(async (psql) => {
       const table = `pipelined_${crypto.randomUUID().replaceAll('-', '')}`
@@ -36,7 +66,7 @@ describe('BEGIN pipelined with the first statement', () => {
     })
   })
 
-  it('applies the bounded statement timeout to the pipelined first statement', async () => {
+  it('applies the bounded statement timeout to the first statement', async () => {
     await withPsql(async (psql) => {
       await expect(
         psql.withBoundedTransaction(
@@ -56,7 +86,7 @@ describe('BEGIN pipelined with the first statement', () => {
     })
   })
 
-  it('reports query timings for the pipelined batch', async () => {
+  it('pipelines BEGIN only with the bounded statement timeout', async () => {
     const timings: Array<{ annotation: string | null; pipelined?: boolean; batchSize?: number }> =
       []
     await withPsql(
@@ -65,6 +95,10 @@ describe('BEGIN pipelined with the first statement', () => {
           await query('/* first */ SELECT 1')
           await query('/* second */ SELECT 2')
         })
+        await psql.withBoundedTransaction(
+          { connectionTimeoutMs: 1000, statementTimeoutMs: 5000 },
+          (query) => query('/* bounded */ SELECT 3'),
+        )
       },
       {
         onQueryTiming: ({ annotation, pipelined, batchSize }) =>
@@ -76,10 +110,14 @@ describe('BEGIN pipelined with the first statement', () => {
       },
     )
     expect(timings).toEqual([
-      { annotation: 'withClientTransaction', pipelined: true, batchSize: 2 },
+      { annotation: 'withClientTransaction' },
       { annotation: 'first' },
       { annotation: 'second' },
       { annotation: 'withClientTransaction' },
+      { annotation: 'withBoundedTransaction', pipelined: true, batchSize: 2 },
+      { annotation: 'withBoundedTransaction', pipelined: true, batchSize: 2 },
+      { annotation: 'bounded' },
+      { annotation: 'withBoundedTransaction' },
     ])
   })
 })
@@ -125,3 +163,16 @@ describe('reading transaction.client before the first statement', () => {
     })
   })
 })
+
+/**
+ * PostgreSQL starts the statement timeout before it parses, so a long enough comment makes `BEGIN`
+ * itself time out while an ordinary statement still finishes in time.
+ */
+function makeBeginSlow(client: pg.PoolClient): void {
+  const query = client.query.bind(client) as (config: pg.QueryConfig) => Promise<pg.QueryResult>
+  const padding = `/* ${'*x '.repeat(20_000_000)} */`
+  Object.assign(client, {
+    query: (config: pg.QueryConfig) =>
+      query(config.text.endsWith(' BEGIN') ? { ...config, text: `${padding} BEGIN` } : config),
+  })
+}

@@ -2,9 +2,9 @@ import { EventEmitter } from 'node:events'
 
 import { describe, expect, it } from 'vitest'
 
-import { beginTransactionBatch } from './transaction-begin.mts'
+import { openTransaction } from './transaction-begin.mts'
 
-type BatchClient = Parameters<typeof beginTransactionBatch>[0]
+type BatchClient = Parameters<typeof openTransaction>[0]
 
 function noticeClient(pipeline?: boolean) {
   const client = new EventEmitter() as EventEmitter & BatchClient & { pipeline?: boolean }
@@ -12,73 +12,34 @@ function noticeClient(pipeline?: boolean) {
   return client
 }
 
-describe('beginTransactionBatch', () => {
-  it('submits every statement in pipeline mode and returns the first statement', async () => {
+describe('openTransaction', () => {
+  it('pipelines the opening statements and restores the client', async () => {
     const client = noticeClient(false)
     const seen: Array<boolean | undefined> = []
-    const outcome = await beginTransactionBatch(
-      client,
-      [async () => seen.push(client.pipeline), async () => seen.push(client.pipeline)],
-      async () => {
-        seen.push(client.pipeline)
-        return 'row'
-      },
-    )
-    expect(seen).toEqual([true, true, true])
-    expect(outcome).toEqual({ kind: 'begun', first: { status: 'fulfilled', value: 'row' } })
+    const control = async () => seen.push(client.pipeline)
+    await openTransaction(client, [control, control], true)
+    expect(seen).toEqual([true, true])
     expect(client.pipeline).toBe(false)
     expect(client.listenerCount('notice')).toBe(0)
   })
 
-  it('reports a nested BEGIN without exposing the first statement', async () => {
+  it('rejects a nested BEGIN and ignores unrelated notices', async () => {
     const client = noticeClient()
-    const outcome = await beginTransactionBatch(
-      client,
-      [
-        async () => {
-          client.emit('notice', { code: '25001' })
-        },
-      ],
-      async () => 'abandoned row',
-    )
-    expect(outcome.kind).toBe('failed')
-    expect(outcome.kind === 'failed' && String(outcome.error)).toContain(
+    const notify = (code: string) => async () => client.emit('notice', { code })
+    await expect(openTransaction(client, [notify('00000')], false)).resolves.toBeUndefined()
+    await expect(openTransaction(client, [notify('25001')], false)).rejects.toThrow(
       'already has a transaction open',
     )
     expect(client.pipeline).toBeUndefined()
     expect(client.listenerCount('notice')).toBe(0)
   })
 
-  it('ignores unrelated notices and returns a failed first statement', async () => {
-    const client = noticeClient()
-    const failure = new Error('statement failed')
-    const outcome = await beginTransactionBatch(
-      client,
-      [
-        async () => {
-          client.emit('notice', { code: '00000' })
-        },
-      ],
-      async () => {
-        throw failure
-      },
-    )
-    expect(outcome).toEqual({ kind: 'begun', first: { status: 'rejected', reason: failure } })
-  })
-
-  it('reports a failed control statement', async () => {
+  it('rejects with the error of a failed opening statement', async () => {
     const client = noticeClient()
     const failure = new Error('begin failed')
-    const outcome = await beginTransactionBatch(
-      client,
-      [
-        async () => {
-          throw failure
-        },
-      ],
-      async () => 'row',
+    await expect(openTransaction(client, [() => Promise.reject(failure)], true)).rejects.toBe(
+      failure,
     )
-    expect(outcome).toEqual({ kind: 'failed', error: failure })
     expect(client.listenerCount('notice')).toBe(0)
   })
 })
