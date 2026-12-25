@@ -1,13 +1,13 @@
 {
-  "changedManifests": ["packages/postgres/package.json"],
+  "changedManifests": ["packages/dynamic-config/package.json"],
   "releases": [
     {
-      "bump": "patch",
-      "directory": "postgres",
-      "fromVersion": "0.10.0",
-      "name": "@vouchington/postgres",
-      "toVersion": "0.10.1"
+      "bump": "minor",
+      "directory": "dynamic-config",
+      "fromVersion": "0.5.0",
+      "name": "@vouchington/dynamic-config",
+      "toVersion": "0.6.0"
     }
   ],
-  "selectedPackage": "@vouchington/postgres"
+  "selectedPackage": "@vouchington/dynamic-config"
 }
