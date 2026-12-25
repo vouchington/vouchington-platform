@@ -136,6 +136,8 @@ describe('classification', () => {
 
   it('reads retry-after with a fallback', () => {
     expect(getOpenAIRetryAfterMs(apiError(429, undefined, { 'retry-after': '2' }))).toBe(2000)
+    const both = { 'retry-after-ms': '1500', 'retry-after': '2' }
+    expect(getOpenAIRetryAfterMs(apiError(429, undefined, both))).toBe(1500)
     expect(getOpenAIRetryAfterMs(apiError(429))).toBe(60_000)
     expect(getOpenAIRetryAfterMs(apiError(429), 5)).toBe(5)
     expect(getOpenAIRetryAfterMs(new Error('x'))).toBe(60_000)

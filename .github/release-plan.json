@@ -1,13 +1,13 @@
 {
-  "changedManifests": ["packages/postgres-testing/package.json", "packages/postgres/package.json"],
+  "changedManifests": ["packages/aws/package.json"],
   "releases": [
     {
       "bump": "minor",
-      "directory": "postgres",
-      "fromVersion": "0.10.1",
-      "name": "@vouchington/postgres",
-      "toVersion": "0.11.0"
+      "directory": "aws",
+      "fromVersion": "0.2.1",
+      "name": "@vouchington/aws",
+      "toVersion": "0.3.0"
     }
   ],
-  "selectedPackage": "@vouchington/postgres"
+  "selectedPackage": "@vouchington/aws"
 }

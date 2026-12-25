@@ -1,6 +1,7 @@
 export * from './admission.mts'
 export * from './command-client.mts'
 export * from './enqueue.mts'
+export * from './finished-job-reactivation.mts'
 export type { GuardAdd, GuardAddInput, GuardAddResult } from './guard-add.mts'
 export * from './runtime.mts'
 export * from './stats.mts'

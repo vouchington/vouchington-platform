@@ -4,7 +4,8 @@ import { resolve } from 'node:path'
 
 import semver from 'semver'
 
-import { checkoutReleaseCommit, tagPlan } from './release-git.mts'
+import { findPackagesBehind } from './release-behind.mts'
+import { checkoutReleaseCommit, readReleasedManifest, tagPlan } from './release-git.mts'
 import {
   planMatchesRequest,
   planWorkspaceRelease,
@@ -14,6 +15,7 @@ import {
 } from './release-plan.mts'
 import {
   createMissingGitHubReleases,
+  githubReleasesComplete,
   publishMissing,
   remoteReleaseComplete,
 } from './release-remote.mts'
@@ -27,6 +29,9 @@ const [command, ...arguments_] = process.argv.slice(2)
 switch (command) {
   case 'prepare':
     prepare(...expectArguments(arguments_, 4))
+    break
+  case 'behind':
+    behind(readPlan(expectArguments(arguments_, 1)[0]))
     break
   case 'verify':
     verify(readPlan(expectArguments(arguments_, 1)[0]))
@@ -135,11 +140,26 @@ function runForEach(plan: StoredReleasePlan, executable: string, arguments_: str
     })
 }
 
+/** Prints `<package> <bump>` lines: only the last release when it is unfinished, as it must resume. */
+function behind(last: StoredReleasePlan): void {
+  const candidates = githubReleasesComplete(last)
+    ? findPackagesBehind(loadWorkspacePackages(process.cwd()), readReleasedManifest).map(
+        // Every package is 0.x, where a minor release may break.
+        (name) => `${name} minor`,
+      )
+    : [`${last.selectedPackage} ${selectedRelease(last).bump}`]
+  process.stdout.write(candidates.join('\n'))
+}
+
 function selectedVersion(plan: StoredReleasePlan): void {
+  process.stdout.write(selectedRelease(plan).toVersion)
+}
+
+function selectedRelease(plan: StoredReleasePlan): StoredReleasePlan['releases'][number] {
   const selected = plan.releases.find(({ name }) => name === plan.selectedPackage)
   if (!selected)
     throw new Error(`Selected package missing from release plan: ${plan.selectedPackage}`)
-  process.stdout.write(selected.toVersion)
+  return selected
 }
 
 function summary(plan: StoredReleasePlan): void {

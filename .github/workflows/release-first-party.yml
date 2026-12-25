@@ -1,0 +1,113 @@
+name: Release first-party updates
+
+# Dependabot moves our own libraries forward on main the day they are released. This
+# starts the Release workflow for each package whose published version cannot use the
+# new one yet, so that applications do not install two versions.
+on:
+  push:
+    branches: [main]
+    paths: ['packages/*/package.json']
+  # The next package, once one is out. A failed release waits for the daily run instead,
+  # so a broken one is not retried in a loop.
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  schedule:
+    - cron: '23 14 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: release-first-party
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  # Installs dependencies and runs repository code, so it only reads.
+  pick:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      package: ${{ steps.pick.outputs.package }}
+      bump: ${{ steps.pick.outputs.bump }}
+      commit: ${{ steps.pick.outputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          # Release tags hold what each package last published.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        env:
+          # Keep this equal to minimumReleaseAge in pnpm-workspace.yaml.
+          PNPM_CONFIG_MINIMUM_RELEASE_AGE: '10080'
+        with:
+          version: latest-12
+          cache: true
+      - run: pnpm install --frozen-lockfile
+      - name: Pick one package that is behind
+        id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # A running release looks unfinished, and it must not be picked to resume.
+          active=$(gh run list --workflow release.yml --json status --jq 'map(select(.status != "completed")) | length')
+          if [ "$active" -ne 0 ]; then
+            echo "A release is already running. This runs again when it succeeds."
+            exit 0
+          fi
+          behind=$(node scripts/release.mts behind .github/release-plan.json)
+          if [ -z "$behind" ]; then
+            echo "No package is behind."
+            exit 0
+          fi
+          printf 'Behind:\n%s\n' "$behind"
+          # Any of them, so that one that keeps failing does not hold back the others.
+          read -r package bump <<< "$(shuf -n 1 <<< "$behind")"
+          {
+            echo "package=$package"
+            echo "bump=$bump"
+            echo "commit=$(git rev-parse HEAD)"
+          } >> "$GITHUB_OUTPUT"
+
+  # The only job that can start workflows, so it runs no repository code.
+  dispatch:
+    needs: pick
+    if: needs.pick.outputs.package != ''
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - name: Release the picked package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PACKAGE: ${{ needs.pick.outputs.package }}
+          BUMP: ${{ needs.pick.outputs.bump }}
+          PICKED_COMMIT: ${{ needs.pick.outputs.commit }}
+        run: |
+          active=$(gh run list --workflow release.yml --json status --jq 'map(select(.status != "completed")) | length')
+          if [ "$active" -ne 0 ]; then
+            echo "A release is already running. This runs again when it succeeds."
+            exit 0
+          fi
+          # A release may have finished since the pick, and may have included this package.
+          # Assigned first, so that a failed lookup fails the job.
+          head=$(gh api "repos/$GH_REPO/commits/main" --jq .sha)
+          if [ "$head" != "$PICKED_COMMIT" ]; then
+            echo "main has moved since the pick. The next run picks again."
+            exit 0
+          fi
+          gh workflow run release.yml --ref main -f package="$PACKAGE" -f bump="$BUMP"

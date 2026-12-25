@@ -1,7 +1,7 @@
 {
   "name": "@vouchington/aws",
-  "version": "0.2.1",
-  "description": "AWS SDK v3 command builders, batching, codecs, and error classifiers for SES, SQS, Firehose, and CloudWatch.",
+  "version": "0.3.0",
+  "description": "AWS SDK v3 command builders, batching, codecs, and error classifiers for SES, SQS, Firehose, and CloudWatch, and an Athena query runner.",
   "homepage": "https://github.com/vouchington/vouchington-platform/tree/main/packages/aws#readme",
   "bugs": {
     "url": "https://github.com/vouchington/vouchington-platform/issues"
@@ -39,6 +39,11 @@
       "types": "./dist/cloudwatch.d.mts",
       "import": "./dist/cloudwatch.mjs",
       "default": "./dist/cloudwatch.mjs"
+    },
+    "./athena": {
+      "types": "./dist/athena.d.mts",
+      "import": "./dist/athena.mjs",
+      "default": "./dist/athena.mjs"
     },
     "./request-handler": {
       "types": "./dist/request-handler.d.mts",

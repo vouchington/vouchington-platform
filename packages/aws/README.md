@@ -21,6 +21,9 @@ Each client package is an optional peer; install only the services you use. S3 s
   (`retryDelayMs`, default 100) before reporting them to `onError`. Stream names and the send
   function are inputs; `flush()` drains everything and never rejects for send failures.
 - `/cloudwatch`: `chunkMetricData`, `buildPutMetricDataCommand`.
+- `/athena`: `runAthenaQuery` starts a query, polls until it ends, and returns its rows; see below.
+  Also `toAthenaParameter`, `convertAthenaValue`, `AthenaQueryError`, `AthenaQueryTimeoutError`, and
+  `AthenaRowLimitError`.
 - `/request-handler`: `createAwsRequestHandler` (default connection and socket deadlines,
   timeout constants, `AWS_DUALSTACK_CLIENT_CONFIG`.
 - `/errors`: `isAwsThrottlingError` and `getAwsErrorStatus`. `isAwsThrottlingError` also matches
@@ -55,6 +58,51 @@ const ses = new SESClient({
 })
 await ses.send(buildEmailCommand({ source, to, subject, text }))
 ```
+
+## Athena queries (`@vouchington/aws/athena`)
+
+The client is four functions, so this subpath needs no SDK package itself. The workgroup, catalog, and
+database are inputs.
+
+```ts
+import {
+  AthenaClient,
+  GetQueryExecutionCommand,
+  GetQueryResultsCommand,
+  StartQueryExecutionCommand,
+  StopQueryExecutionCommand,
+} from '@aws-sdk/client-athena'
+import { runAthenaQuery } from '@vouchington/aws/athena'
+import { createAwsRequestHandler } from '@vouchington/aws/request-handler'
+
+const athena = new AthenaClient({ region, requestHandler: createAwsRequestHandler() })
+
+const rows = await runAthenaQuery<{ day: string; visits: number }>({
+  client: {
+    startQueryExecution: (input) => athena.send(new StartQueryExecutionCommand(input)),
+    getQueryExecution: (input) => athena.send(new GetQueryExecutionCommand(input)),
+    getQueryResults: (input) => athena.send(new GetQueryResultsCommand(input)),
+    stopQueryExecution: (input) => athena.send(new StopQueryExecutionCommand(input)),
+  },
+  sql: 'SELECT day, count(*) AS visits FROM visits WHERE site = ? GROUP BY day',
+  params: [site],
+  workgroup,
+  catalog,
+  database,
+  onStopError: reportError,
+})
+```
+
+- A query that passes `deadlineMs` (default 60 seconds) is stopped and throws
+  `AthenaQueryTimeoutError`. A failed poll also stops it and throws the poll's error. If stopping
+  fails, `onStopError` receives that error.
+- `deadlineMs` is checked between polls, so it cannot interrupt a request that hangs. Give the client
+  its own request timeout, as `createAwsRequestHandler()` does above.
+- A query that Athena failed or cancelled throws `AthenaQueryError` with its `state` and `reason`.
+- More than `maxRows` rows (default 5000) throw `AthenaRowLimitError` instead of filling the memory.
+- Rows are read as a SELECT result, whose first row repeats the column names. Set `skipResults` for a
+  statement without rows, such as DELETE.
+- Numeric columns become numbers. Cast a `bigint` or `decimal` that can pass 2^53 to `varchar`.
 
 ## Testing harness (`@vouchington/aws/testing`)
 

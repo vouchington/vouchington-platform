@@ -5,10 +5,11 @@ vi.mock('node:child_process', () => childProcess)
 
 import {
   createMissingGitHubReleases,
+  githubReleasesComplete,
   publishMissing,
   remoteReleaseComplete,
 } from '../scripts/release-remote.mts'
-import { checkoutReleaseCommit, tagPlan } from '../scripts/release-git.mts'
+import { checkoutReleaseCommit, readReleasedManifest, tagPlan } from '../scripts/release-git.mts'
 import type { StoredReleasePlan } from '../scripts/release-plan.mts'
 
 const plan: StoredReleasePlan = {
@@ -55,6 +56,19 @@ describe('resumable release operations', () => {
       ['api', 'repos/{owner}/{repo}/releases/tags/base-v2.0.0', '--silent'],
       expect.objectContaining({ encoding: 'utf8' }),
     )
+  })
+
+  it('takes the GitHub releases alone as proof that a plan finished', () => {
+    childProcess.execFileSync.mockReturnValue(Buffer.from(''))
+    expect(githubReleasesComplete(plan)).toBe(true)
+    expect(childProcess.execFileSync.mock.calls.map((call) => call[0])).toEqual(['gh', 'gh', 'gh'])
+
+    childProcess.execFileSync.mockImplementation((_, arguments_: string[] = []) => {
+      if (arguments_[1]?.endsWith('dependent-v2.0.0'))
+        throw commandError('gh: Not Found (HTTP 404)')
+      return Buffer.from('')
+    })
+    expect(githubReleasesComplete(plan)).toBe(false)
   })
 
   it('recognizes an incomplete plan when the npm version is missing', () => {
@@ -193,6 +207,21 @@ describe('publishMissing idempotency', () => {
 })
 
 describe('release git state', () => {
+  it('reads the manifest a package was last released with, if it was released', () => {
+    const base = { directory: 'base', manifest: { name: '@vouchington/base', version: '1.0.0' } }
+    childProcess.execFileSync.mockReturnValueOnce('abc123\n').mockReturnValueOnce('{"name":"old"}')
+    expect(readReleasedManifest(base)).toEqual({ name: 'old' })
+    expect(childProcess.execFileSync.mock.calls.map((call) => call[1])).toEqual([
+      ['rev-list', '-n', '1', 'base-v1.0.0'],
+      ['show', 'abc123:packages/base/package.json'],
+    ])
+
+    childProcess.execFileSync.mockImplementationOnce(() => {
+      throw new Error('missing')
+    })
+    expect(readReleasedManifest(base)).toBeUndefined()
+  })
+
   it('restores only the released package directories from the one commit shared by all release tags', () => {
     childProcess.execFileSync.mockImplementation((_executable, arguments_: string[] = []) =>
       arguments_[0] === 'rev-list' ? 'abc123\n' : Buffer.from(''),
