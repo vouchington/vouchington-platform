@@ -196,6 +196,7 @@ describe('runtime package manifests', () => {
       './sqs',
       './firehose',
       './cloudwatch',
+      './athena',
       './request-handler',
       './errors',
       './testing',

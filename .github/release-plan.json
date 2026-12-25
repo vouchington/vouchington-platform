@@ -1,13 +1,13 @@
 {
-  "changedManifests": ["packages/postgres-testing/package.json", "packages/postgres/package.json"],
+  "changedManifests": ["packages/worker-runtime/package.json"],
   "releases": [
     {
       "bump": "minor",
-      "directory": "postgres",
-      "fromVersion": "0.10.1",
-      "name": "@vouchington/postgres",
-      "toVersion": "0.11.0"
+      "directory": "worker-runtime",
+      "fromVersion": "0.3.2",
+      "name": "@vouchington/worker-runtime",
+      "toVersion": "0.4.0"
     }
   ],
-  "selectedPackage": "@vouchington/postgres"
+  "selectedPackage": "@vouchington/worker-runtime"
 }

@@ -36,7 +36,7 @@ SKU names.
 | [`@vouchington/oauth-client`](packages/oauth-client)                               | AT Protocol OAuth client builder and EC keyset parser                                |
 | [`@vouchington/sentry`](packages/sentry)                                           | Sentry init options, data-collection policy, filters, and capture                    |
 | [`@vouchington/ai`](packages/ai)                                                   | Model-call primitives: usage, pricing, JSON adapters, structured decisions           |
-| [`@vouchington/aws`](packages/aws)                                                 | AWS SES/SQS/Firehose/CloudWatch command builders, chunking, and error classifiers    |
+| [`@vouchington/aws`](packages/aws)                                                 | AWS SES/SQS/Firehose/CloudWatch command builders, Athena runner, error classifiers   |
 | [`@vouchington/script-loader`](packages/script-loader)                             | Script loader, plus Turnstile, reCAPTCHA, Google, Apple and Facebook sign-in hooks   |
 | [`@vouchington/mcp-server`](packages/mcp-server)                                   | MCP tool types, schema utilities, merged tools, bounded results, HTTP handler        |
 | [`@vouchington/http-transport`](packages/http-transport)                           | Redirect-safe transport with injected fetch/address pinning                          |
@@ -124,3 +124,7 @@ Postgres 18 is required for tests (`DATABASE_URL`, default
 Normal releases use the `Release` workflow and npm trusted publishing (OIDC); there is no
 `NPM_TOKEN`. A maintainer performs the one-time initial `0.0.0` bootstrap before configuring trust:
 `npm publish ./packages/<directory> --access public`.
+
+`Release first-party updates` starts that workflow by itself when `main` requires a version of
+`@jongleberry/*`, `valkyries` or `ssrf-guard` that a package's last release does not allow. It
+releases one package at a time, as a minor version, with everything unreleased on `main`.

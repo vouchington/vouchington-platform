@@ -47,6 +47,18 @@ updates:
           - oxfmt
           - oxlint
           - oxlint-tsgolint
+      playwright:
+        applies-to: version-updates
+        patterns:
+          - '@playwright/*'
+          - playwright
+          - playwright-core
+      playwright-security:
+        applies-to: security-updates
+        patterns:
+          - '@playwright/*'
+          - playwright
+          - playwright-core
       aws-sdk:
         applies-to: version-updates
         patterns:

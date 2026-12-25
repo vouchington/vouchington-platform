@@ -63,7 +63,7 @@ describe('new package manifests and exports', () => {
     expectDependencyNames('media', ['@aws-sdk/client-s3', '@aws-sdk/s3-request-presigner'])
     expectDependencyNames('wikimedia', ['@jongleberry/api-server'])
     expect(readManifest('memberships').dependencies).toBeUndefined()
-    expect(readManifest('worker-runtime').dependencies).toBeUndefined()
+    expectDependencyNames('worker-runtime', ['@vouchington/utils'])
     expectDependencyNames('typed-entities', ['@vouchington/utils'])
     expectDependencyNames('oauth-server', ['@vouchington/utils'])
   })

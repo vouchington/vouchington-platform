@@ -10,6 +10,13 @@ export function parseRetryAfter(value: string | null | undefined, now = Date.now
   return Number.isNaN(at) ? null : Math.max(0, at - now)
 }
 
+/** The delay that OpenAI asks for: `retry-after-ms`, else `retry-after`. Null without a usable one. */
+export function readOpenAIRetryAfter(headers: unknown): number | null {
+  const ms = readHeader(headers, 'retry-after-ms')?.trim()
+  if (ms && /^\d+(\.\d+)?$/.test(ms)) return Number(ms)
+  return parseRetryAfter(readHeader(headers, 'retry-after'))
+}
+
 /**
  * True for statuses where the provider may have billed the request despite the failure: 408, 409,
  * 429 and every 5xx.

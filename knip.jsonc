@@ -115,6 +115,7 @@
         "src/sqs.mts!",
         "src/firehose.mts!",
         "src/cloudwatch.mts!",
+        "src/athena.mts!",
         "src/request-handler.mts!",
         "src/errors.mts!",
         "src/testing/index.mts!",

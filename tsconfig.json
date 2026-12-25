@@ -38,6 +38,7 @@
       "@vouchington/utils/sentry-envelope": ["./packages/utils/src/sentry-envelope.mts"],
       "@vouchington/utils/scopes": ["./packages/utils/src/scopes.mts"],
       "@vouchington/utils/strings": ["./packages/utils/src/strings.mts"],
+      "@vouchington/utils/terminal-job-removal": ["./packages/utils/src/terminal-job-removal.mts"],
       "@vouchington/utils/urls": ["./packages/utils/src/urls.mts"],
       "@vouchington/utils/web-push": ["./packages/utils/src/web-push.mts"],
       "@vouchington/stripe": ["./packages/stripe/src/index.mts"],
