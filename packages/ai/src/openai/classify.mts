@@ -5,7 +5,7 @@ import {
   APIUserAbortError,
   RateLimitError,
 } from 'openai'
-import { parseRetryAfter, readHeader } from '../providers/http.mts'
+import { readOpenAIRetryAfter } from '../providers/http.mts'
 import { findInErrorChain, walkErrorChain } from './error-chain.mts'
 import { OpenAIResponseNotCompletedError, OpenAIResponseStreamIterationError } from './response.mts'
 
@@ -108,10 +108,13 @@ export function shouldLatchUnknownBilledOpenAIAttempt(
   return true
 }
 
-/** The provider's `Retry-After` in milliseconds, or `fallbackMs` (default 60s) when it sent none. */
+/**
+ * The provider's `retry-after-ms`, else its `Retry-After` in milliseconds, or `fallbackMs` (default
+ * 60s) when it sent neither.
+ */
 export function getOpenAIRetryAfterMs(error: unknown, fallbackMs = 60_000): number {
-  if (!(error instanceof APIError) || !error.headers) return fallbackMs
-  return parseRetryAfter(readHeader(error.headers, 'retry-after')) ?? fallbackMs
+  if (!(error instanceof APIError)) return fallbackMs
+  return readOpenAIRetryAfter(error.headers) ?? fallbackMs
 }
 
 function matchUpstreamFailure(current: object): OpenAIUpstreamFailure | null {
