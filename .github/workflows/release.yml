@@ -48,6 +48,7 @@ on:
           - '@vouchington/edge'
           - '@vouchington/oauth-server'
           - '@vouchington/api-client'
+          - '@vouchington/react-focus'
           - '@vouchington/script-loader'
           - '@vouchington/mcp-server'
           - '@vouchington/sentry'

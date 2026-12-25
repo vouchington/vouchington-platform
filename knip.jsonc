@@ -163,6 +163,10 @@
       ],
       "project": ["src/**/*.mts!", "!src/**/*.test.mts!", "!src/**/test-helpers.mts!"],
     },
+    "packages/react-focus": {
+      "entry": ["src/index.mts!"],
+      "project": ["src/**/*.mts!", "!src/**/*.test.mts!"],
+    },
     "packages/script-loader": {
       "entry": [
         "src/index.mts!",

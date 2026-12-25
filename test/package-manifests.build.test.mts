@@ -93,6 +93,25 @@ describe('runtime package manifests', () => {
     expect(root).not.toMatch(/from 'react'/u)
   })
 
+  it('publishes react-focus with React as its only, required peer', () => {
+    const manifest = JSON.parse(readFileSync('packages/react-focus/package.json', 'utf8')) as {
+      dependencies?: Record<string, string>
+      exports: Record<string, { import: string; types: string }>
+      peerDependencies: Record<string, string>
+      peerDependenciesMeta?: Record<string, { optional?: boolean }>
+    }
+    expect(manifest.dependencies).toBeUndefined()
+    expect(Object.keys(manifest.peerDependencies)).toEqual(['react'])
+    expect(manifest.peerDependenciesMeta?.react?.optional).not.toBe(true)
+    expectCaretSemverRange(manifest.peerDependencies['react'] ?? '')
+    const entry = manifest.exports['.']
+    if (!entry) throw new Error('missing root export')
+    expect(existsSync(`packages/react-focus/${entry.types.replace('./', '')}`)).toBe(true)
+    expect(() =>
+      importBuiltModule(`packages/react-focus/${entry.import.replace('./', '')}`),
+    ).not.toThrow()
+  })
+
   it('publishes script-loader with React as a required peer and only the platform utils as a dependency', () => {
     const manifest = JSON.parse(readFileSync('packages/script-loader/package.json', 'utf8')) as {
       dependencies?: Record<string, string>

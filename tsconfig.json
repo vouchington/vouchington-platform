@@ -61,5 +61,5 @@
     "types": ["node"]
   },
   "include": ["packages/*/src/**/*.mts", "packages/*/src/**/*.d.ts", "scripts/**/*.mts"],
-  "exclude": ["packages/script-loader", "packages/vitest"]
+  "exclude": ["packages/react-focus", "packages/script-loader", "packages/vitest"]
 }
