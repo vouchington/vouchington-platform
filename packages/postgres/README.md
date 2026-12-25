@@ -52,16 +52,20 @@ statement, which is sent only once PostgreSQL has confirmed them. If `BEGIN` fai
 statement timeout, the statement is never sent, so a write cannot commit outside the transaction. A
 transaction settled before any statement sends `BEGIN` on its own first.
 Reading `transaction.client` before the first statement sends `BEGIN` (and the timeout) immediately,
-so work run directly on that client stays inside the transaction. As a result, those transactions no
+so work run directly on that client comes after `BEGIN`. As a result, those transactions no
 longer reject from `beginTransaction()` or `beginBoundedTransaction()` for `BEGIN` failures; those
 errors, including the dirty-connection error below, surface from the first statement or from
 `commit()`. A transaction on a caller-managed `pg.PoolClient` still begins before it is returned.
 
 A pooled connection released while its transaction was still open is never reused silently. When an
 owned transaction's `BEGIN` reports that a transaction is already in progress (SQLSTATE `25001`),
-the first statement rejects without being sent, every later call rejects, and the connection is
-destroyed, which rolls back the abandoned work. This check adds no round trip, but it
-relies on the WARNING reaching the client, so keep `client_min_messages` at `warning` or lower.
+the transaction's first query call rejects without sending its statement, every later call rejects,
+and the connection is destroyed, which rolls back the abandoned work. This check adds no round trip,
+but it relies on the WARNING reaching the client, so keep `client_min_messages` at `warning` or lower.
+
+Only the transaction's own query function waits for `BEGIN`. A statement sent directly on
+`transaction.client` is queued behind `BEGIN` and can still reach PostgreSQL when `BEGIN` fails or
+reports `25001`, so send writes through the query function.
 
 If a caller-managed resource's `commit()` fails, disposal makes one compensating `ROLLBACK` attempt
 without releasing the client and preserves the commit error. Explicit resource rollback failures,
