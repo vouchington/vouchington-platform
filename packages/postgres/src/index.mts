@@ -32,7 +32,16 @@ export {
   resolveCursorOptionsFromQueryOptions,
 } from './bounded-cursor-api.mts'
 export type { BoundedCursorOptions, CursorRunResult } from './bounded-cursor-api.mts'
-export { isUniqueViolation } from './unique-violation.mts'
+export {
+  isDeadlockDetected,
+  isForeignKeyViolation,
+  isLockNotAvailable,
+  isSerializationFailure,
+  isUniqueViolation,
+} from './sqlstate-errors.mts'
+export type { SqlstateError } from './sqlstate-errors.mts'
+export { executeHandlerWithKeysetPages, readKeysetPages } from './keyset-pages.mts'
+export type { KeysetPagesOptions, KeysetPagesResult } from './keyset-pages.mts'
 export { createPostCommitActions } from './post-commit-actions.mts'
 export type {
   OwnableTransaction,
