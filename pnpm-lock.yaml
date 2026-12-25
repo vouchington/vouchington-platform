@@ -212,7 +212,7 @@ importers:
     dependencies:
       '@jongleberry/api-server':
         specifier: ^3.1.0
-        version: 3.1.1
+        version: 3.1.2
       ssrf-guard:
         specifier: ^2.3.0
         version: 2.3.0
@@ -396,7 +396,7 @@ importers:
     devDependencies:
       '@jongleberry/api-server':
         specifier: ^3.1.0
-        version: 3.1.1
+        version: 3.1.2
       valkyries:
         specifier: ^0.19.0
         version: 0.19.0
@@ -522,7 +522,7 @@ importers:
     dependencies:
       '@jongleberry/api-server':
         specifier: ^3.1.0
-        version: 3.1.1
+        version: 3.1.2
 
   packages/worker-runtime:
     devDependencies:
@@ -1187,8 +1187,8 @@ packages:
   '@isaacs/nonrecursive-glob-match@1.1.0':
     resolution: {integrity: sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw==}
 
-  '@jongleberry/api-server@3.1.1':
-    resolution: {integrity: sha512-A8zG+3X4rSiwoC5ijWzYQLDA7StLUk6jx9ti65cQLCtMPw/9SO9NPS77L/2wFxi6VSPGSeZshxktItna0UM/6Q==}
+  '@jongleberry/api-server@3.1.2':
+    resolution: {integrity: sha512-AOnJBvdVzFBxfzswllqP/nF1sDJGejCGg1n99HZW+8zyq5OLFPyihXceorq21mILq0sLbRz7ZHOkJTH+34zBug==}
     engines: {node: '>=24.0.0'}
 
   '@jongleberry/vurst-html-darwin-arm64@0.8.0':
@@ -4841,7 +4841,7 @@ snapshots:
 
   '@isaacs/nonrecursive-glob-match@1.1.0': {}
 
-  '@jongleberry/api-server@3.1.1':
+  '@jongleberry/api-server@3.1.2':
     dependencies:
       bytes: 3.1.2
       compressible: 3.0.0
