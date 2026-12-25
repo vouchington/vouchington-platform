@@ -59,8 +59,8 @@ errors, including the dirty-connection error below, surface from the first state
 
 A pooled connection released while its transaction was still open is never reused silently. When an
 owned transaction's `BEGIN` reports that a transaction is already in progress (SQLSTATE `25001`),
-the first statement rejects without exposing its result, every later call rejects, and the
-connection is destroyed, which rolls back the abandoned work. This check adds no round trip, but it
+the first statement rejects without being sent, every later call rejects, and the connection is
+destroyed, which rolls back the abandoned work. This check adds no round trip, but it
 relies on the WARNING reaching the client, so keep `client_min_messages` at `warning` or lower.
 
 If a caller-managed resource's `commit()` fails, disposal makes one compensating `ROLLBACK` attempt
