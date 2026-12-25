@@ -1,3 +1,4 @@
+import { isDeadlockDetected, isLockNotAvailable } from '../sqlstate-errors.mts'
 import { runConfigDrivenStatementsInTransaction } from './config-driven-statements.mts'
 import type { ConfigDrivenTarget } from './config-driven-statements.mts'
 import { getFilesFromFolder, readMigrationFile } from './files.mts'
@@ -17,18 +18,11 @@ export interface RunConfigDrivenOptions {
   reportError?: (error: Error) => void
 }
 
-const DEADLOCK_SQLSTATE = '40P01'
-const LOCK_TIMEOUT_SQLSTATE = '55P03'
 const RETRY_DELAY_MS = 1000
 const MAX_RETRY_DELAY_MS = 5000
 
 function isRetryable(error: unknown): error is { code: string } {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    (error.code === DEADLOCK_SQLSTATE || error.code === LOCK_TIMEOUT_SQLSTATE)
-  )
+  return isDeadlockDetected(error) || isLockNotAvailable(error)
 }
 
 function defaultWaitForRetry(attempt: number): Promise<void> {
