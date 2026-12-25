@@ -3,9 +3,6 @@ import { readFileSync } from 'node:fs'
 
 import { describe, expect, it } from 'vitest'
 
-const machineContract =
-  'https://github.com/vouchington/vouchington-machines/blob/main/docs/agent-config.md'
-
 const repoRegistrations = [
   '.mcp.json',
   '.claude/settings.json',
@@ -66,10 +63,9 @@ describe('Agent Blackboard host configuration', () => {
     }
   })
 
-  it('defers host configuration to the machine ownership contract', () => {
+  it('leaves host configuration to the host setup', () => {
     for (const path of ['.claude/README.md', '.codex/README.md']) {
       const instructions = readFileSync(path, 'utf8')
-      expect(instructions).toContain(machineContract)
       expect(instructions).toMatch(/`agent-blackboard` plugin and the\s+`agent-journaling` skills/u)
       expect(instructions).not.toMatch(/`vouchington-tooling` MCP server/u)
     }
