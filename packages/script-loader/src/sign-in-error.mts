@@ -1,6 +1,14 @@
-export type SignInErrorCode = 'login_in_progress' | 'not_loaded' | 'provider_error'
+export type SignInErrorCode =
+  | 'login_in_progress'
+  | 'not_completed'
+  | 'not_loaded'
+  | 'permission_denied'
+  | 'provider_error'
 
-/** A sign-in that failed. One the person cancelled rejects with `OAuthCancelledError` instead. */
+/**
+ * A sign-in that failed. One the person cancelled with Google or Apple rejects with
+ * `OAuthCancelledError` instead; Facebook does not say whether they did.
+ */
 export class SignInError extends Error {
   readonly code: SignInErrorCode
 

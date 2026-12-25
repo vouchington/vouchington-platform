@@ -1,7 +1,7 @@
 {
   "name": "@vouchington/script-loader",
   "version": "0.2.0",
-  "description": "Shared browser script loader, with Cloudflare Turnstile and Google and Apple sign-in hooks.",
+  "description": "Shared browser script loader, with Cloudflare Turnstile, reCAPTCHA Enterprise, and Google, Apple, and Facebook sign-in hooks.",
   "homepage": "https://github.com/vouchington/vouchington-platform/tree/main/packages/script-loader#readme",
   "license": "MIT",
   "author": "Jonathan Ong",
@@ -38,6 +38,16 @@
       "types": "./dist/apple-sign-in.d.mts",
       "import": "./dist/apple-sign-in.mjs",
       "default": "./dist/apple-sign-in.mjs"
+    },
+    "./facebook-sign-in": {
+      "types": "./dist/facebook-sign-in.d.mts",
+      "import": "./dist/facebook-sign-in.mjs",
+      "default": "./dist/facebook-sign-in.mjs"
+    },
+    "./recaptcha": {
+      "types": "./dist/recaptcha.d.mts",
+      "import": "./dist/recaptcha.mjs",
+      "default": "./dist/recaptcha.mjs"
     },
     "./testing": {
       "types": "./dist/testing.d.mts",

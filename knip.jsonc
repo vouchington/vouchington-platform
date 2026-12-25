@@ -166,7 +166,9 @@
       "entry": [
         "src/index.mts!",
         "src/turnstile.mts!",
+        "src/facebook-sign-in.mts!",
         "src/google-sign-in.mts!",
+        "src/recaptcha.mts!",
         "src/apple-sign-in.mts!",
         "src/testing.mts!",
       ],
