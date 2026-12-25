@@ -55,8 +55,12 @@
     "build": "tsc --project tsconfig.build.json",
     "prepack": "pnpm run build"
   },
+  "dependencies": {
+    "@vouchington/utils": "^0.16.0"
+  },
   "devDependencies": {
     "@aws-sdk/client-sqs": "^3.1165.0",
+    "@glidemq/speedkey": "^0.4.2",
     "glide-mq": "^0.20.0",
     "vitest": "^5.1.0"
   },
