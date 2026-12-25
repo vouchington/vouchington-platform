@@ -54,7 +54,7 @@ client). Tests use fakes and recorded-shape fixtures only; no live provider call
 
 ## `@vouchington/ai/openai`
 
-Pure OpenAI/OpenRouter Responses error semantics (`openai` is an optional peer).
+OpenAI/OpenRouter Responses errors, retries, and streams (`openai` is an optional peer).
 
 - `OpenAIResponseNotCompletedError`, `OpenAIResponseStreamIterationError`, `validateCompletedResponse`,
   `computeOutputText`: a non-completed response keeps its usage for the ledger.
@@ -68,6 +68,14 @@ Pure OpenAI/OpenRouter Responses error semantics (`openai` is an optional peer).
   `isOpenAIMissingPreviousResponseError`, `isOpenAINotFoundError`,
   `shouldLatchUnknownBilledOpenAIAttempt`, `describeOpenAIUpstreamFailure`.
 - `getOpenAIRetryAfterMs(error, fallbackMs)`.
+- `createOpenAICompatibleResponseWithRetries(createResponse, params, options, { priorAttempts, beforeAttempt })`:
+  creates a response through an injected function, and retries only an unbilled flex-capacity
+  rejection. `beforeAttempt` is awaited before every physical request, and a rejection prevents that
+  request, so a spend cap can be checked there. `createResponse` receives `maxRetries: 0` and must pass
+  it to the SDK, or the SDK sends requests that `beforeAttempt` never saw.
+- `streamOpenAIResponseEvents(stream, { onResponseId, signal })`: yields text deltas and returns the
+  completed response. Pass the request's `signal`: the SDK ends an aborted stream without an error,
+  which otherwise looks like a stream that the provider cut short.
 - `getOpenAIFlexFallback(params, error)` returns the default-tier resend params and trigger, or null.
   Resending (and re-checking spend caps first) is the application's call; `toOpenRouterModel` maps names.
 
