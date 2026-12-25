@@ -112,7 +112,7 @@ describe('pnpm provisioning', () => {
       'ci.yml valkey',
       'ci.yml test',
       'ci.yml actionlint',
-      'release-first-party.yml dispatch',
+      'release-first-party.yml pick',
       'release.yml release',
     ])
   })
