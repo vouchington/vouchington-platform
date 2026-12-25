@@ -46,7 +46,10 @@ export interface UseTurnstileOptions {
 
 export interface UseTurnstileReturn {
   ref: (node: HTMLDivElement | null) => void
-  /** Asks for a new token, and clears a widget error. */
+  /**
+   * Asks for a new token, and clears a widget error. Does nothing when the widget could not be
+   * created: `isError` then stays true until the component mounts again or an option changes.
+   */
   reset: () => void
   /** The script did not load, or the widget failed. */
   isError: boolean

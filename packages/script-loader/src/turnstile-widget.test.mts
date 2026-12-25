@@ -62,6 +62,9 @@ describe('useTurnstile widget', () => {
   it('reports a widget that could not render until one does', () => {
     const { result, rerender, turnstile } = renderWidget()
     expect(result.current.isError).toBe(true)
+    act(() => result.current.reset())
+    expect(result.current.isError).toBe(true)
+    expect(turnstile.render).toHaveBeenCalledOnce()
 
     turnstile.render.mockReturnValue('widget')
     rerender({ siteKey: 'other' })

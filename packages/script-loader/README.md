@@ -15,7 +15,8 @@ failed URL may be requested again). Hooks share one `<script>` tag per `src`.
 
 `useTurnstile({ siteKey, onSuccess, onExpire, onError, action, appearance, enabled, scriptSrc })`
 returns `{ ref, reset, isError }`. `isError` covers a script that did not load and a widget that
-failed; `reset`, a new token, or a new widget clears a widget error. `action` names the operation, and
+failed; `reset`, a new token, or a new widget clears a widget error. `reset` cannot help when the
+widget could not be created, so mount the component again. `action` names the operation, and
 Cloudflare returns it when the server verifies the token. `enabled: false` loads nothing. `scriptSrc`
 defaults to `TURNSTILE_SCRIPT_SRC`. The application supplies the site key and callbacks. This module declares
 `window.turnstile`.
