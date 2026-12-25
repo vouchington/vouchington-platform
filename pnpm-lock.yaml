@@ -172,7 +172,7 @@ importers:
   packages/embeds:
     dependencies:
       '@vouchington/crawler-html':
-        specifier: ^0.0.1
+        specifier: ^0.1.0
         version: link:../crawler-html
       '@vouchington/http-transport':
         specifier: ^0.2.0

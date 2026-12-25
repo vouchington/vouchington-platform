@@ -1,13 +1,20 @@
 {
-  "changedManifests": ["packages/rate-limit/package.json"],
+  "changedManifests": ["packages/crawler-html/package.json", "packages/embeds/package.json"],
   "releases": [
     {
       "bump": "minor",
-      "directory": "rate-limit",
-      "fromVersion": "0.6.0",
-      "name": "@vouchington/rate-limit",
-      "toVersion": "0.7.0"
+      "directory": "crawler-html",
+      "fromVersion": "0.0.1",
+      "name": "@vouchington/crawler-html",
+      "toVersion": "0.1.0"
+    },
+    {
+      "bump": "minor",
+      "directory": "embeds",
+      "fromVersion": "0.2.0",
+      "name": "@vouchington/embeds",
+      "toVersion": "0.3.0"
     }
   ],
-  "selectedPackage": "@vouchington/rate-limit"
+  "selectedPackage": "@vouchington/crawler-html"
 }
