@@ -1,4 +1,4 @@
-import { parseRetryAfter, readHeader } from '../providers/http.mts'
+import { readOpenAIRetryAfter } from '../providers/http.mts'
 import { isOpenAIFlexResourceUnavailableError } from './classify.mts'
 
 const DEFAULT_MAX_RETRIES = 2
@@ -66,12 +66,7 @@ export async function createOpenAICompatibleResponseWithRetries<
 }
 
 function getRetryDelayMs(error: unknown, attempt: number): number {
-  const { headers } = error as { headers?: unknown }
-  const retryAfterMs = readHeader(headers, 'retry-after-ms')?.trim()
-  const requested =
-    retryAfterMs && /^\d+(\.\d+)?$/.test(retryAfterMs)
-      ? Number(retryAfterMs)
-      : parseRetryAfter(readHeader(headers, 'retry-after'))
+  const requested = readOpenAIRetryAfter((error as { headers?: unknown }).headers)
   if (requested !== null) return Math.min(requested, MAX_RETRY_DELAY_MS)
   const backoff = Math.min(INITIAL_RETRY_DELAY_MS * 2 ** (attempt - 1), MAX_RETRY_DELAY_MS)
   return Math.floor(backoff * (0.75 + Math.random() * 0.25))

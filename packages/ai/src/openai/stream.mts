@@ -21,8 +21,8 @@ export interface StreamOpenAIResponseOptions {
  * streamed, the text of the completed response is yielded once.
  *
  * A failed or incomplete response throws `OpenAIResponseNotCompletedError` with its usage. A stream
- * that breaks throws `OpenAIResponseStreamIterationError`, which says whether text had already
- * reached the caller. A cancellation or timeout is thrown unchanged.
+ * that breaks or stops early throws `OpenAIResponseStreamIterationError`, which says whether text had
+ * already reached the caller. A cancellation or timeout is thrown unchanged.
  */
 export async function* streamOpenAIResponseEvents(
   stream: AsyncIterable<ResponseStreamEvent>,
@@ -48,7 +48,8 @@ export async function* streamOpenAIResponseEvents(
     }
   }
   signal?.throwIfAborted()
-  throw new Error('OpenAI response stream ended without a terminal response')
+  const cause = new Error('The stream ended without a terminal response')
+  throw new OpenAIResponseStreamIterationError(emittedTextDelta, { cause })
 }
 
 /** Wraps only what the stream throws, never an error of the code that consumes it. */

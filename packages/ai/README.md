@@ -1,9 +1,9 @@
 # @vouchington/ai
 
 Provider-neutral model-call primitives. Subpath-only (there is no root export). Prompts, models,
-price tables, budgets, transports, persistence, retries, and spend caps are all injected by the
-application. This package ships pure functions, builders, parsers, validators, and typed errors; it
-never loops, retries, or sequences steps. `@anthropic-ai/sdk` is a peer dependency (the app owns the
+price tables, budgets, transports, persistence, and spend caps are all injected by the application.
+This package ships functions, builders, parsers, validators, and typed errors. Its only retry loop is
+`createOpenAICompatibleResponseWithRetries`. `@anthropic-ai/sdk` is a peer dependency (the app owns the
 client). Tests use fakes and recorded-shape fixtures only; no live provider call runs in CI.
 
 ## `@vouchington/ai/providers`
@@ -67,7 +67,7 @@ OpenAI/OpenRouter Responses errors, retries, and streams (`openai` is an optiona
   `isOpenAIFlexCapacityFailedResponseError`, `isExplicitClientCancelError`,
   `isOpenAIMissingPreviousResponseError`, `isOpenAINotFoundError`,
   `shouldLatchUnknownBilledOpenAIAttempt`, `describeOpenAIUpstreamFailure`.
-- `getOpenAIRetryAfterMs(error, fallbackMs)`.
+- `getOpenAIRetryAfterMs(error, fallbackMs)`: from `retry-after-ms`, else `Retry-After`.
 - `createOpenAICompatibleResponseWithRetries(createResponse, params, options, { priorAttempts, beforeAttempt })`:
   creates a response through an injected function, and retries only an unbilled flex-capacity
   rejection. `beforeAttempt` is awaited before every physical request, and a rejection prevents that
@@ -75,7 +75,8 @@ OpenAI/OpenRouter Responses errors, retries, and streams (`openai` is an optiona
   it to the SDK, or the SDK sends requests that `beforeAttempt` never saw.
 - `streamOpenAIResponseEvents(stream, { onResponseId, signal })`: yields text deltas and returns the
   completed response. Pass the request's `signal`: the SDK ends an aborted stream without an error,
-  which otherwise looks like a stream that the provider cut short.
+  which otherwise looks like a stream that the provider cut short
+  (`OpenAIResponseStreamIterationError`).
 - `getOpenAIFlexFallback(params, error)` returns the default-tier resend params and trigger, or null.
   Resending (and re-checking spend caps first) is the application's call; `toOpenRouterModel` maps names.
 

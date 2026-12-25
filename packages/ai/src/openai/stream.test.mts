@@ -98,10 +98,16 @@ describe('streamOpenAIResponseEvents', () => {
 
   it('tells an aborted stream from one that the provider cut short', async () => {
     const reason = new Error('caller left')
-    const cutShort = 'OpenAI response stream ended without a terminal response'
+    const name = 'OpenAIResponseStreamIterationError'
     const { signal } = new AbortController()
-    await expect(read(streamOf([created]), { signal })).rejects.toThrow(cutShort)
-    await expect(read(streamOf([created]))).rejects.toThrow(cutShort)
+    await expect(read(streamOf([created]), { signal })).rejects.toMatchObject({
+      name,
+      emittedTextDelta: false,
+    })
+    await expect(read(streamOf([created, delta('he')]))).rejects.toMatchObject({
+      name,
+      emittedTextDelta: true,
+    })
     await expect(read(streamOf([created]), { signal: AbortSignal.abort(reason) })).rejects.toBe(
       reason,
     )
