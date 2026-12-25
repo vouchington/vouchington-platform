@@ -2,7 +2,10 @@ export type KeysetPagesOptions<Row> = {
   batchSize: number
   /** The most rows one run hands to `handler`. */
   maxRows: number
-  /** Read at most `limit` rows that sort after `after`, or the first rows when it is undefined. */
+  /**
+   * Read the next `limit` rows that sort after `after`, or the first rows when it is undefined.
+   * A page shorter than `limit` ends the walk, so return fewer only when no more rows remain.
+   */
   readPage: (after: Row | undefined, limit: number) => Promise<Row[]>
   handler: (rows: Row[]) => Promise<void>
 }

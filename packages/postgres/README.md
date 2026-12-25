@@ -216,9 +216,11 @@ With constraint names, the first two match only a violation of one of them.
 ## Keyset pages
 
 `executeHandlerWithKeysetPages({ batchSize, maxRows, readPage, handler })` walks a table in batches
-without holding a connection while `handler` works. `readPage(after, limit)` returns at most `limit`
-rows that sort after `after`, ordered by a unique key. It resolves to `{ hasMore, lastRow? }`: when
-`hasMore` is true, `maxRows` was reached, and `lastRow` is where the next run starts.
+without holding a connection while `handler` works. `readPage(after, limit)` returns the next `limit`
+rows that sort after `after`, ordered by a unique key. A shorter page ends the walk, so return fewer
+rows only when no more remain; `limit` can be `batchSize + 1`. The walk resolves to
+`{ hasMore, lastRow? }`: when `hasMore` is true, `maxRows` was reached, and `lastRow` is where the
+next run starts.
 `readKeysetPages` is the same walk as an async generator.
 
 ## Config-driven migrations
