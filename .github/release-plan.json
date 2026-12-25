@@ -1,13 +1,13 @@
 {
-  "changedManifests": ["packages/aws/package.json"],
+  "changedManifests": ["packages/script-loader/package.json"],
   "releases": [
     {
       "bump": "minor",
-      "directory": "aws",
-      "fromVersion": "0.2.1",
-      "name": "@vouchington/aws",
+      "directory": "script-loader",
+      "fromVersion": "0.2.0",
+      "name": "@vouchington/script-loader",
       "toVersion": "0.3.0"
     }
   ],
-  "selectedPackage": "@vouchington/aws"
+  "selectedPackage": "@vouchington/script-loader"
 }
