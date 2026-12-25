@@ -1,13 +1,13 @@
 {
-  "changedManifests": ["packages/browser-crawl/package.json"],
+  "changedManifests": ["packages/postgres/package.json"],
   "releases": [
     {
-      "bump": "minor",
-      "directory": "browser-crawl",
-      "fromVersion": "0.0.1",
-      "name": "@vouchington/browser-crawl",
-      "toVersion": "0.1.0"
+      "bump": "patch",
+      "directory": "postgres",
+      "fromVersion": "0.10.0",
+      "name": "@vouchington/postgres",
+      "toVersion": "0.10.1"
     }
   ],
-  "selectedPackage": "@vouchington/browser-crawl"
+  "selectedPackage": "@vouchington/postgres"
 }
