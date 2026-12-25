@@ -105,6 +105,8 @@ describe('runtime package manifests', () => {
       './turnstile',
       './google-sign-in',
       './apple-sign-in',
+      './facebook-sign-in',
+      './recaptcha',
       './testing',
     ])
     expect(Object.keys(manifest.dependencies ?? {})).toEqual(['@vouchington/utils'])

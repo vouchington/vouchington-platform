@@ -64,9 +64,11 @@ describe('useTurnstile', () => {
 
     rerender({ onSuccess: second })
     const options = renderOptions(turnstile)
-    options.callback?.('token')
-    options['expired-callback']?.()
-    options['error-callback']?.()
+    act(() => {
+      options.callback?.('token')
+      options['expired-callback']?.()
+      options['error-callback']?.()
+    })
 
     expect(first).not.toHaveBeenCalled()
     expect(second).toHaveBeenCalledWith('token')
@@ -220,7 +222,7 @@ describe('useTurnstile', () => {
     const options = renderOptions(turnstile)
 
     expect(() => options['expired-callback']?.()).not.toThrow()
-    expect(() => options['error-callback']?.()).not.toThrow()
+    expect(() => act(() => options['error-callback']?.())).not.toThrow()
   })
 
   it('reports onError and skips cleanup when render returns no widget id', () => {
