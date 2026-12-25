@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render, renderHook } from '@testing-library/react'
-import { createElement as h } from 'react'
+import { createElement as h, type ComponentProps, type FocusEventHandler } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { useReturnFocus, type UseReturnFocusOptions } from './index.mts'
@@ -55,6 +55,17 @@ describe('useReturnFocus', () => {
     handlers.onOpenAutoFocus(autoFocusEvent())
     handlers.onCloseAutoFocus(autoFocusEvent())
     expect(document.activeElement).toBe(other)
+  })
+
+  it("accepts and returns the handlers of the content's own element type", () => {
+    const seen = vi.fn<(align: string) => void>()
+    const onFocusCapture: FocusEventHandler<HTMLDivElement> = (event) =>
+      seen(event.currentTarget.align)
+    const { result } = renderHook(() => useReturnFocus({ onFocusCapture }))
+    const props: ComponentProps<'div'> = { onFocusCapture: result.current.onFocusCapture }
+    const dialog = render(h('div', { ...props, align: 'left' }, h('input')))
+    dialog.container.querySelector('input')?.focus()
+    expect(seen).toHaveBeenCalledExactlyOnceWith('left')
   })
 
   it('calls the open handler of the dialog', () => {

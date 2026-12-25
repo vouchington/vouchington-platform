@@ -12,8 +12,8 @@ import {
 
 export interface RowTarget {
   rowId: string
-  /** CSS selector, inside the row, of the element to return to. */
-  selector: string
+  /** CSS selector, inside the row, of the element to return to, or several in order of preference. */
+  selector: string | readonly string[]
 }
 
 export interface UseRowFocusOptions {
@@ -95,7 +95,7 @@ export function useRowFocus<Container extends HTMLElement = HTMLDivElement>({
     const lost = !focused || focused === document.body || pressed
     const target = row
       ? findTarget(row, selector)
-      : container.current.querySelector<HTMLElement>('[data-focus-fallback]')
+      : container.current.querySelector<HTMLElement>('[data-focus-fallback]:not(:disabled)')
     if (lost && !target) return
     wanted.current = null
     if (lost) target?.focus()

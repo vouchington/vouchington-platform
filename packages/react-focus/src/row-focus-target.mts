@@ -1,4 +1,5 @@
-export const FIELD = 'input:not(:disabled), textarea:not(:disabled), button:not(:disabled)'
+export const FIELD =
+  'input:not(:disabled, [type="hidden"]), textarea:not(:disabled), select:not(:disabled), [role="combobox"]:not(:disabled)'
 // Never the button that confirms a removal: one more Enter would remove a row nobody chose.
 export const BUTTON = 'button:not(:disabled):not([data-focus-confirm])'
 export const CONFIRM = '[data-focus-confirm]'
@@ -47,12 +48,17 @@ export function isOutsideButton(container: HTMLElement | null, element: Element)
   )
 }
 
-/** The element to focus in a row: the marked one, else the wanted one, else any button. */
-export function findTarget(row: HTMLElement, selector: string) {
+/**
+ * The element to focus in a row: a marked row itself, else for `BUTTON` the marked button, else the
+ * first selector that matches, else any button.
+ */
+export function findTarget(row: HTMLElement, selector: string | readonly string[]) {
   if (row.matches(RETURN)) return row
-  return (
-    (selector === BUTTON && row.querySelector<HTMLElement>(RETURN)) ||
-    row.querySelector<HTMLElement>(selector) ||
-    row.querySelector<HTMLElement>(BUTTON)
-  )
+  // One at a time: a single query for them all would return the first match on the page.
+  const selectors = selector === BUTTON ? [RETURN, BUTTON] : [selector, BUTTON].flat()
+  for (const candidate of selectors) {
+    const target = row.querySelector<HTMLElement>(candidate)
+    if (target) return target
+  }
+  return null
 }

@@ -12,7 +12,13 @@ const focused = () => document.activeElement?.id || document.activeElement?.tagN
 function Removable({ rows, actingOn }: { rows: string[]; actingOn: string | null }) {
   const ref = useRemovalFocus(actingOn)
   const elements = rows.map((id) =>
-    h('div', { key: id, 'data-focus-row': id }, h('button', { id })),
+    h(
+      'div',
+      { key: id, 'data-focus-row': id },
+      h('button', { id: `${id}-confirm`, 'data-focus-confirm': true }),
+      h('button', { id: `${id}-move` }),
+      h('button', { id, 'data-focus-return': true }),
+    ),
   )
   return h('div', { ref }, elements)
 }
@@ -27,6 +33,12 @@ describe('useRemovalFocus', () => {
     expect(focused()).toBe('a')
     view.rerender(h(Removable, { rows: ['b'], actingOn: null }))
     expect(focused()).toBe('b')
+  })
+
+  it('returns to the marked button when the request leaves its row', () => {
+    const view = render(h(Removable, { rows: ['a'], actingOn: 'a' }))
+    view.rerender(h(Removable, { rows: ['a'], actingOn: null }))
+    expect(focused()).toBe('a')
   })
 })
 
@@ -88,6 +100,20 @@ describe('useActionFocus', () => {
       await ended
     })
     expect(focused()).toBe(expected)
+  })
+
+  it('prefers the pressed button to a fallback that comes first in the row', async () => {
+    const actions = showActions('first')
+    const request = Promise.withResolvers<void>()
+    let ended: Promise<void> | undefined
+    act(() => {
+      ended = actions.run('a', 'retry', () => request.promise)
+    })
+    await act(async () => {
+      request.resolve()
+      await ended
+    })
+    expect(focused()).toBe('a-retry')
   })
 
   it('returns to the row pressed last when two actions overlap', async () => {

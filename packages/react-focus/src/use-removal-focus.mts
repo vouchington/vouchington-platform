@@ -1,4 +1,5 @@
 import type { RefObject } from 'react'
+import { BUTTON } from './row-focus-target.mts'
 import { useRowFocus } from './use-row-focus.mts'
 
 /**
@@ -11,6 +12,6 @@ export function useRemovalFocus<Container extends HTMLElement = HTMLDivElement>(
   return useRowFocus<Container>({
     editingId: null,
     confirmingId: null,
-    acting: actingOn ? { rowId: actingOn, selector: 'button:not(:disabled)' } : null,
+    acting: actingOn ? { rowId: actingOn, selector: BUTTON } : null,
   })
 }

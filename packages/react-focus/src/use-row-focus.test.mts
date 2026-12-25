@@ -61,6 +61,25 @@ describe('useRowFocus', () => {
     expect(focused()).toBe('field')
   })
 
+  it.each<[string, ReactNode[], string]>([
+    [
+      'a field that comes after a button and a hidden input',
+      [
+        button('close'),
+        h('input', { key: 'csrf', type: 'hidden' }),
+        h('input', { key: 'f', id: 'f' }),
+      ],
+      'f',
+    ],
+    ['a select', [button('close'), h('select', { key: 's', id: 's' })], 's'],
+    ['a button when there is no field', [button('close'), button('upload')], 'close'],
+  ])('opens an edited row on %s', (_, form, expected) => {
+    const update = show({ rows: { a: button('edit') } })
+    get('edit').focus()
+    update({ state: { editingId: 'a' }, rows: { a: form } })
+    expect(focused()).toBe(expected)
+  })
+
   it('moves to the confirmation, and back when it is cancelled', () => {
     const update = show({ rows: { a: button('remove') } })
     get('remove').focus()
@@ -150,6 +169,17 @@ describe('useRowFocus', () => {
     const update = show({ after, rows, state: { editingId: 'filtered-out' } })
     update({ after, rows })
     expect(focused()).toBe('fallback')
+  })
+
+  it('waits for a fallback that is still disabled', () => {
+    const after = (disabled: boolean) => button('add', { 'data-focus-fallback': true, disabled })
+    const update = show({ after: after(true), rows: { a: button('a') } })
+    get('a').focus()
+    update({ after: after(true), rows: { a: button('a') }, state: { confirmingId: 'a' } })
+    update({ after: after(true), rows: {} })
+    expect(focused()).toBe('BODY')
+    update({ after: after(false), rows: {} })
+    expect(focused()).toBe('add')
   })
 
   it('waits for the list to be on the page', () => {

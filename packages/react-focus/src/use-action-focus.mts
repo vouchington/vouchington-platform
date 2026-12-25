@@ -30,10 +30,7 @@ export function useActionFocus<Container extends HTMLElement = HTMLDivElement>({
   async function runAction(rowId: string, button: string, action: () => Promise<unknown>) {
     const pressed = {
       rowId,
-      selector: [button, fallbackAction]
-        .filter((name) => name !== undefined)
-        .map(actionSelector)
-        .join(', '),
+      selector: [button, fallbackAction].filter((name) => name !== undefined).map(actionSelector),
     }
     setActing(pressed)
     try {

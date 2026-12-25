@@ -1,14 +1,16 @@
 import { useRef, type FocusEvent } from 'react'
 
-export interface ReturnFocusHandlers {
+export interface ReturnFocusHandlers<Content extends HTMLElement = HTMLElement> {
   onOpenAutoFocus: (event: Event) => void
   onCloseAutoFocus: (event: Event) => void
-  onFocusCapture: (event: FocusEvent<HTMLElement>) => void
+  onFocusCapture: (event: FocusEvent<Content>) => void
 }
 
 /** The dialog's own handlers, which run as well. */
-export type UseReturnFocusOptions = {
-  [Name in keyof ReturnFocusHandlers]?: ReturnFocusHandlers[Name] | undefined
+export interface UseReturnFocusOptions<Content extends HTMLElement = HTMLElement> {
+  onOpenAutoFocus?: ReturnFocusHandlers['onOpenAutoFocus'] | undefined
+  onCloseAutoFocus?: ReturnFocusHandlers['onCloseAutoFocus'] | undefined
+  onFocusCapture?: ReturnFocusHandlers<Content>['onFocusCapture'] | undefined
 }
 
 /**
@@ -20,11 +22,11 @@ export type UseReturnFocusOptions = {
  * A dialog can focus its own field in an effect, before Radix looks for one, and Radix then skips
  * `onOpenAutoFocus`. The first focus that enters the dialog still names the element it left.
  */
-export function useReturnFocus({
+export function useReturnFocus<Content extends HTMLElement = HTMLElement>({
   onOpenAutoFocus,
   onCloseAutoFocus,
   onFocusCapture,
-}: UseReturnFocusOptions = {}): ReturnFocusHandlers {
+}: UseReturnFocusOptions<Content> = {}): ReturnFocusHandlers<Content> {
   // Undefined until the dialog takes the focus, and null when nothing had it before.
   const opener = useRef<HTMLElement | null | undefined>(undefined)
 
