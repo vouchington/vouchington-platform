@@ -1,13 +1,13 @@
 {
-  "changedManifests": ["packages/worker-runtime/package.json"],
+  "changedManifests": ["packages/ai/package.json"],
   "releases": [
     {
       "bump": "minor",
-      "directory": "worker-runtime",
-      "fromVersion": "0.3.2",
-      "name": "@vouchington/worker-runtime",
-      "toVersion": "0.4.0"
+      "directory": "ai",
+      "fromVersion": "0.6.0",
+      "name": "@vouchington/ai",
+      "toVersion": "0.7.0"
     }
   ],
-  "selectedPackage": "@vouchington/worker-runtime"
+  "selectedPackage": "@vouchington/ai"
 }
