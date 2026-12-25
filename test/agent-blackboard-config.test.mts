@@ -63,7 +63,7 @@ describe('Agent Blackboard host configuration', () => {
     }
   })
 
-  it('leaves host configuration to the host setup', () => {
+  it('names the journaling plugin and skills in the harness READMEs', () => {
     for (const path of ['.claude/README.md', '.codex/README.md']) {
       const instructions = readFileSync(path, 'utf8')
       expect(instructions).toMatch(/`agent-blackboard` plugin and the\s+`agent-journaling` skills/u)
