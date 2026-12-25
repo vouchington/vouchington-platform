@@ -46,7 +46,8 @@ export type EnqueueBulkReactivatingFinished = <TInput, TJob extends Pick<Job, 'i
  * input waits for the caller's next pass. A waiting, prioritized, delayed, or active job is never
  * touched. Lookups run one at a time, so the caller bounds the size of `inputs`.
  *
- * When a record cannot be read or rebuilt, it stays, the other inputs are still added, and then the
+ * A record that cannot be rebuilt stays, the other inputs are still added, and then the call
+ * rejects. A failed lookup stops the pass: only the ids already freed are added again before the
  * call rejects. If the second add itself fails, the data of the records it replaces is lost.
  */
 export function createFinishedJobReactivation(

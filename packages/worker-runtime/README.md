@@ -125,6 +125,7 @@ for as long as the record is retained. Live jobs are never touched, and a concur
 `acquireTerminalJobRemoval`) and its `close`. Pass `reactivatedInput` to rebuild an input from the
 finished job's data, which must be GlideMQ's default JSON (no custom `serializer` or `compression`).
 A record that cannot be rebuilt stays, the other inputs are still added, and then the call rejects.
+A failed lookup stops the pass: only the ids already freed are added again before the call rejects.
 If that second add fails, the data of the records it replaces is lost.
 
 `getQueueStats(queue, name)`, `getAllQueueStats(queues)` (sorted by name), and
