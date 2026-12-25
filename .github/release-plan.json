@@ -1,13 +1,13 @@
 {
-  "changedManifests": ["packages/ai/package.json"],
+  "changedManifests": ["packages/aws/package.json"],
   "releases": [
     {
       "bump": "minor",
-      "directory": "ai",
-      "fromVersion": "0.6.0",
-      "name": "@vouchington/ai",
-      "toVersion": "0.7.0"
+      "directory": "aws",
+      "fromVersion": "0.2.1",
+      "name": "@vouchington/aws",
+      "toVersion": "0.3.0"
     }
   ],
-  "selectedPackage": "@vouchington/ai"
+  "selectedPackage": "@vouchington/aws"
 }
