@@ -43,6 +43,27 @@ describe('measureAndSerializePage', () => {
     })
   })
 
+  it('returns rendered body text truncated to whole characters only when asked', () => {
+    const body = element('BODY', [text('ab😀cd')])
+    body.innerText = 'ab😀cd'
+    const root = element('HTML', [body])
+    root.outerHTML = '<html><body>ab😀cd</body></html>'
+    vi.stubGlobal('document', { documentElement: root })
+    const limits = { maxHtmlBytes: 1024, maxTitleBytes: 1024 }
+
+    expect(measureAndSerializePage(limits)).not.toHaveProperty('text')
+    expect(measureAndSerializePage({ ...limits, maxTextBytes: 5 }).text).toBe('ab')
+    expect(measureAndSerializePage({ ...limits, maxTextBytes: 6 }).text).toBe('ab😀')
+    expect(
+      measureAndSerializePage({ ...limits, maxHtmlBytes: 1, maxTextBytes: 1024 }),
+    ).toMatchObject({ text: 'ab😀cd' })
+    expect(
+      measureAndSerializePage({ ...limits, maxTextBytes: 1024, maxTraversalWork: 3 }),
+    ).not.toHaveProperty('text')
+    vi.stubGlobal('document', { documentElement: element('svg') })
+    expect(measureAndSerializePage({ ...limits, maxTextBytes: 1024 }).text).toBe('')
+  })
+
   it('uses rendered body text semantics for whitespace and hidden descendants', () => {
     const hidden = element('DIV', [text('hidden content'.repeat(10))])
     const body = element('BODY', [text(' '.repeat(100)), hidden])

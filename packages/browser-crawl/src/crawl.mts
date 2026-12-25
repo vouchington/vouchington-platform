@@ -52,6 +52,7 @@ export async function crawlWithBrowser(request: BrowserCrawlRequest): Promise<Br
     const content = await page.evaluate(measureAndSerializePage, {
       maxContentLength: options.minContentLength,
       maxHtmlBytes: options.maxHtmlBytes,
+      ...(options.maxTextBytes === undefined ? {} : { maxTextBytes: options.maxTextBytes }),
       maxTitleBytes: options.maxTitleBytes,
       maxTraversalWork: options.maxTraversalWork,
     })
@@ -63,6 +64,7 @@ export async function crawlWithBrowser(request: BrowserCrawlRequest): Promise<Br
         content.title.trim().length > 0 || content.contentLength >= options.minContentLength,
       finalUrl: page.url(),
       ...(content.html === undefined ? {} : { html: content.html }),
+      ...(content.text === undefined ? {} : { text: content.text }),
     }
   } finally {
     await closeQuietly(page, options.onCleanupError)
@@ -74,6 +76,8 @@ export async function crawlWithBrowser(request: BrowserCrawlRequest): Promise<Br
 function normalizeRequest(request: BrowserCrawlRequest) {
   if (!request.url) throw new TypeError('url is required')
   if (!request.endpoint) throw new TypeError('endpoint is required')
+  // Validated but not defaulted: leaving it out keeps page text out of the result.
+  if (request.maxTextBytes !== undefined) positiveInteger(request.maxTextBytes, 1)
   return {
     ...request,
     navigationTimeoutMs: positiveInteger(

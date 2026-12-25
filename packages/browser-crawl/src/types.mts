@@ -7,6 +7,8 @@ export interface BrowserCrawlResult {
   contentLength: number
   finalUrl: string
   html?: string
+  /** Rendered body text (`innerText`). Present only when the request sets `maxTextBytes`. */
+  text?: string
 }
 
 export interface BrowserCrawlRequest {
@@ -18,6 +20,12 @@ export interface BrowserCrawlRequest {
   minContentLength?: number
   /** Omit `html` when the serialized document exceeds this many UTF-8 bytes. Default 4 MiB. */
   maxHtmlBytes?: number
+  /**
+   * Also return the rendered body text, truncated to this many UTF-8 bytes. Omitted by default, and
+   * when the DOM walk stops at `maxTraversalWork`. To keep text for pages over `maxHtmlBytes`, set
+   * `maxTraversalWork` well above it.
+   */
+  maxTextBytes?: number
   /** Truncate the title to this many UTF-8 bytes. Default 16 KiB. */
   maxTitleBytes?: number
   /**
