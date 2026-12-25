@@ -58,12 +58,12 @@ describe('useActionFocus', () => {
   afterEach(cleanup)
 
   it('returns to the pressed button, also when the action fails', async () => {
-    const { run } = showActions()
+    const actions = showActions()
     const failure = new Error('refused')
     const request = Promise.withResolvers<void>()
     let ended: Promise<void> | undefined
     act(() => {
-      ended = run('a', 'say "hi"', () => request.promise)
+      ended = actions.run('a', 'say "hi"', () => request.promise)
     })
     await act(async () => {
       request.reject(failure)
@@ -76,13 +76,13 @@ describe('useActionFocus', () => {
     ['retry', 'a-retry'],
     [undefined, 'a-first'],
   ])('with fallback %s, returns to %s when the pressed button is gone', async (name, expected) => {
-    const { run, update } = showActions(name)
+    const actions = showActions(name)
     const request = Promise.withResolvers<void>()
     let ended: Promise<void> | undefined
     act(() => {
-      ended = run('a', 'say "hi"', () => request.promise)
+      ended = actions.run('a', 'say "hi"', () => request.promise)
     })
-    update(['first', 'retry'])
+    actions.update(['first', 'retry'])
     await act(async () => {
       request.resolve()
       await ended
@@ -91,12 +91,12 @@ describe('useActionFocus', () => {
   })
 
   it('returns to the row pressed last when two actions overlap', async () => {
-    const { run } = showActions()
+    const actions = showActions()
     const first = Promise.withResolvers<void>()
     const second = Promise.withResolvers<void>()
     const runs: Promise<void>[] = []
-    act(() => void runs.push(run('a', 'retry', () => first.promise)))
-    act(() => void runs.push(run('b', 'retry', () => second.promise)))
+    act(() => void runs.push(actions.run('a', 'retry', () => first.promise)))
+    act(() => void runs.push(actions.run('b', 'retry', () => second.promise)))
     await act(async () => {
       first.resolve()
       await runs[0]

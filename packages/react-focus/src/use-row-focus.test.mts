@@ -74,7 +74,7 @@ describe('useRowFocus', () => {
   it('moves to the next row after a removal, then the previous one, then the fallback', () => {
     const after = h('p', { id: 'fallback', 'data-focus-fallback': true, tabIndex: -1 })
     const rowsOf = (ids: string) =>
-      Object.fromEntries([...ids].map((id) => [id, button(`button-${id}`)]))
+      Object.fromEntries(ids.split('').map((id) => [id, button(`button-${id}`)]))
     const update = show({ after, rows: rowsOf('abc') })
     const remove = (id: string, before: string, remaining: string) => {
       update({ after, rows: rowsOf(before), state: { confirmingId: id } })
