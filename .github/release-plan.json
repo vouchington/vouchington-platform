@@ -1,13 +1,13 @@
 {
-  "changedManifests": ["packages/mcp-server/package.json"],
+  "changedManifests": ["packages/wikimedia/package.json"],
   "releases": [
     {
       "bump": "minor",
-      "directory": "mcp-server",
-      "fromVersion": "0.2.2",
-      "name": "@vouchington/mcp-server",
-      "toVersion": "0.3.0"
+      "directory": "wikimedia",
+      "fromVersion": "0.1.0",
+      "name": "@vouchington/wikimedia",
+      "toVersion": "0.2.0"
     }
   ],
-  "selectedPackage": "@vouchington/mcp-server"
+  "selectedPackage": "@vouchington/wikimedia"
 }
