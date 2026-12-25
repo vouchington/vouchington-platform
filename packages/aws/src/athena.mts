@@ -59,6 +59,16 @@ export class AthenaQueryTimeoutError extends AthenaQueryError {
   override name = 'AthenaQueryTimeoutError'
 }
 
+export class AthenaRowLimitError extends AthenaQueryError {
+  override name = 'AthenaRowLimitError'
+  readonly maxRows: number
+
+  constructor(maxRows: number, queryExecutionId: string) {
+    super('Athena result exceeded its row limit', queryExecutionId)
+    this.maxRows = maxRows
+  }
+}
+
 /** Athena reads a `?` parameter as the text of an SQL literal, so a string must be quoted. */
 export function toAthenaParameter(value: AthenaParameter): string {
   if (typeof value === 'string') return `'${value.replaceAll("'", "''")}'`
@@ -88,12 +98,15 @@ export function convertAthenaValue(
  * Runs one query and returns its rows, keyed by column name. `T` is not checked at run time.
  *
  * When the deadline passes or a poll fails, the query is stopped, because it would keep scanning and
- * billing, and the original error is thrown. The deadline does not cover reading the results.
+ * billing, and the original error is thrown. The deadline is checked between polls: it does not cover
+ * reading the results, and it cannot interrupt a client call that hangs.
  */
 export async function runAthenaQuery<T = Record<string, unknown>>(
   options: RunAthenaQueryOptions,
 ): Promise<T[]> {
   const { client, params = [], onStopError } = options
+  const { initialPollMs = DEFAULT_INITIAL_POLL_MS, maxPollMs = DEFAULT_MAX_POLL_MS } = options
+  if (!(initialPollMs > 0 && maxPollMs > 0)) throw new RangeError('Poll waits must be positive')
   const deadline = Date.now() + (options.deadlineMs ?? DEFAULT_DEADLINE_MS)
   const { QueryExecutionId } = await client.startQueryExecution({
     QueryString: options.sql,
@@ -104,7 +117,7 @@ export async function runAthenaQuery<T = Record<string, unknown>>(
   if (!QueryExecutionId) throw new AthenaQueryError('Athena returned no query execution ID')
 
   try {
-    await waitForQuery(QueryExecutionId, deadline, options)
+    await waitForQuery(client, QueryExecutionId, { deadline, initialPollMs, maxPollMs })
   } catch (error) {
     const hasEnded = error instanceof AthenaQueryError && error.state !== undefined
     if (!hasEnded) await client.stopQueryExecution({ QueryExecutionId }).catch(onStopError)
@@ -114,11 +127,11 @@ export async function runAthenaQuery<T = Record<string, unknown>>(
 }
 
 async function waitForQuery(
+  client: AthenaQueryClient,
   QueryExecutionId: string,
-  deadline: number,
-  { client, initialPollMs, maxPollMs = DEFAULT_MAX_POLL_MS }: RunAthenaQueryOptions,
+  timing: { deadline: number; initialPollMs: number; maxPollMs: number },
 ): Promise<void> {
-  let pollMs = Math.min(initialPollMs ?? DEFAULT_INITIAL_POLL_MS, maxPollMs)
+  let pollMs = Math.min(timing.initialPollMs, timing.maxPollMs)
   for (;;) {
     // oxlint-disable-next-line no-await-in-loop -- each poll depends on the one before it
     const { QueryExecution } = await client.getQueryExecution({ QueryExecutionId })
@@ -127,13 +140,13 @@ async function waitForQuery(
     if (State === 'FAILED' || State === 'CANCELLED') {
       throw new AthenaQueryError('Athena query failed', QueryExecutionId, State, StateChangeReason)
     }
-    const waitMs = Math.min(pollMs, deadline - Date.now())
-    if (waitMs <= 0) {
+    const remainingMs = timing.deadline - Date.now()
+    if (remainingMs <= 0) {
       throw new AthenaQueryTimeoutError('Athena query exceeded its deadline', QueryExecutionId)
     }
     // oxlint-disable-next-line no-await-in-loop -- waits between polls
-    await new Promise((resolve) => setTimeout(resolve, waitMs))
-    pollMs = Math.min(maxPollMs, Math.ceil(pollMs * POLL_BACKOFF_FACTOR))
+    await new Promise((resolve) => setTimeout(resolve, Math.min(pollMs, remainingMs)))
+    pollMs = Math.min(timing.maxPollMs, Math.ceil(pollMs * POLL_BACKOFF_FACTOR))
   }
 }
 
@@ -156,9 +169,7 @@ async function readRows(
     const values = columns ? pageRows : pageRows.slice(1)
     columns ??= page.ResultSet?.ResultSetMetadata?.ColumnInfo ?? []
     for (const row of values) rows.push(toRecord(columns, row))
-    if (rows.length > maxRows) {
-      throw new AthenaQueryError(`Athena result exceeded ${maxRows} rows`, QueryExecutionId)
-    }
+    if (rows.length > maxRows) throw new AthenaRowLimitError(maxRows, QueryExecutionId)
     NextToken = page.NextToken
   } while (NextToken)
   return rows

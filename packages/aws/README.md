@@ -65,12 +65,16 @@ database are inputs.
 
 ```ts
 import {
+  AthenaClient,
   GetQueryExecutionCommand,
   GetQueryResultsCommand,
   StartQueryExecutionCommand,
   StopQueryExecutionCommand,
 } from '@aws-sdk/client-athena'
 import { runAthenaQuery } from '@vouchington/aws/athena'
+import { createAwsRequestHandler } from '@vouchington/aws/request-handler'
+
+const athena = new AthenaClient({ region, requestHandler: createAwsRequestHandler() })
 
 const rows = await runAthenaQuery<{ day: string; visits: number }>({
   client: {
@@ -91,8 +95,10 @@ const rows = await runAthenaQuery<{ day: string; visits: number }>({
 - A query that passes `deadlineMs` (default 60 seconds) is stopped and throws
   `AthenaQueryTimeoutError`. A failed poll also stops it and throws the poll's error. If stopping
   fails, `onStopError` receives that error.
+- `deadlineMs` is checked between polls, so it cannot interrupt a request that hangs. Give the client
+  its own request timeout, as `createAwsRequestHandler()` does above.
 - A query that Athena failed or cancelled throws `AthenaQueryError` with its `state` and `reason`.
-- More than `maxRows` rows (default 5000) throw instead of filling the memory.
+- More than `maxRows` rows (default 5000) throw `AthenaRowLimitError` instead of filling the memory.
 - Rows are read as a SELECT result, whose first row repeats the column names. Set `skipResults` for a
   statement without rows, such as DELETE.
 - Numeric columns become numbers. Cast a `bigint` or `decimal` that can pass 2^53 to `varchar`.

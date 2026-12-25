@@ -98,6 +98,14 @@ describe('runAthenaQuery', () => {
     expect(polledAt).toEqual([0, 100, 250, 450, 650])
   })
 
+  it.each([{ initialPollMs: 0 }, { maxPollMs: 0 }, { maxPollMs: -1 }, { initialPollMs: NaN }])(
+    'refuses %j before it starts a query',
+    async (options) => {
+      await expect(run(options)).rejects.toThrow(RangeError)
+      expect(client.startQueryExecution).not.toHaveBeenCalled()
+    },
+  )
+
   it('returns typed rows from every page', async () => {
     const columns: [string, string][] = [
       ['visits', 'bigint'],
@@ -144,8 +152,8 @@ describe('runAthenaQuery', () => {
     client.getQueryResults.mockResolvedValue(firstPage([['n', 'integer']], [['1'], ['2']]))
     await expect(run({ maxRows: 2 })).resolves.toHaveLength(2)
     await expect(run({ maxRows: 1 })).rejects.toMatchObject({
-      name: 'AthenaQueryError',
-      message: 'Athena result exceeded 1 rows',
+      name: 'AthenaRowLimitError',
+      maxRows: 1,
       queryExecutionId: 'query',
     })
   })
