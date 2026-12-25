@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process'
 
 import type { StoredReleasePlan } from './release-plan.mts'
+import type { PackageManifest, WorkspacePackage } from './release-workspace.mts'
 
 export function checkoutReleaseCommit(plan: StoredReleasePlan): void {
   const commits = new Set(plan.releases.map((release) => tagCommit(tagName(release))))
@@ -37,6 +38,19 @@ export function tagPlan(plan: StoredReleasePlan): void {
       stdio: 'inherit',
     })
   }
+}
+
+/** The manifest at the package's current version tag, or undefined when that version has no tag. */
+export function readReleasedManifest({
+  directory,
+  manifest,
+}: WorkspacePackage): PackageManifest | undefined {
+  const commit = tagCommit(`${directory}-v${manifest.version}`)
+  if (!commit) return undefined
+  const text = execFileSync('git', ['show', `${commit}:packages/${directory}/package.json`], {
+    encoding: 'utf8',
+  })
+  return JSON.parse(text) as PackageManifest
 }
 
 function tagCommit(name: string): string | undefined {
