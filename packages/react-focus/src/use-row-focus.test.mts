@@ -1,0 +1,163 @@
+// @vitest-environment jsdom
+import { cleanup, render } from '@testing-library/react'
+import { createElement as h, type ReactNode } from 'react'
+import { afterEach, describe, expect, it } from 'vitest'
+
+import { useRowFocus, type UseRowFocusOptions } from './index.mts'
+
+const IDLE: UseRowFocusOptions = { editingId: null, confirmingId: null }
+
+interface ListProps {
+  state?: Partial<UseRowFocusOptions>
+  rows: Record<string, ReactNode>
+  after?: ReactNode
+  outside?: ReactNode
+  hidden?: boolean
+}
+
+function List({ state, rows, after, outside, hidden }: ListProps) {
+  const ref = useRowFocus({ ...IDLE, ...state })
+  if (hidden) return null
+  const elements = Object.entries(rows).map(([id, content]) =>
+    h('div', { key: id, 'data-focus-row': id }, content),
+  )
+  return h('div', null, h('div', { ref }, elements, after), outside)
+}
+
+const button = (name: string, props: object = {}) =>
+  h('button', { key: name, id: name, ...props }, name)
+const get = (id: string) => {
+  const element = document.getElementById(id)
+  if (!element) throw new Error(`no element ${id}`)
+  return element
+}
+const focused = () => document.activeElement?.id || document.activeElement?.tagName
+
+function show(props: ListProps) {
+  const view = render(h(List, props))
+  return (next: ListProps) => view.rerender(h(List, next))
+}
+
+describe('useRowFocus', () => {
+  afterEach(cleanup)
+
+  it('moves to the field of an edited row, and back once its button works again', () => {
+    const update = show({ rows: { a: button('edit') } })
+    get('edit').focus()
+    update({ state: { editingId: 'a' }, rows: { a: h('input', { id: 'field' }) } })
+    expect(focused()).toBe('field')
+
+    update({ rows: { a: button('edit', { disabled: true }) } })
+    expect(focused()).toBe('BODY')
+    update({ rows: { a: button('edit') } })
+    expect(focused()).toBe('edit')
+  })
+
+  it('moves from an edit button that stays on the page to the field', () => {
+    const update = show({ rows: { a: [button('edit')] } })
+    get('edit').focus()
+    const rows = { a: [h('input', { key: 'field', id: 'field' }), button('edit')] }
+    update({ state: { editingId: 'a' }, rows })
+    expect(focused()).toBe('field')
+  })
+
+  it('moves to the confirmation, and back when it is cancelled', () => {
+    const update = show({ rows: { a: button('remove') } })
+    get('remove').focus()
+    const confirm = [button('keep'), button('confirm', { 'data-focus-confirm': true })]
+    update({ state: { confirmingId: 'a' }, rows: { a: confirm } })
+    expect(focused()).toBe('confirm')
+    update({ rows: { a: button('remove') } })
+    expect(focused()).toBe('remove')
+  })
+
+  it('moves to the next row after a removal, then the previous one, then the fallback', () => {
+    const after = h('p', { id: 'fallback', 'data-focus-fallback': true, tabIndex: -1 })
+    const rowsOf = (ids: string) =>
+      Object.fromEntries([...ids].map((id) => [id, button(`button-${id}`)]))
+    const update = show({ after, rows: rowsOf('abc') })
+    const remove = (id: string, before: string, remaining: string) => {
+      update({ after, rows: rowsOf(before), state: { confirmingId: id } })
+      get(`button-${id}`).focus()
+      update({ after, rows: rowsOf(remaining) })
+    }
+
+    remove('b', 'abc', 'ac')
+    expect(focused()).toBe('button-c')
+    remove('c', 'ac', 'a')
+    expect(focused()).toBe('button-a')
+    remove('a', 'a', '')
+    expect(focused()).toBe('fallback')
+  })
+
+  it('waits for the next page when the only loaded row went', () => {
+    const state = { acting: { rowId: 'a', selector: 'button' } }
+    const update = show({ state, rows: { a: button('a') } })
+    get('a').focus()
+    update({ state, rows: {} })
+    expect(focused()).toBe('BODY')
+    update({ state, rows: { b: button('b'), c: button('c') } })
+    expect(focused()).toBe('b')
+  })
+
+  it('leaves the focus where the person moved it during a request', () => {
+    const outside = button('elsewhere')
+    const acting = { rowId: 'a', selector: '#save' }
+    const update = show({ outside, state: { acting }, rows: { a: button('save') } })
+    get('elsewhere').focus()
+    update({ outside, rows: { a: button('save') } })
+    expect(focused()).toBe('elsewhere')
+  })
+
+  it.each([
+    ['the pressed button', button('up'), 'up'],
+    ['another button when that one is disabled', button('up', { disabled: true }), 'edit'],
+  ])('returns to %s after a request', (_, up, expected) => {
+    const acting = { rowId: 'a', selector: '#up:not(:disabled)' }
+    const update = show({ state: { acting }, rows: { a: [button('edit'), button('up')] } })
+    update({ rows: { a: [button('edit'), up] } })
+    expect(focused()).toBe(expected)
+  })
+
+  it('returns to the marked button of a row', () => {
+    const update = show({ state: { editingId: 'a' }, rows: { a: null } })
+    update({ rows: { a: [button('move'), button('marked', { 'data-focus-return': true })] } })
+    expect(focused()).toBe('marked')
+  })
+
+  it('returns to a marked row itself, not to its buttons', () => {
+    function Marked({ acting }: { acting: boolean }) {
+      const target = acting ? { rowId: 'a', selector: 'button' } : null
+      const ref = useRowFocus({ ...IDLE, acting: target })
+      const row = { id: 'row', 'data-focus-row': 'a', 'data-focus-return': true, tabIndex: -1 }
+      return h('div', { ref }, h('div', row, button('inside')))
+    }
+    const view = render(h(Marked, { acting: true }))
+    view.rerender(h(Marked, { acting: false }))
+    expect(focused()).toBe('row')
+  })
+
+  it('finds a row whose id would break a CSS selector', () => {
+    const id = 'a"]\\'
+    const update = show({ state: { editingId: id }, rows: { [id]: null } })
+    update({ rows: { [id]: button('edit') } })
+    expect(focused()).toBe('edit')
+  })
+
+  it('uses the fallback for a row that the list never showed', () => {
+    const after = h('p', { id: 'fallback', 'data-focus-fallback': true, tabIndex: -1 })
+    const rows = { a: button('a'), b: button('b') }
+    const update = show({ after, rows, state: { editingId: 'filtered-out' } })
+    update({ after, rows })
+    expect(focused()).toBe('fallback')
+  })
+
+  it('waits for the list to be on the page', () => {
+    const state = { editingId: 'a' }
+    const update = show({ hidden: true, rows: {} })
+    update({ hidden: true, rows: {}, state })
+    expect(focused()).toBe('BODY')
+    update({ rows: { a: h('input', { id: 'field' }) }, state })
+    expect(focused()).toBe('field')
+  })
+})

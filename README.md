@@ -37,6 +37,7 @@ SKU names.
 | [`@vouchington/sentry`](packages/sentry)                                           | Sentry init options, data-collection policy, filters, and capture                    |
 | [`@vouchington/ai`](packages/ai)                                                   | Model-call primitives: usage, pricing, JSON adapters, structured decisions           |
 | [`@vouchington/aws`](packages/aws)                                                 | AWS SES/SQS/Firehose/CloudWatch command builders, chunking, and error classifiers    |
+| [`@vouchington/react-focus`](packages/react-focus)                                 | React hooks that keep the keyboard focus when a row or a dialog goes away            |
 | [`@vouchington/script-loader`](packages/script-loader)                             | Shared script loader with Turnstile, Google sign-in and Apple sign-in hooks          |
 | [`@vouchington/mcp-server`](packages/mcp-server)                                   | MCP tool types, schema utilities, merged tools, bounded results, HTTP handler        |
 | [`@vouchington/http-transport`](packages/http-transport)                           | Redirect-safe transport with injected fetch/address pinning                          |
@@ -99,6 +100,7 @@ SKU names.
 | [`@vouchington/rate-limit`](packages/rate-limit)                                   | Valkyries house layer: api-server middleware and edge bindings                       |
 | [`@vouchington/oauth-server`](packages/oauth-server)                               | Injected-store OAuth 2.0 authorization-server primitives                             |
 | [`@vouchington/api-client`](packages/api-client)                                   | Injected-config request wrappers, errors, admission idempotency, paginated-list hook |
+| [`@vouchington/react-focus`](packages/react-focus)                                 | React hooks that keep the keyboard focus when a row or a dialog goes away            |
 | [`@vouchington/script-loader`](packages/script-loader)                             | Shared script loader with Turnstile, Google sign-in and Apple sign-in hooks          |
 | [`@vouchington/mcp-server`](packages/mcp-server)                                   | MCP tool types, schema utilities, merged tools, bounded results, HTTP handler        |
 
