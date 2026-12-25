@@ -148,8 +148,6 @@ decrypt, persistence, and delivery.
 its cohesive public API is root-export-only. Applications own entity type strings, schema, policy,
 authorization, and transaction implementation; the package owns only generic semantic invariants.
 
-Use `pr-shepherd` (not `gh pr checks`) to iterate pull requests.
-
 The `codex-review` commit status (`.github/workflows/codex-review.yml`) is pending on each non-Dependabot
 PR head SHA until `chatgpt-codex-connector[bot]` reviews that exact SHA, posts a no-findings summary for
 it, or reports a usage limit (then it passes as "Codex unavailable"). Dependabot PRs pass immediately.
@@ -165,9 +163,7 @@ For a new package only, a maintainer may bootstrap `0.0.0` before trust configur
 ## Agent Blackboard
 
 Journal sessions through the `agent-blackboard` plugin and the `agent-journaling` skills from the
-`ratchet-stack` marketplace, which
-[vouchington-machines](https://github.com/vouchington/vouchington-machines/blob/main/docs/agent-config.md)
-enables. This repository registers no
+`ratchet-stack` marketplace, which the host enables. This repository registers no
 blackboard MCP server, plugin, marketplace, or tool grant of its own. Session ids, agent/version identities, and parent-session ids must
 be explicit; never infer or generate them from host state. Use only the client credential supplied
 by `AGENT_BLACKBOARD_TOKEN` with `AGENT_BLACKBOARD_URL`; fail closed when either credential is
