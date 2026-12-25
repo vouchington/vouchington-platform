@@ -59,7 +59,10 @@ the crawler serialize or return an unbounded payload:
 - `html` is omitted once the escaped serialization would exceed `maxHtmlBytes` (default 4 MiB). The
   DOM is measured before `outerHTML` is read.
 - `text`, the rendered body text, is returned only when `maxTextBytes` is set, and is truncated to
-  that many UTF-8 bytes. Like `title` and `html`, it is untrusted page content.
+  that many UTF-8 bytes. Like `title` and `html`, it is untrusted page content. It is omitted when
+  the DOM walk stops at `maxTraversalWork`. Both limits default to 4 Mi, so a page over
+  `maxHtmlBytes` usually loses `text` too; to keep it, set `maxTraversalWork` well above
+  `maxHtmlBytes`.
 - `title` is truncated to `maxTitleBytes` UTF-8 bytes (default 16 KiB).
 - `contentLength` is the rendered body text length, capped at `minContentLength` (default 50),
   because it only decides `hasContent`.
