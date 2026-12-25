@@ -9,6 +9,8 @@ import { createFinishedJobReactivation } from './finished-job-reactivation.mts'
  * `VALKEY_URL` (`host:port`) is set.
  */
 const url = process.env.VALKEY_URL
+/** Two waits fit in one test's timeout. */
+const SETTLE_DEADLINE_MS = 2_000
 
 type Payload = { id: string; cursor?: number; delay?: number }
 
@@ -60,7 +62,14 @@ describe.skipIf(!url)('finished job reactivation on a real Valkey', () => {
     settled = Promise.withResolvers<void>()
     awaited = count
     const result = await enqueue()
-    await settled.promise
+    const deadline = setTimeout(() => {
+      settled.reject(new Error(`${awaited} of ${count} jobs did not complete or fail in time`))
+    }, SETTLE_DEADLINE_MS)
+    try {
+      await settled.promise
+    } finally {
+      clearTimeout(deadline)
+    }
     return result
   }
 

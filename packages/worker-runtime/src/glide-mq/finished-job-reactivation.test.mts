@@ -7,10 +7,18 @@ import {
 
 type Input = { id?: string; note?: string }
 type Overrides = Partial<ReactivatingEnqueueOptions<Input, { id: string }>>
-type StoredJob = { state: string; data?: string | Uint8Array | null; retried?: boolean }
+type StoredJob = {
+  state: string
+  data?: string | Uint8Array | null
+  retried?: boolean
+  unreadable?: boolean
+}
 
 /** A queue whose stored records block an add of the same id, as GlideMQ's do. */
-function openStore(records: Record<string, StoredJob>, options: { prefix?: string } = {}) {
+function openStore(
+  records: Record<string, StoredJob>,
+  { closeError, ...options }: { prefix?: string; closeError?: Error } = {},
+) {
   const stored = new Map(Object.entries(records))
   const log: string[] = []
   const adds: Input[][] = []
@@ -24,6 +32,7 @@ function openStore(records: Record<string, StoredJob>, options: { prefix?: strin
           watch: async ([key]) => log.push(`watch ${key}`),
           unwatch: async () => log.push('unwatch'),
           hget: async (key, field) => {
+            if (stored.get(idOf(key))?.unreadable) throw new Error('connection lost')
             if (field === 'data') log.push(`read ${idOf(key)}`)
             return stored.get(idOf(key))?.[field as 'state' | 'data'] ?? null
           },
@@ -33,7 +42,10 @@ function openStore(records: Record<string, StoredJob>, options: { prefix?: strin
             return [1]
           },
         },
-        close: async () => void log.push('close'),
+        close: async () => {
+          log.push('close')
+          if (closeError) throw closeError
+        },
       }
     },
   })
@@ -131,11 +143,52 @@ describe('createFinishedJobReactivation', () => {
     ])
   })
 
-  it('closes the client when a lookup fails', async () => {
-    const { run, log } = openStore({ job: { state: 'completed', data: 'not json' } })
-    await expect(run([{ id: 'job' }], { reactivatedInput: (input) => input })).rejects.toThrow(
-      SyntaxError,
-    )
+  it('keeps the retained data when one batch repeats an id', async () => {
+    const { run, adds } = openStore({ twice: { state: 'completed', data: '{"cursor":1}' } })
+    await run([{ id: 'twice' }, { id: 'twice' }], {
+      reactivatedInput: (input, data) => ({ ...input, note: JSON.stringify(data) }),
+    })
+    expect(adds[1]).toEqual([
+      { id: 'twice', note: '{"cursor":1}' },
+      { id: 'twice', note: '{"cursor":1}' },
+    ])
+  })
+
+  it('keeps a record it cannot rebuild, adds the others, then rejects', async () => {
+    const { run, stored, adds, log } = openStore({
+      first: { state: 'completed', data: '{}' },
+      broken: { state: 'completed', data: 'not json' },
+      last: { state: 'failed', data: '{}' },
+    })
+    const inputs = [{ id: 'first' }, { id: 'broken' }, { id: 'last' }]
+    await expect(run(inputs, { reactivatedInput: (input) => input })).rejects.toThrow(SyntaxError)
+    expect(adds[1]).toEqual([{ id: 'first' }, { id: 'last' }])
+    expect([...stored.keys()]).toEqual(['broken'])
     expect(log.at(-1)).toBe('close')
+  })
+
+  it('stops at a failed lookup but still adds what it already removed', async () => {
+    const { run, stored, adds, log } = openStore({
+      first: { state: 'completed' },
+      lost: { state: 'completed', unreadable: true },
+      later: { state: 'completed' },
+    })
+    const inputs = [{ id: 'first' }, { id: 'lost' }, { id: 'later' }]
+    await expect(run(inputs)).rejects.toThrow('connection lost')
+    expect(adds[1]).toEqual([{ id: 'first' }])
+    expect([...stored.keys()]).toEqual(['lost', 'later'])
+    expect(log.at(-1)).toBe('close')
+  })
+
+  it('still adds what it removed when closing fails, and reports every failure', async () => {
+    const closeError = new Error('close failed')
+    const { run, adds } = openStore(
+      { first: { state: 'completed' }, lost: { state: 'failed', unreadable: true } },
+      { closeError },
+    )
+    await expect(run([{ id: 'first' }, { id: 'lost' }])).rejects.toMatchObject({
+      errors: [new Error('connection lost'), closeError],
+    })
+    expect(adds[1]).toEqual([{ id: 'first' }])
   })
 })

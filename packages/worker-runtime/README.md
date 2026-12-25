@@ -123,7 +123,9 @@ GlideMQ skips such an add, so a dispatcher that offers the same id twice would o
 for as long as the record is retained. Live jobs are never touched, and a concurrent retry wins.
 `openClient` is called only when an add was skipped. It returns a dedicated `client` (the port of
 `acquireTerminalJobRemoval`) and its `close`. Pass `reactivatedInput` to rebuild an input from the
-finished job's data.
+finished job's data, which must be GlideMQ's default JSON (no custom `serializer` or `compression`).
+A record that cannot be rebuilt stays, the other inputs are still added, and then the call rejects.
+If that second add fails, the data of the records it replaces is lost.
 
 `getQueueStats(queue, name)`, `getAllQueueStats(queues)` (sorted by name), and
 `aggregateQueueStats(stats)` read job counts and paused state from plain GlideMQ queues.
