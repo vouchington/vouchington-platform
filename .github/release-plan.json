@@ -1,13 +1,13 @@
 {
-  "changedManifests": ["packages/playwright/package.json"],
+  "changedManifests": ["packages/browser-crawl/package.json"],
   "releases": [
     {
-      "bump": "patch",
-      "directory": "playwright",
-      "fromVersion": "0.1.0",
-      "name": "@vouchington/playwright",
-      "toVersion": "0.1.1"
+      "bump": "minor",
+      "directory": "browser-crawl",
+      "fromVersion": "0.0.1",
+      "name": "@vouchington/browser-crawl",
+      "toVersion": "0.1.0"
     }
   ],
-  "selectedPackage": "@vouchington/playwright"
+  "selectedPackage": "@vouchington/browser-crawl"
 }
