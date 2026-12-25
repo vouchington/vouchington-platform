@@ -1,0 +1,68 @@
+name: Release first-party updates
+
+# Dependabot moves our own libraries forward on main the day they are released. This
+# starts the Release workflow for each package whose published version cannot use the
+# new one yet, so that applications do not install two versions.
+on:
+  push:
+    branches: [main]
+    paths: ['packages/*/package.json']
+  # The next package, once one is out. A failed release waits for the daily run instead,
+  # so a broken one is not retried in a loop.
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  schedule:
+    - cron: '23 14 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: release-first-party
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  dispatch:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          # Release tags hold what each package last published.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        env:
+          # Keep this equal to minimumReleaseAge in pnpm-workspace.yaml.
+          PNPM_CONFIG_MINIMUM_RELEASE_AGE: '10080'
+        with:
+          version: latest-12
+          cache: true
+      - run: pnpm install --frozen-lockfile
+      - name: Release the first package that is behind
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          active=$(gh run list --workflow release.yml --json status --jq 'map(select(.status != "completed")) | length')
+          if [ "$active" -ne 0 ]; then
+            echo "A release is already running. This runs again when it succeeds."
+            exit 0
+          fi
+          behind=$(node scripts/release.mts behind)
+          if [ -z "$behind" ]; then
+            echo "No package is behind."
+            exit 0
+          fi
+          printf 'Behind:\n%s\n' "$behind"
+          # Every package is 0.x, where a minor release may break.
+          gh workflow run release.yml --ref main -f package="${behind%%$'\n'*}" -f bump=minor

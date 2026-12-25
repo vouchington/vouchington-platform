@@ -124,3 +124,7 @@ Postgres 18 is required for tests (`DATABASE_URL`, default
 Normal releases use the `Release` workflow and npm trusted publishing (OIDC); there is no
 `NPM_TOKEN`. A maintainer performs the one-time initial `0.0.0` bootstrap before configuring trust:
 `npm publish ./packages/<directory> --access public`.
+
+`Release first-party updates` starts that workflow by itself when `main` requires a version of
+`@jongleberry/*`, `valkyries` or `ssrf-guard` that a package's last release does not allow. It
+releases one package at a time, as a minor version, with everything unreleased on `main`.

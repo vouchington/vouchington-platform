@@ -8,7 +8,7 @@ import {
   publishMissing,
   remoteReleaseComplete,
 } from '../scripts/release-remote.mts'
-import { checkoutReleaseCommit, tagPlan } from '../scripts/release-git.mts'
+import { checkoutReleaseCommit, readReleasedManifest, tagPlan } from '../scripts/release-git.mts'
 import type { StoredReleasePlan } from '../scripts/release-plan.mts'
 
 const plan: StoredReleasePlan = {
@@ -193,6 +193,21 @@ describe('publishMissing idempotency', () => {
 })
 
 describe('release git state', () => {
+  it('reads the manifest a package was last released with, if it was released', () => {
+    const base = { directory: 'base', manifest: { name: '@vouchington/base', version: '1.0.0' } }
+    childProcess.execFileSync.mockReturnValueOnce('abc123\n').mockReturnValueOnce('{"name":"old"}')
+    expect(readReleasedManifest(base)).toEqual({ name: 'old' })
+    expect(childProcess.execFileSync.mock.calls.map((call) => call[1])).toEqual([
+      ['rev-list', '-n', '1', 'base-v1.0.0'],
+      ['show', 'abc123:packages/base/package.json'],
+    ])
+
+    childProcess.execFileSync.mockImplementationOnce(() => {
+      throw new Error('missing')
+    })
+    expect(readReleasedManifest(base)).toBeUndefined()
+  })
+
   it('restores only the released package directories from the one commit shared by all release tags', () => {
     childProcess.execFileSync.mockImplementation((_executable, arguments_: string[] = []) =>
       arguments_[0] === 'rev-list' ? 'abc123\n' : Buffer.from(''),

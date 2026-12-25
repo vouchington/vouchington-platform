@@ -4,7 +4,8 @@ import { resolve } from 'node:path'
 
 import semver from 'semver'
 
-import { checkoutReleaseCommit, tagPlan } from './release-git.mts'
+import { findPackagesBehind } from './release-behind.mts'
+import { checkoutReleaseCommit, readReleasedManifest, tagPlan } from './release-git.mts'
 import {
   planMatchesRequest,
   planWorkspaceRelease,
@@ -27,6 +28,11 @@ const [command, ...arguments_] = process.argv.slice(2)
 switch (command) {
   case 'prepare':
     prepare(...expectArguments(arguments_, 4))
+    break
+  case 'behind':
+    process.stdout.write(
+      findPackagesBehind(loadWorkspacePackages(process.cwd()), readReleasedManifest).join('\n'),
+    )
     break
   case 'verify':
     verify(readPlan(expectArguments(arguments_, 1)[0]))

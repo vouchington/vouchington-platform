@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest'
+
+import { findPackagesBehind } from '../scripts/release-behind.mts'
+import type { PackageManifest } from '../scripts/release-workspace.mts'
+
+type Fields = Partial<PackageManifest>
+
+function behind(released: Fields | undefined, current: Fields): string[] {
+  const manifest = { name: '@vouchington/example', version: '0.1.0' }
+  return findPackagesBehind(
+    [{ directory: 'example', manifest: { ...manifest, ...current } }],
+    () => released && { ...manifest, ...released },
+  )
+}
+
+const html = (range: string): Fields => ({ dependencies: { '@jongleberry/vurst-html': range } })
+
+describe('packages behind their first-party dependencies', () => {
+  it('names a package whose last release excludes the version the workspace requires', () => {
+    expect(behind(html('^0.4.0'), html('^0.8.0'))).toEqual(['@vouchington/example'])
+    expect(
+      behind(
+        { peerDependencies: { valkyries: '^0.18.0' } },
+        { peerDependencies: { valkyries: '^0.19.0' } },
+      ),
+    ).toEqual(['@vouchington/example'])
+  })
+
+  it('leaves out a package whose last release already allows the version', () => {
+    expect(behind(html('^3.1.0'), html('^3.2.0'))).toEqual([])
+    expect(behind(html('^0.8.0'), html('^0.8.0'))).toEqual([])
+  })
+
+  it('leaves out changes that do not reach applications through a first-party range', () => {
+    expect(
+      behind({ dependencies: { phone: '^3.0.0' } }, { dependencies: { phone: '^4.0.0' } }),
+    ).toEqual([])
+    expect(
+      behind(
+        { devDependencies: { valkyries: '^0.18.0' } },
+        { devDependencies: { valkyries: '^0.19.0' } },
+      ),
+    ).toEqual([])
+    expect(behind({}, html('^0.8.0'))).toEqual([])
+  })
+
+  it('leaves out private packages and packages with no release', () => {
+    expect(behind(html('^0.4.0'), { ...html('^0.8.0'), private: true })).toEqual([])
+    expect(behind(undefined, html('^0.8.0'))).toEqual([])
+  })
+})
