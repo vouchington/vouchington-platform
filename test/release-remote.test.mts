@@ -5,6 +5,7 @@ vi.mock('node:child_process', () => childProcess)
 
 import {
   createMissingGitHubReleases,
+  githubReleasesComplete,
   publishMissing,
   remoteReleaseComplete,
 } from '../scripts/release-remote.mts'
@@ -55,6 +56,19 @@ describe('resumable release operations', () => {
       ['api', 'repos/{owner}/{repo}/releases/tags/base-v2.0.0', '--silent'],
       expect.objectContaining({ encoding: 'utf8' }),
     )
+  })
+
+  it('takes the GitHub releases alone as proof that a plan finished', () => {
+    childProcess.execFileSync.mockReturnValue(Buffer.from(''))
+    expect(githubReleasesComplete(plan)).toBe(true)
+    expect(childProcess.execFileSync.mock.calls.map((call) => call[0])).toEqual(['gh', 'gh', 'gh'])
+
+    childProcess.execFileSync.mockImplementation((_, arguments_: string[] = []) => {
+      if (arguments_[1]?.endsWith('dependent-v2.0.0'))
+        throw commandError('gh: Not Found (HTTP 404)')
+      return Buffer.from('')
+    })
+    expect(githubReleasesComplete(plan)).toBe(false)
   })
 
   it('recognizes an incomplete plan when the npm version is missing', () => {

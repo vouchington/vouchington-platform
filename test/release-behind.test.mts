@@ -26,6 +26,14 @@ describe('packages behind their first-party dependencies', () => {
     ).toEqual(['@vouchington/example'])
   })
 
+  it('finds the released range of a dependency that moved to another field', () => {
+    const peer = { peerDependencies: { valkyries: '^0.18.0' } }
+    expect(behind(peer, { dependencies: { valkyries: '^0.19.0' } })).toEqual([
+      '@vouchington/example',
+    ])
+    expect(behind(peer, { dependencies: { valkyries: '^0.18.0' } })).toEqual([])
+  })
+
   it('leaves out a package whose last release already allows the version', () => {
     expect(behind(html('^3.1.0'), html('^3.2.0'))).toEqual([])
     expect(behind(html('^0.8.0'), html('^0.8.0'))).toEqual([])

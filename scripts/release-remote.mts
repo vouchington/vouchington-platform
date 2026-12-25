@@ -9,6 +9,12 @@ export function remoteReleaseComplete(plan: StoredReleasePlan): boolean {
   )
 }
 
+/** Creating the GitHub releases is the last step, and unlike npm they are visible at once. */
+export function githubReleasesComplete(plan: StoredReleasePlan): boolean {
+  assertGitHubRepositoryAccessible()
+  return plan.releases.every(githubReleaseExists)
+}
+
 const ALREADY_PUBLISHED_PATTERN = /cannot publish over the previously published versions/iu
 
 export function publishMissing(plan: StoredReleasePlan): void {

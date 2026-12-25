@@ -29,11 +29,17 @@ export function findPackagesBehind(
 }
 
 function excludesFirstParty(released: PackageManifest, current: PackageManifest): boolean {
-  return [...publishedFields].some((field) =>
+  const fields = [...publishedFields]
+  return fields.some((field) =>
     Object.entries(current[field] ?? {}).some(([name, range]) => {
-      const releasedRange = released[field]?.[name]
-      if (!isFirstParty(name) || releasedRange === undefined) return false
-      return !semver.satisfies(semver.minVersion(range)!, releasedRange)
+      if (!isFirstParty(name)) return false
+      // A dependency can move to another field, such as from peer to runtime.
+      const releasedField =
+        released[field]?.[name] === undefined
+          ? fields.find((other) => released[other]?.[name] !== undefined)
+          : field
+      if (releasedField === undefined) return false
+      return !semver.satisfies(semver.minVersion(range)!, released[releasedField]![name]!)
     }),
   )
 }

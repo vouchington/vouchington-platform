@@ -48,7 +48,7 @@ jobs:
           version: latest-12
           cache: true
       - run: pnpm install --frozen-lockfile
-      - name: Release the first package that is behind
+      - name: Release one package that is behind
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -58,11 +58,15 @@ jobs:
             echo "A release is already running. This runs again when it succeeds."
             exit 0
           fi
-          behind=$(node scripts/release.mts behind)
+          # A release may have finished since the checkout.
+          git fetch --tags origin main
+          git checkout --detach FETCH_HEAD
+          behind=$(node scripts/release.mts behind .github/release-plan.json)
           if [ -z "$behind" ]; then
             echo "No package is behind."
             exit 0
           fi
           printf 'Behind:\n%s\n' "$behind"
-          # Every package is 0.x, where a minor release may break.
-          gh workflow run release.yml --ref main -f package="${behind%%$'\n'*}" -f bump=minor
+          # Any of them, so that one that keeps failing does not hold back the others.
+          read -r package bump <<< "$(shuf -n 1 <<< "$behind")"
+          gh workflow run release.yml --ref main -f package="$package" -f bump="$bump"
