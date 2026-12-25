@@ -91,13 +91,16 @@ export function useFacebookSignIn({
           ({ status, authResponse }) => {
             if (status === 'connected' && authResponse) resolve(authResponse.accessToken)
             else if (status === 'not_authorized') {
-              reject(new SignInError('permission_denied', 'Facebook permissions not granted'))
+              reject(
+                new SignInError('permission_denied', 'Facebook permissions not granted', {
+                  cause: { status },
+                }),
+              )
             } else {
               reject(
-                new SignInError(
-                  'not_completed',
-                  `Facebook login not completed (status: ${status ?? 'none'})`,
-                ),
+                new SignInError('not_completed', 'Facebook login not completed', {
+                  cause: { status },
+                }),
               )
             }
           },

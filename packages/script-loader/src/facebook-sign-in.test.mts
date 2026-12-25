@@ -86,17 +86,17 @@ describe('useFacebookSignIn', () => {
   })
 
   it.each([
-    [{ status: 'not_authorized' }, 'permission_denied', 'permissions not granted'],
-    [{ status: 'unknown', authResponse: null }, 'not_completed', '(status: unknown)'],
-    [{ status: 'connected' }, 'not_completed', '(status: connected)'],
-    [{}, 'not_completed', '(status: none)'],
-  ])('rejects %j with %s', async (response, code, message) => {
+    [{ status: 'not_authorized' }, 'permission_denied', { status: 'not_authorized' }],
+    [{ status: 'unknown', authResponse: null }, 'not_completed', { status: 'unknown' }],
+    [{ status: 'connected' }, 'not_completed', { status: 'connected' }],
+    [{}, 'not_completed', { status: undefined }],
+  ])('rejects %j with %s', async (response, code, cause) => {
     installFacebook(response)
     const { result } = renderHook(() => useFacebookSignIn(OPTIONS))
     await expect(result.current.login()).rejects.toMatchObject({
       name: 'SignInError',
       code,
-      message: expect.stringContaining(message),
+      cause,
     })
   })
 

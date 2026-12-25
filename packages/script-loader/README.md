@@ -22,10 +22,11 @@ defaults to `TURNSTILE_SCRIPT_SRC`. The application supplies the site key and ca
 
 ## `@vouchington/script-loader/recaptcha`
 
-`useRecaptchaEnterprise({ siteKey, scriptSrc })` returns `{ execute }`. `execute(action)` resolves with
-a new token, or with `null` when the site key is empty, the library is not loaded, or it fails. It
-never rejects, so the server must decide what a missing token means. An empty `siteKey` loads nothing.
-This module declares `window.grecaptcha`.
+`useRecaptchaEnterprise({ siteKey, scriptSrc, timeoutMs })` returns `{ execute }`. `execute(action)`
+resolves with a new token, or with `null` when the site key is empty, the library is not loaded, it
+fails, or it takes longer than `timeoutMs` (default 10 seconds). It never rejects, so the server must
+decide what a missing token means. An empty `siteKey` loads nothing. This module declares
+`window.grecaptcha`.
 
 ## `@vouchington/script-loader/google-sign-in`
 
@@ -71,6 +72,8 @@ Every failure is a `SignInError`. Besides `not_loaded` and `provider_error`, its
 - `permission_denied`: the person did not grant the permissions.
 - `not_completed`: the login ended without a token. Facebook does not say why, so this includes a popup
   that the person closed.
+
+For these two, the `cause` is `{ status }`, with the login status that Facebook reported.
 
 ## `@vouchington/script-loader/testing`
 
