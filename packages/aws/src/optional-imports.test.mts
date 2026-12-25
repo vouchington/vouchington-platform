@@ -16,12 +16,16 @@ function closure(entry: string, seen = new Set<string>()): Set<string> {
 }
 
 describe('optional peer isolation', () => {
-  it.each(['./ses.mts', './sqs.mts', './firehose.mts', './cloudwatch.mts', './errors.mts'])(
-    '%s does not transitively import @smithy/node-http-handler',
-    (entry) => {
-      for (const file of closure(entry)) {
-        expect(localImports(file), file).not.toContain('@smithy/node-http-handler')
-      }
-    },
-  )
+  it.each([
+    './ses.mts',
+    './sqs.mts',
+    './firehose.mts',
+    './cloudwatch.mts',
+    './athena.mts',
+    './errors.mts',
+  ])('%s does not transitively import @smithy/node-http-handler', (entry) => {
+    for (const file of closure(entry)) {
+      expect(localImports(file), file).not.toContain('@smithy/node-http-handler')
+    }
+  })
 })

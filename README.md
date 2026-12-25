@@ -36,7 +36,7 @@ SKU names.
 | [`@vouchington/oauth-client`](packages/oauth-client)                               | AT Protocol OAuth client builder and EC keyset parser                                |
 | [`@vouchington/sentry`](packages/sentry)                                           | Sentry init options, data-collection policy, filters, and capture                    |
 | [`@vouchington/ai`](packages/ai)                                                   | Model-call primitives: usage, pricing, JSON adapters, structured decisions           |
-| [`@vouchington/aws`](packages/aws)                                                 | AWS SES/SQS/Firehose/CloudWatch command builders, chunking, and error classifiers    |
+| [`@vouchington/aws`](packages/aws)                                                 | AWS SES/SQS/Firehose/CloudWatch command builders, Athena runner, error classifiers   |
 | [`@vouchington/script-loader`](packages/script-loader)                             | Shared script loader with Turnstile, Google sign-in and Apple sign-in hooks          |
 | [`@vouchington/mcp-server`](packages/mcp-server)                                   | MCP tool types, schema utilities, merged tools, bounded results, HTTP handler        |
 | [`@vouchington/http-transport`](packages/http-transport)                           | Redirect-safe transport with injected fetch/address pinning                          |
