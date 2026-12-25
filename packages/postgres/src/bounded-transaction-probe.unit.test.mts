@@ -44,7 +44,8 @@ describe('bounded transaction preflight', () => {
       '/* first */ SELECT 1',
     ])
     expect(statements[0]).toEqual(expect.objectContaining({ query_timeout: 50 }))
-    // An unnamed BEGIN uses the simple protocol, so it cannot fail apart from the first statement.
+    // BEGIN goes unnamed, as one simple-protocol message. It can still fail on its own (a statement
+    // timeout or a cancel request), so the first statement waits for it.
     expect(statements[0]).not.toHaveProperty('name')
     expect(statements[1]).toHaveProperty('name')
     expect(statements[1]).toEqual(expect.objectContaining({ query_timeout: 50, values: ['50ms'] }))

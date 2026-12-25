@@ -15,7 +15,7 @@ describe('BEGIN before the first statement', () => {
         try {
           const client = await pool.connect()
           await client.query('SET statement_timeout = 10')
-          makeBeginSlow(client)
+          const sent = makeBeginSlow(client)
           client.release()
 
           await expect(
@@ -23,6 +23,9 @@ describe('BEGIN before the first statement', () => {
               query(`/* insert */ INSERT INTO ${table} (id) VALUES (1)`),
             ),
           ).rejects.toMatchObject({ code: '57014' })
+          // The table alone proves nothing if a slow INSERT is cancelled by the same timeout.
+          expect(sent).toContain('/* withClientTransaction */ BEGIN')
+          expect(sent.filter((text) => text.includes('INSERT INTO'))).toEqual([])
           await expect(psql.read(`/* ids */ SELECT id FROM ${table}`)).resolves.toMatchObject({
             rows: [],
           })
@@ -166,13 +169,20 @@ describe('reading transaction.client before the first statement', () => {
 
 /**
  * PostgreSQL starts the statement timeout before it parses, so a long enough comment makes `BEGIN`
- * itself time out while an ordinary statement still finishes in time.
+ * itself time out while an ordinary statement still finishes in time. Returns the text of every
+ * statement sent to the client from here on, without the padding.
  */
-function makeBeginSlow(client: pg.PoolClient): void {
+function makeBeginSlow(client: pg.PoolClient): string[] {
+  const sent: string[] = []
   const query = client.query.bind(client) as (config: pg.QueryConfig) => Promise<pg.QueryResult>
   const padding = `/* ${'*x '.repeat(20_000_000)} */`
   Object.assign(client, {
-    query: (config: pg.QueryConfig) =>
-      query(config.text.endsWith(' BEGIN') ? { ...config, text: `${padding} BEGIN` } : config),
+    query: (config: pg.QueryConfig) => {
+      sent.push(config.text)
+      return query(
+        config.text.endsWith(' BEGIN') ? { ...config, text: `${padding} BEGIN` } : config,
+      )
+    },
   })
+  return sent
 }
