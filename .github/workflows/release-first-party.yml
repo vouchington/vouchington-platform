@@ -104,7 +104,9 @@ jobs:
             exit 0
           fi
           # A release may have finished since the pick, and may have included this package.
-          if [ "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" != "$PICKED_COMMIT" ]; then
+          # Assigned first, so that a failed lookup fails the job.
+          head=$(gh api "repos/$GH_REPO/commits/main" --jq .sha)
+          if [ "$head" != "$PICKED_COMMIT" ]; then
             echo "main has moved since the pick. The next run picks again."
             exit 0
           fi
