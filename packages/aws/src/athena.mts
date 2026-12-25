@@ -108,6 +108,7 @@ export async function runAthenaQuery<T = Record<string, unknown>>(
   const { initialPollMs = DEFAULT_INITIAL_POLL_MS, maxPollMs = DEFAULT_MAX_POLL_MS } = options
   if (!(initialPollMs > 0 && maxPollMs > 0)) throw new RangeError('Poll waits must be positive')
   const deadline = Date.now() + (options.deadlineMs ?? DEFAULT_DEADLINE_MS)
+  if (Number.isNaN(deadline)) throw new RangeError('deadlineMs must be a number')
   const { QueryExecutionId } = await client.startQueryExecution({
     QueryString: options.sql,
     WorkGroup: options.workgroup,

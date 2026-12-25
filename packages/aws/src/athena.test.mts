@@ -98,13 +98,16 @@ describe('runAthenaQuery', () => {
     expect(polledAt).toEqual([0, 100, 250, 450, 650])
   })
 
-  it.each([{ initialPollMs: 0 }, { maxPollMs: 0 }, { maxPollMs: -1 }, { initialPollMs: NaN }])(
-    'refuses %j before it starts a query',
-    async (options) => {
-      await expect(run(options)).rejects.toThrow(RangeError)
-      expect(client.startQueryExecution).not.toHaveBeenCalled()
-    },
-  )
+  it.each([
+    { initialPollMs: 0 },
+    { maxPollMs: 0 },
+    { maxPollMs: -1 },
+    { initialPollMs: NaN },
+    { deadlineMs: NaN },
+  ])('refuses %j before it starts a query', async (options) => {
+    await expect(run(options)).rejects.toThrow(RangeError)
+    expect(client.startQueryExecution).not.toHaveBeenCalled()
+  })
 
   it('returns typed rows from every page', async () => {
     const columns: [string, string][] = [

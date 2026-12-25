@@ -22,7 +22,8 @@ Each client package is an optional peer; install only the services you use. S3 s
   function are inputs; `flush()` drains everything and never rejects for send failures.
 - `/cloudwatch`: `chunkMetricData`, `buildPutMetricDataCommand`.
 - `/athena`: `runAthenaQuery` starts a query, polls until it ends, and returns its rows; see below.
-  Also `toAthenaParameter`, `convertAthenaValue`, `AthenaQueryError`, and `AthenaQueryTimeoutError`.
+  Also `toAthenaParameter`, `convertAthenaValue`, `AthenaQueryError`, `AthenaQueryTimeoutError`, and
+  `AthenaRowLimitError`.
 - `/request-handler`: `createAwsRequestHandler` (default connection and socket deadlines,
   timeout constants, `AWS_DUALSTACK_CLIENT_CONFIG`.
 - `/errors`: `isAwsThrottlingError` and `getAwsErrorStatus`. `isAwsThrottlingError` also matches
