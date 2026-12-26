@@ -4,9 +4,9 @@
     {
       "bump": "minor",
       "directory": "rate-limit",
-      "fromVersion": "0.7.0",
+      "fromVersion": "0.8.0",
       "name": "@vouchington/rate-limit",
-      "toVersion": "0.8.0"
+      "toVersion": "0.9.0"
     }
   ],
   "selectedPackage": "@vouchington/rate-limit"
