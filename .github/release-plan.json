@@ -1,13 +1,13 @@
 {
-  "changedManifests": ["packages/script-loader/package.json"],
+  "changedManifests": ["packages/dynamic-config/package.json"],
   "releases": [
     {
       "bump": "minor",
-      "directory": "script-loader",
-      "fromVersion": "0.2.0",
-      "name": "@vouchington/script-loader",
-      "toVersion": "0.3.0"
+      "directory": "dynamic-config",
+      "fromVersion": "0.6.0",
+      "name": "@vouchington/dynamic-config",
+      "toVersion": "0.7.0"
     }
   ],
-  "selectedPackage": "@vouchington/script-loader"
+  "selectedPackage": "@vouchington/dynamic-config"
 }
