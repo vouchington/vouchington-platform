@@ -207,11 +207,12 @@ Each narrows a `pg` error or a plain `{ code }` object to one SQLSTATE. None loo
 | ---------------------------------------------- | -------- |
 | `isUniqueViolation(error, ...constraints)`     | `23505`  |
 | `isForeignKeyViolation(error, ...constraints)` | `23503`  |
+| `isCheckViolation(error, ...constraints)`      | `23514`  |
 | `isSerializationFailure(error)`                | `40001`  |
 | `isDeadlockDetected(error)`                    | `40P01`  |
 | `isLockNotAvailable(error)`                    | `55P03`  |
 
-With constraint names, the first two match only a violation of one of them.
+With constraint names, the first three match only a violation of one of them.
 
 ## Keyset pages
 
