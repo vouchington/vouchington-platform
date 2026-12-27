@@ -1,13 +1,13 @@
 {
-  "changedManifests": ["packages/dynamic-config/package.json"],
+  "changedManifests": ["packages/react-focus/package.json"],
   "releases": [
     {
       "bump": "minor",
-      "directory": "dynamic-config",
-      "fromVersion": "0.7.0",
-      "name": "@vouchington/dynamic-config",
-      "toVersion": "0.8.0"
+      "directory": "react-focus",
+      "fromVersion": "0.0.0",
+      "name": "@vouchington/react-focus",
+      "toVersion": "0.1.0"
     }
   ],
-  "selectedPackage": "@vouchington/dynamic-config"
+  "selectedPackage": "@vouchington/react-focus"
 }
