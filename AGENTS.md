@@ -30,6 +30,11 @@ test-only ones, with Bun and fails when a bundle's exports differ from Node's, i
 a dependency. Entries that cannot run under Bun for other reasons are listed, with a reason, in
 `KNOWN_BUN_INCOMPATIBLE` in `scripts/bun-bundle-smoke.mts`.
 
+Do not publish typed source under a Bun `aot` export condition. It was tried on 40 packages with Bun
+1.5.0 (#785), and a compiled API showed no measurable gain in CPU, throughput, memory, or startup.
+Applications compile these packages ahead of time from their normal build. Try it again only when a
+newer Bun makes better use of library types, or a profile shows a hot path in one of these packages.
+
 `oxlint` is type-aware and denies warnings. Source files are capped at 200 lines; tests at 500.
 
 Tests are split by the service they need, selected by filename (vitest `projects` in `vitest.config.mts`):
