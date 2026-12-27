@@ -45,6 +45,33 @@ Manager, Google Analytics, and DoubleClick.
   `StorybookIndexAccessError` when the index cannot be fetched. `indexPath` defaults to
   `/storybook/index.json`.
 
+## Page checks
+
+- `expectStableLayout(page, testInfo, { threshold })` fails when the layout shifts by `threshold`
+  (default 0.01) or more, not counting shifts after user input. It attaches the shifts to the test,
+  and throws in a browser that does not report them; Chromium does.
+- `monitorUiErrors(context, options)` records error toasts, error pages, and 5xx responses from the
+  app, including a toast that is gone before the test ends. Call it before the first navigation and
+  read `failures()` at the end:
+
+  ```ts
+  const monitor = await monitorUiErrors(context, {
+    errorPageSelector: '[data-testid="error-page"]',
+    allowErrorToasts: 'this test submits an invalid form',
+  })
+  // ...
+  expect(monitor.failures()).toEqual([])
+  ```
+
+  `errorToastSelector` defaults to sonner's error toast, and `isAppUrl` to loopback hosts.
+
+- `PageLoadApiRequests` finds API requests that one page load sends more than once. Call its
+  `commit(url)` with the main frame's URL on each `framenavigated` event. A history update
+  on the old page to the URL that is loading, as during a reload, counts as the new page's start.
+  `recordApiRequest` and `findDuplicateApiRequests` are the parts it is built from.
+
+## Test lifecycle
+
 `TestLifecycleReporter` prints a `begin` and an `end` JSON line per test attempt with the marker
 `playwright-test-lifecycle`.
 Set `failOnSkippedTests` to fail the run on a skipped test; it never reads `process.env.CI`.

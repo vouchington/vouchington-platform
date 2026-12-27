@@ -56,7 +56,19 @@ export {
 export type { TurnstileStubOptions } from './turnstile-stub.mts'
 export { waitForBelowFoldHydration } from './wait-for-hydration.mts'
 export { requireTestValue } from './assertions.mts'
+export {
+  findDuplicateApiRequests,
+  PageLoadApiRequests,
+  recordApiRequest,
+} from './duplicate-api-requests.mts'
+export type {
+  AllowedDuplicateApiRequests,
+  PageLoadApiRequestsOptions,
+  RecordedApiRequest,
+} from './duplicate-api-requests.mts'
 export { installImageResponseGuard } from './expect-no-broken-images.mts'
+export { expectStableLayout } from './layout-shift.mts'
+export type { StableLayoutOptions } from './layout-shift.mts'
 export { assertNoHorizontalScroll, getHorizontalOverflowState } from './mobile-assertions.mts'
 export type { HorizontalOverflowState } from './mobile-assertions.mts'
 export { openRadixDropdown } from './radix-select.mts'
@@ -66,5 +78,7 @@ export { TEST_PNG } from './test-fixtures.mts'
 export { TestLifecycleReporter }
 export type { TestLifecycleReporterOptions } from './test-lifecycle-reporter.mts'
 export { generateTotpCode } from './totp.mts'
+export { monitorUiErrors } from './ui-error-monitor.mts'
+export type { ExpectedServerError, UiErrorMonitorOptions } from './ui-error-monitor.mts'
 export { DESKTOP_VIEWPORT, MOBILE_VIEWPORTS } from './viewport-constants.mts'
 export { setupVirtualAuthenticator } from './virtual-authenticator.mts'
