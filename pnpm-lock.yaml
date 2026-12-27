@@ -147,7 +147,7 @@ importers:
   packages/edge:
     dependencies:
       '@vouchington/utils':
-        specifier: ^0.16.0
+        specifier: ^0.17.0
         version: link:../utils
 
   packages/email:
@@ -327,7 +327,7 @@ importers:
   packages/oauth-server:
     dependencies:
       '@vouchington/utils':
-        specifier: ^0.16.0
+        specifier: ^0.17.0
         version: link:../utils
 
   packages/pagination:
@@ -461,7 +461,7 @@ importers:
   packages/script-loader:
     dependencies:
       '@vouchington/utils':
-        specifier: ^0.16.0
+        specifier: ^0.17.0
         version: link:../utils
     devDependencies:
       '@testing-library/dom':
@@ -492,7 +492,7 @@ importers:
   packages/sentry:
     dependencies:
       '@vouchington/utils':
-        specifier: ^0.16.0
+        specifier: ^0.17.0
         version: link:../utils
       http-errors:
         specifier: ^2.0.1
@@ -531,7 +531,7 @@ importers:
   packages/typed-entities:
     dependencies:
       '@vouchington/utils':
-        specifier: ^0.16.0
+        specifier: ^0.17.0
         version: link:../utils
 
   packages/utils: {}
@@ -557,7 +557,7 @@ importers:
   packages/worker-runtime:
     dependencies:
       '@vouchington/utils':
-        specifier: ^0.16.0
+        specifier: ^0.17.0
         version: link:../utils
     devDependencies:
       '@aws-sdk/client-sqs':
