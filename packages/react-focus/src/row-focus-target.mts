@@ -1,5 +1,15 @@
-export const FIELD =
-  'input:not(:disabled, [type="hidden"]), textarea:not(:disabled), select:not(:disabled), [role="combobox"]:not(:disabled)'
+const FIELDS = [
+  'input:not([type="hidden"])',
+  'textarea',
+  'select',
+  '[role="combobox"]',
+  // Component libraries often render these as buttons.
+  '[role="radio"]',
+  '[role="checkbox"]',
+  '[role="switch"]',
+]
+// Such a control can come with a native input that is hidden from everyone and only submits its value.
+export const FIELD = `:is(${FIELDS.join()}):not(:disabled, [aria-hidden="true"], [aria-disabled="true"])`
 // Never the button that confirms a removal: one more Enter would remove a row nobody chose.
 export const BUTTON = 'button:not(:disabled):not([data-focus-confirm])'
 export const CONFIRM = '[data-focus-confirm]'

@@ -46,8 +46,10 @@ focus.
 - `useRowFocus({ editingId, confirmingId, acting })` follows rows that open an edit form or a
   confirmation. `acting` is a running request: `{ rowId, selector }`, where `selector` finds the button
   to return to, or lists several in order of preference. An edit form opens on its first field, or on a
-  button when it has none. After a removal the focus goes to the next row, else the previous one, else the
-  fallback. It also follows a button outside the rows, such as Load more.
+  button when it has none. A radio, checkbox or switch counts as a field, also when it is a button with
+  that `role`; an `aria-hidden` or `aria-disabled` control does not. After a removal the focus goes to
+  the next row, else the previous one, else the fallback. It also follows a button outside the rows,
+  such as Load more.
 - `useRemovalFocus(actingOn)` is for rows that go away after a request. `actingOn` is the id of the row
   whose request is running, or `null`.
 - `useActionFocus({ fallbackAction })` returns `{ listFocus, runAction }`.

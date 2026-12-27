@@ -72,6 +72,28 @@ describe('useRowFocus', () => {
       'f',
     ],
     ['a select', [button('close'), h('select', { key: 's', id: 's' })], 's'],
+    ...['radio', 'checkbox', 'switch'].map((role): [string, ReactNode[], string] => [
+      `a ${role} that is a button before a text field`,
+      [button('close'), button('toggle', { role }), h('input', { key: 'f', id: 'f' })],
+      'toggle',
+    ]),
+    [
+      'a visible field after inputs hidden from assistive technology',
+      [
+        h('input', { key: 'bubble', type: 'radio', 'aria-hidden': true, tabIndex: -1 }),
+        h('select', { key: 'native', 'aria-hidden': true, tabIndex: -1 }),
+        h('input', { key: 'f', id: 'f' }),
+      ],
+      'f',
+    ],
+    [
+      'an enabled field after a switch that is only marked as disabled',
+      [
+        button('toggle', { role: 'switch', 'aria-disabled': true }),
+        h('input', { key: 'f', id: 'f' }),
+      ],
+      'f',
+    ],
     ['a button when there is no field', [button('close'), button('upload')], 'close'],
   ])('opens an edited row on %s', (_, form, expected) => {
     const update = show({ rows: { a: button('edit') } })
