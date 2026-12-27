@@ -38,6 +38,8 @@ export function createMoneyFormat<Code extends string>(catalog: MoneyFormatCatal
     /**
      * The decimal string, without grouping, for an input's initial value. Pass the locale that will
      * parse the draft: with a decimal comma, it rejects a value such as `1.234` as ambiguous.
+     * The parser also rejects more decimals than the currency's minor unit, as a scaled amount can
+     * have, and an amount over the money limit.
      */
     majorUnitsInputValue: (money: FormattableMoney<Code>, locale?: string): string => {
       const value = decimalString(money.amount, scaleOf(money))

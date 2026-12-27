@@ -71,7 +71,8 @@ import { createScopeCatalog } from '@vouchington/utils/scopes'
 - `money-format`: `createMoneyFormat(catalog)` returns `formatMoney` for minor-unit, scaled, and
   aggregate amounts, `majorUnitsInputValue` for an input's initial value, and
   `parseMajorUnitMoneyDraft` for what a user is typing in a locale. Give both the same locale, so the
-  initial value parses back. It never converts an amount to a float. Formatting needs catalog codes that are ISO 4217 codes, in either case.
+  initial value parses back; a scaled amount with more decimals than the currency's minor unit, or one
+  over the money amount limit, does not. It never converts an amount to a float. Formatting needs catalog codes that are ISO 4217 codes, in either case.
   `normalizeLocalizedMajorUnitDraft(draft, locale)` turns the locale's decimal separator into a dot.
 - `env-contract`: `groupEnvContracts()`, `normalizeEnvContractGroups()`, and `envContractManifest()` produce delimiter-safe
   metadata keys and surface/sensitivity lookups.
