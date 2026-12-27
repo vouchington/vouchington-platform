@@ -1,13 +1,13 @@
 {
-  "changedManifests": ["packages/playwright/package.json"],
+  "changedManifests": ["packages/react-focus/package.json"],
   "releases": [
     {
-      "bump": "minor",
-      "directory": "playwright",
-      "fromVersion": "0.1.1",
-      "name": "@vouchington/playwright",
-      "toVersion": "0.2.0"
+      "bump": "patch",
+      "directory": "react-focus",
+      "fromVersion": "0.1.0",
+      "name": "@vouchington/react-focus",
+      "toVersion": "0.1.1"
     }
   ],
-  "selectedPackage": "@vouchington/playwright"
+  "selectedPackage": "@vouchington/react-focus"
 }
