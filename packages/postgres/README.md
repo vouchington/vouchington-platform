@@ -311,8 +311,8 @@ Markdown location. The application owns moving previously generated files when c
   handler's async context and returns `result`, `queries`, `completedTransactions` and
   `completionDrain`; concurrent captures stay separate. `enable()`, `disable()`, `getQueries()` and
   `clear()` control a process-wide capture, which a scoped one takes precedence over.
-  `runWithSingleQueryCapture(handler)` records one query for a method that calls another. Both captures
-  start off, and `captureQuery` then returns without reading the query.
+  `runWithSingleQueryCapture(handler)` records a query once when both the wrapper and the hook see
+  it. Both captures start off, and `captureQuery` then returns without reading the query.
 - `createPoolStatsSampler({ pools, emit, intervalMs?, reportError?, schedule? })` samples
   `pg.Pool` counters per named pool (`{ pool, max }`) on an unref'd interval and calls
   `emit(stats, sampledAt)`; `start()`, `stop()`, `sample()` and async disposal. Metric names,

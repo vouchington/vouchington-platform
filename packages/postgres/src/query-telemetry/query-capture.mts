@@ -3,6 +3,7 @@ import { AsyncLocalStorage } from 'node:async_hooks'
 import type { QueryExecutor, QueryInput, QueryValues } from '../types.mts'
 import type { QueryCompletionListener } from './completion-audience.mts'
 import {
+  executedValues,
   observeQueryCompletion,
   reportQueryCaptureFailure,
   runWithQueryCompletionDiagnostics,
@@ -31,13 +32,20 @@ export type QueryCapture = ReturnType<typeof createQueryCapture>
 export function createQueryCapture(options: QueryCompletionDiagnosticsOptions = {}) {
   let enabled = false
   let processQueries: CapturedQuery[] = []
-  const scopedQueries = new AsyncLocalStorage<CapturedQuery[]>()
+  const scopes = new AsyncLocalStorage<{ active: boolean; queries: CapturedQuery[] }>()
   const singleCaptures = new AsyncLocalStorage<{ captured: boolean }>()
   const wrappedQueries = new WeakSet<QueryExecutor>()
 
+  /** The list that takes the caller's queries. A finished scope never falls back to the process's. */
+  function activeQueries(): CapturedQuery[] | undefined {
+    const scope = scopes.getStore()
+    if (scope) return scope.active ? scope.queries : undefined
+    return enabled ? processQueries : undefined
+  }
+
   /** Pass to `createPsql({ onBeforeQuery })`. Throws what reading the query throws. */
   function captureQuery(input: QueryInput, values?: QueryValues): void {
-    const queries = scopedQueries.getStore() ?? (enabled ? processQueries : undefined)
+    const queries = activeQueries()
     if (!queries) return
     const single = singleCaptures.getStore()
     if (single?.captured) return
@@ -77,13 +85,16 @@ export function createQueryCapture(options: QueryCompletionDiagnosticsOptions = 
   async function runWithCapturedQueries<Result>(
     handler: (context: QueryCaptureContext) => Promise<Result>,
   ) {
-    const recorded: CapturedQuery[] = []
+    const scope = { active: true, queries: [] as CapturedQuery[] }
     const { result, ...diagnostics } = await runWithQueryCompletionDiagnostics(async (context) => {
-      const handled = await scopedQueries.run(recorded, () =>
-        handler({ subscribe: context.subscribe }),
-      )
+      let handled: Awaited<Result>
+      try {
+        handled = await scopes.run(scope, () => handler({ subscribe: context.subscribe }))
+      } finally {
+        scope.active = false
+      }
       context.deactivate()
-      const queries = recorded.flatMap((query) => {
+      const queries = scope.queries.flatMap((query) => {
         try {
           return [{ ...query, values: [...query.values] }]
         } catch (err) {
@@ -97,11 +108,12 @@ export function createQueryCapture(options: QueryCompletionDiagnosticsOptions = 
   }
 
   /**
-   * Records at most one query for the handler, for a query method that calls another one. Without an
-   * active capture it only calls the handler.
+   * Records at most one query for the handler, for a query method whose query passes both a wrapped
+   * transaction query and the pool's hook. A nested call counts on its own, so its query is not lost.
+   * Without an active capture it only calls the handler.
    */
   function runWithSingleQueryCapture<Result>(handler: () => Result): Result {
-    if (!enabled && !scopedQueries.getStore()) return handler()
+    if (!activeQueries()) return handler()
     return singleCaptures.run({ captured: false }, handler)
   }
 
@@ -128,8 +140,6 @@ export function createQueryCapture(options: QueryCompletionDiagnosticsOptions = 
 }
 
 function readQuery(input: QueryInput, values: unknown): Omit<CapturedQuery, 'timestamp'> | null {
-  if (typeof input === 'string') return { text: input, values: Array.isArray(values) ? values : [] }
-  const text: unknown = input.text
-  if (typeof text !== 'string') return null
-  return { text, values: Array.isArray(input.values) ? input.values : [] }
+  const text: unknown = typeof input === 'string' ? input : input.text
+  return typeof text === 'string' ? { text, values: executedValues(input, values) } : null
 }

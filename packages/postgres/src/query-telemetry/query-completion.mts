@@ -48,7 +48,10 @@ export function reportQueryCaptureFailure(reason: unknown): boolean {
 }
 
 /** Mirrors `executeClientQuery`: a value-free allowed statement runs its positional values. */
-function executedValues(input: Parameters<QueryExecutor>[0], values: unknown): readonly unknown[] {
+export function executedValues(
+  input: Parameters<QueryExecutor>[0],
+  values: unknown,
+): readonly unknown[] {
   if (typeof input === 'string') return (values as readonly unknown[] | undefined) ?? []
   const positional =
     isUnannotatedQueryAllowed(input) && input.values.length === 0 && values !== undefined

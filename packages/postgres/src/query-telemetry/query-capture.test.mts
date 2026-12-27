@@ -1,6 +1,7 @@
 import sql from 'sql-template-strings'
 import { describe, expect, it, vi } from 'vitest'
 
+import { allowUnannotatedQuery } from '../prepared-statement-name.mts'
 import type { QueryExecutor, QueryInput } from '../types.mts'
 import type { QueryCompletion } from './completion-audience.mts'
 import { createQueryCapture } from './query-capture.mts'
@@ -52,6 +53,13 @@ describe('process-wide query capture', () => {
     ])
   })
 
+  it('records the values an opted-out statement runs with', () => {
+    const capture = createQueryCapture()
+    capture.enable()
+    capture.captureQuery(allowUnannotatedQuery('SELECT $1::int'), [8])
+    expect(capture.getQueries()).toMatchObject([{ text: 'SELECT $1::int', values: [8] }])
+  })
+
   it('keeps its queries when disabled, and drops them when cleared or enabled again', () => {
     const capture = createQueryCapture()
     capture.enable()
@@ -70,19 +78,19 @@ describe('process-wide query capture', () => {
     expect(capture.getQueries()).toEqual([])
   })
 
-  it('records one query for a method that calls another one', () => {
+  it('records a query once when two hooks see it', () => {
     const capture = createQueryCapture()
     const nested = () =>
       capture.runWithSingleQueryCapture(() => {
-        capture.captureQuery('outer')
-        capture.captureQuery('inner')
+        capture.captureQuery('wrapper')
+        capture.captureQuery('pool')
         return 'result'
       })
     expect(nested()).toBe('result')
     capture.enable()
     expect(nested()).toBe('result')
     nested()
-    expect(texts(capture.getQueries())).toEqual(['outer', 'outer'])
+    expect(texts(capture.getQueries())).toEqual(['wrapper', 'wrapper'])
   })
 })
 
@@ -130,15 +138,43 @@ describe('runWithCapturedQueries', () => {
     expect(texts(later.queries)).toEqual(['inside'])
   })
 
-  it('records one query for nested query methods', async () => {
+  it.each(['resolves', 'rejects'])('stops recording when its handler %s', async (outcome) => {
+    const capture = createQueryCapture()
+    capture.enable()
+    const released = Promise.withResolvers<void>()
+    let leftover = Promise.resolve()
+    const captured = capture.runWithCapturedQueries(async () => {
+      leftover = released.promise.then(() =>
+        capture.captureQuery(inputWithUnreadableText(new Error('read after the end'))),
+      )
+      if (outcome === 'rejects') throw new Error('handler failed')
+    })
+    await expect(captured)[outcome as 'resolves'].toBeDefined()
+    released.resolve()
+    await expect(leftover).resolves.toBeUndefined()
+    expect(capture.getQueries()).toEqual([])
+  })
+
+  it('records the query of a nested query method as well', async () => {
     const capture = createQueryCapture()
     const { queries } = await capture.runWithCapturedQueries(async () =>
       capture.runWithSingleQueryCapture(() => {
         capture.captureQuery('outer')
-        capture.captureQuery('inner')
+        capture.runWithSingleQueryCapture(() => capture.captureQuery('nested'))
       }),
     )
-    expect(texts(queries)).toEqual(['outer'])
+    expect(texts(queries)).toEqual(['outer', 'nested'])
+  })
+
+  it('records a query once when two hooks see it', async () => {
+    const capture = createQueryCapture()
+    const { queries } = await capture.runWithCapturedQueries(async () =>
+      capture.runWithSingleQueryCapture(() => {
+        capture.captureQuery('wrapper')
+        capture.captureQuery('pool')
+      }),
+    )
+    expect(texts(queries)).toEqual(['wrapper'])
   })
 
   it('reports and leaves out a query whose values cannot be copied', async () => {
