@@ -19,7 +19,6 @@ interface Dom {
     documentElement: TestElement | null
     location: { href: string }
     createElement: (name: string) => TestElement
-    dispatchEvent: (event: Event) => void
   }
   MutationObserver: new (callback: () => void) => { disconnect: () => void }
 }
@@ -133,13 +132,13 @@ describe('monitorUiErrors page errors', () => {
     expect(failures()).toStrictEqual([`Error toast shown at ${URL_SHOWN}: Could not save`])
   })
 
-  it('waits for the document when the script runs before it exists', async () => {
+  it('catches a removed error when the script runs before the root element exists', async () => {
     const element = vi.spyOn(document, 'documentElement', 'get')
     element.mockReturnValue(null)
     const { failures } = await startMonitor()
     element.mockRestore()
-    append('<main data-pw="error-page">Broken</main>')
-    document.dispatchEvent(new Event('DOMContentLoaded'))
+    append('<main data-pw="error-page">Broken</main>').remove()
+    await settle()
     expect(failures()).toStrictEqual([`Error page rendered at ${URL_SHOWN}: Broken`])
   })
 

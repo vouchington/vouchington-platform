@@ -64,7 +64,7 @@ describe('duplicate API request detection', () => {
     const navigate = () => load.record('GET', `${ORIGIN}/messages/new`, true)
 
     navigate()
-    load.commit()
+    load.commit(`${ORIGIN}/messages/new`)
     record('/api/v1/example-config')
     load.arm()
     // The previous document can still send requests after arm(), before the navigation starts,
@@ -72,7 +72,7 @@ describe('duplicate API request detection', () => {
     navigate()
     // and after it starts, until the new document commits.
     record('/api/v1/example-config')
-    load.commit()
+    load.commit(`${ORIGIN}/messages/new`)
     record('/api/v1/example-config')
     record('/api/v1/example-config')
     expect(load.stop()).toStrictEqual(['GET /api/v1/example-config ×2'])
@@ -86,21 +86,35 @@ describe('duplicate API request detection', () => {
     record('/api/v1/example-config')
     load.arm()
     navigate()
-    load.commit()
+    load.commit(`${ORIGIN}/messages`)
     record('/api/v1/example-config')
     navigate()
-    load.commit()
+    load.commit(`${ORIGIN}/messages`)
     record('/api/v1/example-config')
     // A same-document navigation (history.pushState) commits without a navigation request.
-    load.commit()
+    load.commit(`${ORIGIN}/messages`)
     record('/api/v1/example-config')
     expect(load.stop()).toStrictEqual(['GET /api/v1/example-config ×2'])
 
     // Nothing counts after stop(), even a commit, until the next arm().
-    load.commit()
+    load.commit(`${ORIGIN}/messages`)
     record('/api/v1/example-config')
     record('/api/v1/example-config')
     expect(load.stop()).toStrictEqual(['GET /api/v1/example-config ×2'])
+  })
+
+  it('ignores a pushState of the old document while the new one is pending', () => {
+    const load = new PageLoadApiRequests(ORIGIN)
+    const record = () => load.record('GET', `${ORIGIN}/api/v1/example-config`, false)
+
+    load.arm()
+    load.record('GET', `${ORIGIN}/messages`, true)
+    load.commit(`${ORIGIN}/posts?tab=new`)
+    record()
+    expect(() => load.stop()).toThrow('never committed a document')
+    load.commit(`${ORIGIN}/messages#latest`)
+    record()
+    expect(load.stop()).toStrictEqual([])
   })
 
   it('throws when the armed navigation never commits a document', () => {
@@ -118,7 +132,7 @@ describe('duplicate API request detection', () => {
     })
     load.arm()
     load.record('GET', `${ORIGIN}/messages`, true)
-    load.commit()
+    load.commit(`${ORIGIN}/messages`)
     for (const path of ['/rpc/poll', '/rpc/user', '/api/v1/user']) {
       load.record('GET', `${ORIGIN}${path}`, false)
       load.record('GET', `${ORIGIN}${path}`, false)

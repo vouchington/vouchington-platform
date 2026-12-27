@@ -42,7 +42,6 @@ interface BrowserElement {
 type ObserverGlobal = Record<string, (record: UiErrorRecord) => void> & {
   document: {
     documentElement: BrowserElement | null
-    addEventListener: (type: string, listener: () => void, options: { once: boolean }) => void
   }
   location: { href: string }
   Element: new () => BrowserElement
@@ -78,17 +77,9 @@ function observeUiErrors({ attributeFilter, bindingName, selectors }: ObserverAr
       for (const node of addedNodes) scan(node)
     }
   })
-  const start = () => {
-    scan(document.documentElement)
-    observer.observe(document.documentElement, {
-      attributeFilter,
-      attributes: true,
-      childList: true,
-      subtree: true,
-    })
-  }
-  if (document.documentElement) start()
-  else document.addEventListener('DOMContentLoaded', start, { once: true })
+  scan(document.documentElement)
+  // The script can run before the root element exists, but the document always does.
+  observer.observe(document, { attributeFilter, attributes: true, childList: true, subtree: true })
 }
 
 /** The attributes that can change whether a selector matches. Naming too many is harmless. */

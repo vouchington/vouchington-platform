@@ -52,7 +52,7 @@ export function findDuplicateApiRequests(
 
 /**
  * Records one page load's API requests. `arm()` before navigating, call `record()` for every
- * request and `commit()` when the main frame commits a document. Recording starts when the
+ * request and `commit()` for every main-frame navigation. Recording starts when the
  * document the armed navigation requested commits: until then the previous document is still
  * alive, and what it sends is not counted. Each later navigation request (a redirect hop) pauses
  * recording until its own commit and starts the load over. `stop()` once the load is checked, so
@@ -61,7 +61,8 @@ export function findDuplicateApiRequests(
 export class PageLoadApiRequests {
   private readonly requests: RecordedApiRequest[] = []
   private armed = false
-  private awaitingCommit = false
+  /** The URL of the navigation request that has not committed yet. */
+  private awaitedUrl: string | null = null
   private recording = false
   private readonly appOrigin: string
   private readonly options: PageLoadApiRequestsOptions
@@ -74,14 +75,14 @@ export class PageLoadApiRequests {
   arm(): void {
     this.requests.length = 0
     this.armed = true
-    this.awaitingCommit = false
+    this.awaitedUrl = null
     this.recording = false
   }
 
   record(method: string, url: string, isMainFrameNavigation: boolean): void {
     if (isMainFrameNavigation) {
       if (!this.armed) return
-      this.awaitingCommit = true
+      this.awaitedUrl = withoutHash(url)
       this.recording = false
       return
     }
@@ -89,25 +90,35 @@ export class PageLoadApiRequests {
     recordApiRequest(this.requests, this.appOrigin, method, url, this.options.pathPrefix)
   }
 
-  /** Call when the main frame commits a document; same-document navigations are ignored. */
-  commit(): void {
-    if (!this.awaitingCommit) return
-    this.awaitingCommit = false
+  /**
+   * Call with the main frame's URL each time it navigates. Playwright does not say whether that was a
+   * new document, so only the URL of the pending navigation request counts as its commit. The old
+   * document can call `history.pushState` in the meantime, which is ignored.
+   */
+  commit(url: string): void {
+    if (this.awaitedUrl !== withoutHash(url)) return
+    this.awaitedUrl = null
     this.requests.length = 0
     this.recording = true
   }
 
   /**
    * Stops recording and returns the duplicates, as `findDuplicateApiRequests` reports them. Throws
-   * when the armed navigation never committed a document, since nothing was counted then.
+   * while the armed navigation, or a later navigation request, has not committed its document.
    */
   stop(): string[] {
     if (this.armed && !this.recording) {
       throw new Error('The armed navigation never committed a document, so no request was counted')
     }
     this.armed = false
-    this.awaitingCommit = false
+    this.awaitedUrl = null
     this.recording = false
     return findDuplicateApiRequests(this.requests, this.options.allowed)
   }
+}
+
+function withoutHash(url: string): string {
+  const parsed = new URL(url)
+  parsed.hash = ''
+  return parsed.href
 }

@@ -65,7 +65,8 @@ Manager, Google Analytics, and DoubleClick.
 
   `errorToastSelector` defaults to sonner's error toast, and `isAppUrl` to loopback hosts.
 
-- `PageLoadApiRequests` finds API requests that one page load sends more than once.
+- `PageLoadApiRequests` finds API requests that one page load sends more than once. Call its
+  `commit(url)` with the main frame's URL on each `framenavigated` event.
   `recordApiRequest` and `findDuplicateApiRequests` are the parts it is built from.
 
 ## Test lifecycle
