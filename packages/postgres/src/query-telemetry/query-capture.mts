@@ -33,7 +33,7 @@ export function createQueryCapture(options: QueryCompletionDiagnosticsOptions = 
   let enabled = false
   let processQueries: CapturedQuery[] = []
   const scopes = new AsyncLocalStorage<{ active: boolean; queries: CapturedQuery[] }>()
-  const singleCaptures = new AsyncLocalStorage<{ captured: boolean }>()
+  const singleCaptures = new AsyncLocalStorage<{ capturedIn?: CapturedQuery[] }>()
   const wrappedQueries = new WeakSet<QueryExecutor>()
 
   /** The list that takes the caller's queries. A finished scope never falls back to the process's. */
@@ -43,31 +43,41 @@ export function createQueryCapture(options: QueryCompletionDiagnosticsOptions = 
     return enabled ? processQueries : undefined
   }
 
-  /** Pass to `createPsql({ onBeforeQuery })`. Throws what reading the query throws. */
+  function recordQuery(queries: CapturedQuery[], input: QueryInput, values: QueryValues): void {
+    const single = singleCaptures.getStore()
+    if (single?.capturedIn === queries) return
+    const text: unknown = typeof input === 'string' ? input : input.text
+    if (typeof text !== 'string') return
+    const executed = executedValues(input, values)
+    // The caller can reuse its array after the query, so a scoped capture keeps a copy.
+    const kept = queries === processQueries ? executed : [...executed]
+    queries.push({ text, values: kept, timestamp: Date.now() })
+    if (single) single.capturedIn = queries
+  }
+
+  /**
+   * Pass to `createPsql({ onBeforeQuery })`. Inside `runWithCapturedQueries`, a query that cannot be
+   * read or copied is reported and left out; outside it, the failure is thrown.
+   */
   function captureQuery(input: QueryInput, values?: QueryValues): void {
     const queries = activeQueries()
     if (!queries) return
-    const single = singleCaptures.getStore()
-    if (single?.captured) return
-    if (single) single.captured = true
-    const query = readQuery(input, values)
-    if (query) queries.push({ ...query, timestamp: Date.now() })
+    try {
+      recordQuery(queries, input, values)
+    } catch (err) {
+      if (!reportQueryCaptureFailure(err)) throw err
+    }
   }
 
   /**
    * Wraps a transaction query so it is recorded and its completion observed. Wrapping a wrapper
-   * returns it unchanged. Inside `runWithCapturedQueries` a failure to record is reported and the
-   * query still runs; outside it, the failure is thrown and the query does not run.
+   * returns it unchanged. When `captureQuery` throws, the query does not run.
    */
   function captureTransactionQuery<Query extends QueryExecutor>(query: Query): Query {
     if (wrappedQueries.has(query)) return query
     const wrapper = new Proxy(query, {
       apply(target, thisArgument, args: Parameters<QueryExecutor>) {
-        try {
-          captureQuery(args[0], args[1])
-        } catch (err) {
-          if (!reportQueryCaptureFailure(err)) throw err
-        }
+        captureQuery(args[0], args[1])
         const pending: ReturnType<QueryExecutor> = Reflect.apply(target, thisArgument, args)
         observeQueryCompletion(target, args, pending)
         return pending
@@ -79,8 +89,8 @@ export function createQueryCapture(options: QueryCompletionDiagnosticsOptions = 
 
   /**
    * Records only the queries of the handler's async context, in place of the process-wide capture.
-   * Queries that run after the handler ends are left out. A query whose values cannot be copied is
-   * reported and left out.
+   * Queries that run after the handler ends are left out. `completionDrain` settles only when every
+   * wrapped query has, without a deadline.
    */
   async function runWithCapturedQueries<Result>(
     handler: (context: QueryCaptureContext) => Promise<Result>,
@@ -94,15 +104,7 @@ export function createQueryCapture(options: QueryCompletionDiagnosticsOptions = 
         scope.active = false
       }
       context.deactivate()
-      const queries = scope.queries.flatMap((query) => {
-        try {
-          return [{ ...query, values: [...query.values] }]
-        } catch (err) {
-          context.report(err)
-          return []
-        }
-      })
-      return { result: handled, queries }
+      return { result: handled, queries: scope.queries }
     }, options)
     return { ...result, ...diagnostics }
   }
@@ -114,7 +116,7 @@ export function createQueryCapture(options: QueryCompletionDiagnosticsOptions = 
    */
   function runWithSingleQueryCapture<Result>(handler: () => Result): Result {
     if (!activeQueries()) return handler()
-    return singleCaptures.run({ captured: false }, handler)
+    return singleCaptures.run({}, handler)
   }
 
   return {
@@ -137,9 +139,4 @@ export function createQueryCapture(options: QueryCompletionDiagnosticsOptions = 
       processQueries = []
     },
   }
-}
-
-function readQuery(input: QueryInput, values: unknown): Omit<CapturedQuery, 'timestamp'> | null {
-  const text: unknown = typeof input === 'string' ? input : input.text
-  return typeof text === 'string' ? { text, values: executedValues(input, values) } : null
 }

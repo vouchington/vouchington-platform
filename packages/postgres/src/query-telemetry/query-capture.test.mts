@@ -166,6 +166,28 @@ describe('runWithCapturedQueries', () => {
     expect(texts(queries)).toEqual(['outer', 'nested'])
   })
 
+  it('lets the second hook record a query that the first could not read', async () => {
+    const capture = createQueryCapture()
+    const { queries } = await capture.runWithCapturedQueries(async () =>
+      capture.runWithSingleQueryCapture(() => {
+        capture.captureQuery(inputWithUnreadableText(new Error('read')))
+        capture.captureQuery('pool')
+      }),
+    )
+    expect(texts(queries)).toEqual(['pool'])
+  })
+
+  it('records in a capture that starts inside a query method', async () => {
+    const capture = createQueryCapture()
+    capture.enable()
+    const { queries } = await capture.runWithSingleQueryCapture(() => {
+      capture.captureQuery('outside')
+      return capture.runWithCapturedQueries(async () => capture.captureQuery('inside'))
+    })
+    expect(texts(queries)).toEqual(['inside'])
+    expect(texts(capture.getQueries())).toEqual(['outside'])
+  })
+
   it('records a query once when two hooks see it', async () => {
     const capture = createQueryCapture()
     const { queries } = await capture.runWithCapturedQueries(async () =>
@@ -214,7 +236,7 @@ describe('captureTransactionQuery', () => {
       return 'done'
     })
     expect(captured.result).toBe('done')
-    expect(texts(captured.queries)).toEqual(['SELECT $1'])
+    expect(captured.queries).toMatchObject([{ text: 'SELECT $1', values: ['owned'] }])
     expect(captured.completedTransactions).toEqual([
       { text: 'SELECT $1', values: ['owned'], status: 'fulfilled' },
     ])
