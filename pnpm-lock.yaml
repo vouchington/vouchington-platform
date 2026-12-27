@@ -351,6 +351,9 @@ importers:
       '@playwright/test':
         specifier: ^1.66.0
         version: 1.66.1
+      jsdom:
+        specifier: ^31.0.0
+        version: 31.3.0
 
   packages/postgres:
     dependencies:

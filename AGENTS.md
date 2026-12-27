@@ -60,7 +60,7 @@ the migration advisory lock is per database, and `VITEST_MAX_WORKERS` overrides 
 - `@vouchington/auth` — injected WebAuthn passkey ceremony primitives
 - `@vouchington/postgres` — PostgreSQL runtime factory
 - `@vouchington/postgres-testing` — subpath-only, dev-time Vitest helpers for `@vouchington/postgres`: `/faults` (query and transaction spies) and `/shared-db-scope-guard`
-- `@vouchington/playwright` — dev-time Playwright helpers: browser issue monitoring, blocked third-party network, page helpers, and `/config` (config builder and timeout guard)
+- `@vouchington/playwright` — dev-time Playwright helpers: browser issue and UI error monitoring, blocked third-party network, page helpers and checks, and `/config` (config builder and timeout guard)
 - `@vouchington/vitest` — subpath-only, dev-time Vitest helpers: `/diagnostics` (fork, leak, network, and reporter helpers), `/diagnostics/browser` (browser-safe entry), `/effective-timeout`, and `/fixture-deadline`
 - `@vouchington/postgres/views` — managed view runner for SQL files and named generated SQL sources; behavior in `packages/postgres/README.md`
 - `@vouchington/utils` — dependency-free, runtime-portable explicit-subpath utilities; no source file imports a Node built-in
