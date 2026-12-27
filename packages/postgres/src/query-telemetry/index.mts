@@ -1,3 +1,5 @@
+export { createQueryCapture } from './query-capture.mts'
+export type { CapturedQuery, QueryCapture, QueryCaptureContext } from './query-capture.mts'
 export { createQueryProfiles } from './query-profiles.mts'
 export type {
   QueryProfileObserverInput,
