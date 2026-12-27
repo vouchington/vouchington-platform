@@ -93,7 +93,8 @@ export class PageLoadApiRequests {
   /**
    * Call with the main frame's URL each time it navigates. Playwright does not say whether that was a
    * new document, so only the URL of the pending navigation request counts as its commit. The old
-   * document can call `history.pushState` in the meantime, which is ignored.
+   * document can call `history.pushState` in the meantime, which is ignored unless it sets that same
+   * URL, as it can during a reload. Then the old document's later requests are counted too.
    */
   commit(url: string): void {
     if (this.awaitedUrl !== withoutHash(url)) return
