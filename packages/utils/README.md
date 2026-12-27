@@ -68,6 +68,11 @@ import { createScopeCatalog } from '@vouchington/utils/scopes'
   the caller's catalog. `allocateProportionalAmount(amount, numerator, denominator, rounding)`
   allocates an inclusive fraction with `down` or `up` integer rounding chosen explicitly by the
   caller; it uses exact integer arithmetic rather than floating-point division.
+- `money-format`: `createMoneyFormat(catalog)` returns `formatMoney` for minor-unit, scaled, and
+  aggregate amounts, `majorUnitsInputValue` for an input's initial value, and
+  `parseMajorUnitMoneyDraft` for what a user is typing in a locale. It never converts an amount to a
+  float. Formatting needs catalog codes that are ISO 4217 codes, in either case.
+  `normalizeLocalizedMajorUnitDraft(draft, locale)` turns the locale's decimal separator into a dot.
 - `env-contract`: `groupEnvContracts()`, `normalizeEnvContractGroups()`, and `envContractManifest()` produce delimiter-safe
   metadata keys and surface/sensitivity lookups.
 - `cookies`: `serializeCookie(name, value, attributes)` validates cookie grammar and requires the

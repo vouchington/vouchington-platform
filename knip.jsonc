@@ -44,6 +44,7 @@
         "src/deploy-environment.mts!",
         "src/request-client-info.mts!",
         "src/money.mts!",
+        "src/money-format.mts!",
         "src/env-contract.mts!",
         "src/cookies.mts!",
         "src/hashtags.mts!",

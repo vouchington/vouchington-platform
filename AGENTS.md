@@ -70,6 +70,7 @@ the migration advisory lock is per database, and `VITEST_MAX_WORKERS` overrides 
 - `@vouchington/utils/terminal-job-removal` — injected-client WATCH and atomic removal of terminal jobs
 - `@vouchington/utils/script-registry` — exit-time release of injected native script handles
 - `@vouchington/utils/worker-concurrency` — env-driven worker concurrency resolution with injected variable names
+- `@vouchington/utils/money-format` — exact currency formatting and localized money-input parsing over an injected money catalog
 - `@vouchington/utils/service-worker-activation` — optional-timeout wait until a service worker registration is active
 - `@vouchington/utils/turnstile-siteverify`, `/recaptcha-enterprise`, and `/web-risk` — injected-fetch provider clients that classify success, user-level rejection, and retryable or terminal provider errors
 - `@vouchington/session-jwt` — portable RS512 JWT primitives

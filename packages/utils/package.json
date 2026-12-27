@@ -120,6 +120,11 @@
       "import": "./dist/money.mjs",
       "default": "./dist/money.mjs"
     },
+    "./money-format": {
+      "types": "./dist/money-format.d.mts",
+      "import": "./dist/money-format.mjs",
+      "default": "./dist/money-format.mjs"
+    },
     "./env-contract": {
       "types": "./dist/env-contract.d.mts",
       "import": "./dist/env-contract.mjs",
