@@ -86,6 +86,14 @@ describe('useRowFocus', () => {
       ],
       'f',
     ],
+    [
+      'an enabled field after a switch that is only marked as disabled',
+      [
+        button('toggle', { role: 'switch', 'aria-disabled': true }),
+        h('input', { key: 'f', id: 'f' }),
+      ],
+      'f',
+    ],
     ['a button when there is no field', [button('close'), button('upload')], 'close'],
   ])('opens an edited row on %s', (_, form, expected) => {
     const update = show({ rows: { a: button('edit') } })
