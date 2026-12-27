@@ -28,6 +28,14 @@ export function isForeignKeyViolation(
   return hasSqlstate(error, '23503', constraints)
 }
 
+/** True for a `check_violation`, of any of `constraints` when some are named. */
+export function isCheckViolation(
+  error: unknown,
+  ...constraints: string[]
+): error is SqlstateError<'23514'> {
+  return hasSqlstate(error, '23514', constraints)
+}
+
 /** True for a `serialization_failure`. */
 export function isSerializationFailure(error: unknown): error is SqlstateError<'40001'> {
   return hasSqlstate(error, '40001')

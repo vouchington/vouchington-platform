@@ -33,6 +33,7 @@ export {
 } from './bounded-cursor-api.mts'
 export type { BoundedCursorOptions, CursorRunResult } from './bounded-cursor-api.mts'
 export {
+  isCheckViolation,
   isDeadlockDetected,
   isForeignKeyViolation,
   isLockNotAvailable,
