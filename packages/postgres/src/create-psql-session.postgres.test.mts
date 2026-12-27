@@ -2,6 +2,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
+import sql from 'sql-template-strings'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { useIsolatedDatabase } from './test-helpers.mts'
@@ -77,5 +78,19 @@ describe('createPsql session hooks', () => {
         },
       },
     )
+  })
+
+  it('passes a cursor hook the text and the values that the cursor runs with', async () => {
+    const captured: unknown[] = []
+    await withPsql(
+      async (psql) => {
+        const statement = sql`/* cursorValues */ SELECT ${1}::int AS id`
+        const rows: unknown[] = []
+        for await (const row of psql.createAsyncGeneratorFromCursor(statement, [7])) rows.push(row)
+        expect(rows).toEqual([{ id: 7 }])
+      },
+      { onBeforeQuery: (input, values) => void captured.push([input, values]) },
+    )
+    expect(captured).toEqual([['/* cursorValues */ SELECT $1::int AS id', [7]]])
   })
 })

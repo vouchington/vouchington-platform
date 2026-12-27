@@ -92,7 +92,7 @@ async function openCursor<Row>(
 
   if (acquired.client && !abortSignal?.aborted) {
     try {
-      runtime.onBeforeQuery?.(input, statementValues)
+      runtime.onBeforeQuery?.(statementText, normalizedValues)
     } catch {
       // capture is best-effort; never break real queries
     }

@@ -305,6 +305,15 @@ Markdown location. The application owns moving previously generated files when c
   the request never waits on); a detached statement records `detached: true`, still counts in
   `totalQueries`, and is excluded from repeats and serial depth. A throwing predicate counts as
   not detached. Thresholds and baselines stay in the application.
+- `createQueryCapture({ reportError? })` records query text and values for tests and plan checks. Create
+  one per process, pass its `captureQuery` to `createPsql({ onBeforeQuery })`, and wrap transaction
+  queries with `captureTransactionQuery(query)`. `runWithCapturedQueries(handler)` records only the
+  handler's async context and returns `result`, `queries`, `completedTransactions` and
+  `completionDrain`, which settles only when every wrapped query has; concurrent captures stay
+  separate. `enable()`, `disable()`, `getQueries()` and
+  `clear()` control a process-wide capture, which a scoped one takes precedence over.
+  `runWithSingleQueryCapture(handler)` records a query once when both the wrapper and the hook see
+  it. Both captures start off, and `captureQuery` then returns without reading the query.
 - `createPoolStatsSampler({ pools, emit, intervalMs?, reportError?, schedule? })` samples
   `pg.Pool` counters per named pool (`{ pool, max }`) on an unref'd interval and calls
   `emit(stats, sampledAt)`; `start()`, `stop()`, `sample()` and async disposal. Metric names,
