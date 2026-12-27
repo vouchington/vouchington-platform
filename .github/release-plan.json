@@ -1,13 +1,13 @@
 {
-  "changedManifests": ["packages/react-focus/package.json"],
+  "changedManifests": ["packages/postgres-testing/package.json", "packages/postgres/package.json"],
   "releases": [
     {
-      "bump": "patch",
-      "directory": "react-focus",
-      "fromVersion": "0.1.0",
-      "name": "@vouchington/react-focus",
-      "toVersion": "0.1.1"
+      "bump": "minor",
+      "directory": "postgres",
+      "fromVersion": "0.12.0",
+      "name": "@vouchington/postgres",
+      "toVersion": "0.13.0"
     }
   ],
-  "selectedPackage": "@vouchington/react-focus"
+  "selectedPackage": "@vouchington/postgres"
 }
