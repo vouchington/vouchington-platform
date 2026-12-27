@@ -8,6 +8,7 @@ const { formatMoney, majorUnitsInputValue, parseMajorUnitMoneyDraft } = createMo
     [
       { code: 'usd', minorUnitExponent: 2 },
       { code: 'jpy', minorUnitExponent: 0 },
+      { code: 'bhd', minorUnitExponent: 3 },
     ] as const,
     6,
   ),
@@ -56,6 +57,17 @@ describe('majorUnitsInputValue', () => {
     expect(majorUnitsInputValue({ amount: 12_300, currency: 'usd' })).toBe('123')
     expect(majorUnitsInputValue({ amount: 12_345, currency: 'usd' })).toBe('123.45')
     expect(majorUnitsInputValue({ amount: 12_300, currency: 'jpy' })).toBe('12300')
+  })
+
+  it.each([
+    ['en', '1.234'],
+    ['es', '1,234'],
+    ['pt', '1,234'],
+  ])('returns a value that parses back to the same amount in %s', (locale, expected) => {
+    const money = { amount: 1234, currency: 'bhd' } as const
+    const value = majorUnitsInputValue(money, locale)
+    expect(value).toBe(expected)
+    expect(parseMajorUnitMoneyDraft(value, 'bhd', locale)).toEqual({ accepted: true, money })
   })
 })
 

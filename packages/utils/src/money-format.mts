@@ -35,9 +35,14 @@ export function createMoneyFormat<Code extends string>(catalog: MoneyFormatCatal
         decimalString(money.amount, scale) as Intl.StringNumericLiteral,
       )
     },
-    /** The plain decimal string, with a dot and no grouping, for an input's initial value. */
-    majorUnitsInputValue: (money: FormattableMoney<Code>): string =>
-      decimalString(money.amount, scaleOf(money)),
+    /**
+     * The decimal string, without grouping, for an input's initial value. Pass the locale that will
+     * parse the draft: with a decimal comma, it rejects a value such as `1.234` as ambiguous.
+     */
+    majorUnitsInputValue: (money: FormattableMoney<Code>, locale?: string): string => {
+      const value = decimalString(money.amount, scaleOf(money))
+      return locale === undefined ? value : value.replace('.', separatorsOf(locale).decimal)
+    },
     /**
      * Parses what a user has typed so far. An empty draft is accepted as `null`, and a trailing
      * decimal separator is accepted when the currency has minor units. Grouping is rejected.
