@@ -1,13 +1,20 @@
 {
-  "changedManifests": ["packages/mcp-server/package.json"],
+  "changedManifests": ["packages/crawler-html/package.json", "packages/embeds/package.json"],
   "releases": [
     {
       "bump": "minor",
-      "directory": "mcp-server",
+      "directory": "crawler-html",
+      "fromVersion": "0.1.0",
+      "name": "@vouchington/crawler-html",
+      "toVersion": "0.2.0"
+    },
+    {
+      "bump": "minor",
+      "directory": "embeds",
       "fromVersion": "0.3.0",
-      "name": "@vouchington/mcp-server",
+      "name": "@vouchington/embeds",
       "toVersion": "0.4.0"
     }
   ],
-  "selectedPackage": "@vouchington/mcp-server"
+  "selectedPackage": "@vouchington/crawler-html"
 }
