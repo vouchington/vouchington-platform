@@ -116,12 +116,38 @@ describe('parseMajorUnitMoneyDraft', () => {
   it.each([
     ['en', '12,345.67'],
     ['es', '12.345,67'],
-    ['es', '12.345'],
+    ['pt', '12.345,67'],
     ['fr', '12\u202F345,67'],
     ['fr', '12\u00A0345,67'],
     ['fr', '12 345,67'],
-    ['pt', '12.345,67'],
-  ])('rejects grouping in %s draft %j', (locale, draft) => {
+  ])('accepts grouping before a decimal separator in %s draft %j', (locale, draft) => {
+    expect(parseMajorUnitMoneyDraft(draft, 'usd', locale)).toEqual({
+      accepted: true,
+      money: { amount: 1_234_567, currency: 'usd' },
+    })
+  })
+
+  it('accepts several groups and a trailing decimal separator', () => {
+    expect(parseMajorUnitMoneyDraft('1.234.567,', 'usd', 'es')).toEqual({
+      accepted: true,
+      money: { amount: 123_456_700, currency: 'usd' },
+    })
+  })
+
+  it.each([
+    ['en', '12,345'],
+    ['es', '12.345'],
+    ['fr', '12 345'],
+    ['es', '1,234.56'],
+    ['es', '1.23,45'],
+    ['es', '1.2345,67'],
+    ['es', '1234.567,89'],
+    ['es', '0.123,45'],
+    ['es', '.123,45'],
+    ['es', '1.234,567'],
+    ['es', '1.234,56,7'],
+    ['en-US-u-va-posix', '1,234.56'],
+  ])('rejects ambiguous or malformed grouping in %s draft %j', (locale, draft) => {
     expect(parseMajorUnitMoneyDraft(draft, 'usd', locale)).toEqual({ accepted: false })
   })
 

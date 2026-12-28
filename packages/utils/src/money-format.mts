@@ -17,6 +17,8 @@ export type ParsedMajorUnitMoneyDraft<Code extends string = string> =
 const CANONICAL_WHOLE_UNITS = /^(?:0|[1-9][0-9]*)$/
 const DECIMAL_DIGITS = /^[0-9]*$/
 const DOT_GROUPED_NUMBER = /^[1-9][0-9]{0,2}(?:\.[0-9]{3})+$/
+const LEADING_GROUP = /^[1-9][0-9]{0,2}$/
+const FULL_GROUP = /^[0-9]{3}$/
 const formatters = new Map<string, Intl.NumberFormat>()
 const localeSeparators = new Map<string, { decimal: string; group: string | undefined }>()
 
@@ -47,7 +49,8 @@ export function createMoneyFormat<Code extends string>(catalog: MoneyFormatCatal
     },
     /**
      * Parses what a user has typed so far. An empty draft is accepted as `null`, and a trailing
-     * decimal separator is accepted when the currency has minor units. Grouping is rejected.
+     * decimal separator is accepted when the currency has minor units. Grouping is accepted only
+     * together with a decimal separator, as in `1,234.56`.
      */
     parseMajorUnitMoneyDraft: (
       draft: string,
@@ -69,15 +72,27 @@ export function createMoneyFormat<Code extends string>(catalog: MoneyFormatCatal
 }
 
 /**
- * Replaces the locale's decimal separator with a dot. Throws on a draft such as `1.234` in a
- * locale that groups with dots and has a decimal comma: it could mean 1234 or 1.234.
+ * Replaces the locale's decimal separator with a dot. Drops grouping from a draft that also has a
+ * decimal separator, such as `1.234,56` in Spanish, as it has only one reading. Throws on a draft
+ * such as `1.234` in a locale that groups with dots and has a decimal comma: it could mean 1234 or
+ * 1.234.
  */
 export function normalizeLocalizedMajorUnitDraft(draft: string, locale: string): string {
   const { decimal, group } = separatorsOf(locale)
   if (decimal === ',' && group === '.' && !draft.includes(',') && DOT_GROUPED_NUMBER.test(draft)) {
     throw new TypeError('Money must not contain an ambiguous grouping separator')
   }
+  const [whole = '', fraction, extra] = draft.split(decimal)
+  if (group !== undefined && fraction !== undefined && extra === undefined) {
+    // A keyboard types a plain space where French groups with a narrow no-break one.
+    const groups = whole.split(/^\s$/.test(group) ? /\s/ : group)
+    if (groups.length > 1 && isGrouped(groups)) return `${groups.join('')}.${fraction}`
+  }
   return draft.replaceAll(decimal, '.')
+}
+
+function isGrouped([first = '', ...rest]: string[]): boolean {
+  return LEADING_GROUP.test(first) && rest.every((digits) => FULL_GROUP.test(digits))
 }
 
 function completeDraft(draft: string, exponent: number): string | null {
