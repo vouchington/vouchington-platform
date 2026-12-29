@@ -25,7 +25,8 @@ import {
   `normalizeAssetOrigin` and `parseOriginAllowlist` validate configuration values.
 - Nonce rewriting: `rewritePlaceholderNonce` streams HTML and swaps a cache placeholder nonce for a
   per-request nonce without buffering the document. It handles chunk boundaries and can drop
-  injected `<meta name>` tags.
+  injected `<meta name>` tags. If the source fails, the reader gets the text received so far, then the
+  source's error.
 - Basic auth: `createBasicAuthGate` with timing-safe credential matching, rotation lists, a
   fail-closed malformed-list rule, and an injected exemption matcher
   (`createBasicAuthExemptMatcher`).
