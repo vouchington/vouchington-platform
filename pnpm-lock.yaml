@@ -157,16 +157,16 @@ importers:
         version: link:../localization
     devDependencies:
       '@react-email/render':
-        specifier: 2.3.2
+        specifier: ^2.3.2
         version: 2.3.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@types/react':
         specifier: ^19.3.0
         version: 19.3.4
       react:
-        specifier: 19.3.1
+        specifier: ^19.3.1
         version: 19.3.1
       react-email:
-        specifier: 6.11.21
+        specifier: ^6.11.21
         version: 6.11.21(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@7.2.0)
 
   packages/embeds:
