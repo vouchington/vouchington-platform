@@ -14,7 +14,10 @@ function requestFrame(request: Request) {
 // Keep them reportable until that same frame commits a document navigation.
 export class PrefetchCancellations {
   private readonly pending = new WeakMap<Frame, Set<BrowserIssue>>()
-  private readonly navigating = new WeakMap<Frame, Set<BrowserIssue>>()
+  private readonly navigating = new WeakMap<
+    Frame,
+    { request: Request; candidates: Set<BrowserIssue> }
+  >()
 
   private readonly issues: BrowserIssue[]
   constructor(issues: BrowserIssue[]) {
@@ -51,21 +54,34 @@ export class PrefetchCancellations {
       const candidates = this.pending.get(frame)
       this.pending.delete(frame)
       if (request.isNavigationRequest()) {
-        if (candidates) this.navigating.set(frame, candidates)
-        else if (!request.redirectedFrom()) this.navigating.delete(frame)
+        const previous = this.navigating.get(frame)
+        if (candidates) this.navigating.set(frame, { request, candidates })
+        else if (previous && request.redirectedFrom() === previous.request)
+          previous.request = request
+        else this.navigating.delete(frame)
       }
     }
     const onNavigation = (frame: Frame) => {
-      const candidates = this.navigating.get(frame)
-      this.navigating.delete(frame)
       this.pending.delete(frame)
-      if (candidates) {
-        this.issues.splice(
-          0,
-          this.issues.length,
-          ...this.issues.filter((issue) => !candidates.has(issue)),
-        )
-      }
+      const navigation = this.navigating.get(frame)
+      if (!navigation) return
+      // A hash change or pushState can fire while the document is still pending.
+      const response = navigation.request.existingResponse()
+      if (!response) return
+      this.navigating.delete(frame)
+      if (
+        response.status() === 204 ||
+        response.status() === 205 ||
+        /^attachment\b/i.test(response.headers()['content-disposition'] ?? '') ||
+        response.url().split('#')[0] !== frame.url().split('#')[0]
+      )
+        return
+      const { candidates } = navigation
+      this.issues.splice(
+        0,
+        this.issues.length,
+        ...this.issues.filter((issue) => !candidates.has(issue)),
+      )
     }
     page.on('request', onRequest)
     page.on('framenavigated', onNavigation)

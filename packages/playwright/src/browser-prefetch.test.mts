@@ -7,6 +7,14 @@ import {
   createTestInfo,
 } from './browser-issue-monitor-test-helpers.mts'
 
+function documentResponse(status = 200, disposition?: string, url = 'https://example.org/') {
+  return {
+    status: () => status,
+    headers: () => ({ 'content-disposition': disposition }),
+    url: () => url,
+  }
+}
+
 function setup(browser = 'webkit') {
   const context = Object.assign(new MockBrowserContext(), {
     browser: () => ({ browserType: () => ({ name: () => browser }) }),
@@ -23,9 +31,10 @@ function setup(browser = 'webkit') {
       headers: () => ({ rsc: '1', 'next-router-prefetch': marker }),
     } as never)
   }
-  function navigate(target = frame) {
+  function navigate(target = frame, response = documentResponse()) {
     page.emit('request', {
       frame: () => target,
+      existingResponse: () => response,
       redirectedFrom: () => null,
       isNavigationRequest: () => true,
     } as never)
@@ -83,7 +92,11 @@ it('handles requests without frames and preserves candidates across redirects', 
   fail()
   const navigation = { frame: () => frame, isNavigationRequest: () => true }
   page.emit('request', navigation as never)
-  page.emit('request', { ...navigation, redirectedFrom: () => navigation } as never)
+  page.emit('request', {
+    ...navigation,
+    redirectedFrom: () => navigation,
+    existingResponse: () => documentResponse(),
+  } as never)
   page.emit('framenavigated', frame as never)
   await expect(monitor.assertNoIssues()).resolves.toBeUndefined()
 })
@@ -94,5 +107,30 @@ it('keeps the failure if a document request aborts before a hash change', async 
   page.emit('request', { frame: () => frame, isNavigationRequest: () => true } as never)
   fail('', { resourceType: 'document', failureText: 'net::ERR_ABORTED' })
   page.emit('framenavigated', frame as never)
+  await expect(monitor.assertNoIssues()).rejects.toThrow(/Failure: cancelled/)
+})
+
+it('keeps a cancelled prefetch when a hash change precedes document failure', async () => {
+  const { fail, monitor, page, frame } = setup()
+  fail()
+  page.emit('request', {
+    frame: () => frame,
+    isNavigationRequest: () => true,
+    existingResponse: () => null,
+  } as never)
+  page.emit('framenavigated', frame as never)
+  fail('', { resourceType: 'document', failureText: 'net::ERR_ABORTED' })
+  await expect(monitor.assertNoIssues()).rejects.toThrow(/Failure: cancelled/)
+})
+
+it.each([
+  ['no content', documentResponse(204)],
+  ['reset content', documentResponse(205)],
+  ['download', documentResponse(200, 'Attachment; filename=file.txt')],
+  ['different URL', documentResponse(200, undefined, 'https://example.org/other')],
+] as const)('keeps the cancellation for a same-document event with %s', async (_, response) => {
+  const { fail, navigate, monitor, frame } = setup()
+  fail()
+  navigate(frame, response)
   await expect(monitor.assertNoIssues()).rejects.toThrow(/Failure: cancelled/)
 })
