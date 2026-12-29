@@ -21,6 +21,7 @@ import {
   type BrowserIssueAllowlistEntry,
   validateAllowlist,
 } from './browser-issue-records.mts'
+import { PrefetchCancellations } from './browser-prefetch.mts'
 import type { MonitoredTestInfo } from './monitored-test-info.mts'
 
 interface BrowserIssueMonitorOptions {
@@ -42,6 +43,7 @@ interface MonitoredPage {
   closeListener: () => void
   crashListener: () => void
   page: Page
+  stopWatching: () => void
 }
 
 export class BrowserIssueMonitor {
@@ -84,8 +86,11 @@ export class BrowserIssueMonitor {
       if (!matchesAllowlist(issue, this.allowlist)) this.recordIssue(issue)
       void dialog.dismiss().catch(() => undefined)
     }
+    const cancellations = new PrefetchCancellations(this.issues)
     const requestFailedListener = (request: Request) => {
-      this.recordIssue(createRequestFailedIssue(request))
+      const issue = createRequestFailedIssue(request)
+      this.recordIssue(issue)
+      cancellations.track(context, request, issue)
     }
     const pages: MonitoredPage[] = []
     const monitorPage = (page: Page) => {
@@ -93,14 +98,16 @@ export class BrowserIssueMonitor {
       const crashListener = () => {
         this.recordIssue(createPageCrashIssue(page))
       }
+      const stopWatching = cancellations.watch(page)
       const closeListener = () => {
+        stopWatching()
         page.off('crash', crashListener)
         page.off('close', closeListener)
         pages.splice(0, pages.length, ...pages.filter((monitored) => monitored.page !== page))
       }
       page.on('crash', crashListener)
       page.on('close', closeListener)
-      pages.push({ closeListener, crashListener, page })
+      pages.push({ closeListener, crashListener, page, stopWatching })
     }
     context.on('console', consoleListener)
     context.on('dialog', dialogListener)
@@ -129,6 +136,7 @@ export class BrowserIssueMonitor {
       context.off('weberror', monitored.webErrorListener)
       context.off('requestfailed', monitored.requestFailedListener)
       for (const monitoredPage of monitored.pages) {
+        monitoredPage.stopWatching()
         monitoredPage.page.off('crash', monitoredPage.crashListener)
         monitoredPage.page.off('close', monitoredPage.closeListener)
       }

@@ -127,11 +127,11 @@ describe('BrowserIssueMonitor page crashes', () => {
     expect(page.listeners.get('close')?.size).toBe(0)
     page.emit('crash')
     await expect(monitor.assertNoIssues()).resolves.toBeUndefined()
-    expect(page.offEvents).toEqual(['crash', 'close'])
+    expect(page.offEvents).toEqual(['request', 'framenavigated', 'crash', 'close'])
 
     monitor.dispose()
 
-    expect(page.offEvents).toEqual(['crash', 'close'])
+    expect(page.offEvents).toEqual(['request', 'framenavigated', 'crash', 'close'])
   })
 
   it('removes crash listeners for pages that are still open', () => {
@@ -143,7 +143,7 @@ describe('BrowserIssueMonitor page crashes', () => {
 
     monitor.dispose()
 
-    expect(page.offEvents).toEqual(['crash', 'close'])
+    expect(page.offEvents).toEqual(['request', 'framenavigated', 'crash', 'close'])
   })
 
   it('ignores a second monitor request for a page it already tracks', () => {
