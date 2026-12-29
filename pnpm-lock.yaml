@@ -53,7 +53,7 @@ importers:
     devDependencies:
       '@anthropic-ai/sdk':
         specifier: ^1.7.0
-        version: 1.24.0(zod@3.25.76)
+        version: 1.25.0(zod@3.25.76)
       openai:
         specifier: ^7.53.0
         version: 7.80.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(undici@8.14.1)(ws@8.21.3)(zod@3.25.76)
@@ -575,8 +575,8 @@ importers:
 
 packages:
 
-  '@anthropic-ai/sdk@1.24.0':
-    resolution: {integrity: sha512-FvU0d+67HEz7d/66DA10xmhW6Qi8krvlVvGPv6tdWQ+RZKmXRh6pcWAwo/eb+SwpWTiaXtdznoR9FcPC9DWILw==}
+  '@anthropic-ai/sdk@1.25.0':
+    resolution: {integrity: sha512-+PBRxK7amKUKyBpP32pyTOZlStogmvBf36RBeBK5osjWmpCupq9Z6FrdN+UiIR6+KdwbCR6196UWH9YOJAiuQQ==}
     hasBin: true
     peerDependencies:
       zod: ^3.25.0 || ^4.0.0
@@ -4170,7 +4170,7 @@ packages:
 
 snapshots:
 
-  '@anthropic-ai/sdk@1.24.0(zod@3.25.76)':
+  '@anthropic-ai/sdk@1.25.0(zod@3.25.76)':
     dependencies:
       '@opentelemetry/api': 1.9.1
       json-schema-to-ts: 3.1.1
