@@ -35,6 +35,8 @@ Manager, Google Analytics, and DoubleClick.
 
 - Navigation and loading: `navigateTo`, `retryOnConnectionLost`, `waitForBelowFoldHydration`,
   `scrollToLoadMore` (sentinel test id defaults to `infinite-scroll-sentinel`)
+- `scrollToLoadMore` wheels until the sentinel is in view, and stops if it was in view between two
+  looks, so a next page that loads at once does not make it load more.
 - Browser state: `resetAnonymousBrowserStateBeforeNavigation`, `clearCookiesPreservingLocalStorage`,
   `removeLocalStorageKeys`, `removeLocalStorageKeysBeforeNavigation`
 - Sign-in: `setupVirtualAuthenticator`, `generateTotpCode` (RFC 6238), `installTurnstileStub`
