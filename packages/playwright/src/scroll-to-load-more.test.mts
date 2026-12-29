@@ -25,6 +25,7 @@ function createPage(options: {
   let boxCalls = 0
   let scrollTop = 0
   const sentinel = {
+    evaluate: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
     count: vi.fn<() => Promise<number>>(async () => {
       const value = options.counts[Math.min(countCalls, options.counts.length - 1)]!
       countCalls += 1
@@ -44,6 +45,8 @@ function createPage(options: {
     }),
   }
   const getByTestId = vi.fn<(id: string) => typeof sentinel>(() => sentinel)
+  // No sightings between looks; `scroll-to-load-more.sightings.test.mts` covers those.
+  const sightings = { evaluate: async () => false, dispose: async () => undefined }
   const wheel = vi.fn<(x: number, y: number) => Promise<void>>(async (_x, y) => {
     if (!options.freezeScroll) scrollTop += y
   })
@@ -54,6 +57,7 @@ function createPage(options: {
     move,
     page: {
       getByTestId,
+      evaluateHandle: async () => sightings,
       viewportSize: vi.fn<() => typeof VIEWPORT | null>(() =>
         options.viewport === null ? null : VIEWPORT,
       ),

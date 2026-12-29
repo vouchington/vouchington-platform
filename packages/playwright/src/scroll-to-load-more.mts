@@ -1,4 +1,6 @@
 import type { Page } from '@playwright/test'
+import { scrollFailureError, type AttemptState } from './scroll-failure.mts'
+import { watchSentinelSightings } from './sentinel-sightings.mts'
 import { waitForBelowFoldHydration } from './wait-for-hydration.mts'
 import { readWindowSize } from './window-size.mts'
 
@@ -8,8 +10,6 @@ const POST_HYDRATION_SCROLL_RETRIES = 3
 const BOUNDING_BOX_TIMEOUT_MS = 2_000
 const SCROLL_LOOP_BUDGET_MS = 10_000
 const DETACHED_REMOUNT_WAIT_MS = 1_000
-
-type AttemptState = 'detached' | 'race-detach' | 'no-box' | 'below-fold'
 
 function readScrollTop(page: Page): Promise<number> {
   return page.evaluate(
@@ -35,6 +35,10 @@ function hiddenHeight(box: { y: number; height: number }, viewportHeight: number
  * until the sentinel shows, then by the part still hidden: an observer with a
  * threshold ignores a few pixels. Do not use `scrollIntoViewIfNeeded()`:
  * it is a no-op on an already-visible element and emits no `scroll` event.
+ *
+ * The next page can load before the helper's next look and push the sentinel
+ * away again, so the page also records whether it was ever in view. Scrolling
+ * on after that would load another page.
  *
  * After the sentinel is in view, wait for below-fold hydration and issue a
  * net-zero extra scroll so a deferred listener still sees a live event.
@@ -67,81 +71,67 @@ export async function scrollToLoadMore(
   const initialScrollTop = await readScrollTop(page)
   const scrollTops: number[] = [initialScrollTop]
   const attemptStates: AttemptState[] = []
+  const sightings = await watchSentinelSightings(page, sentinel, BOUNDING_BOX_TIMEOUT_MS)
   const loopDeadline = Date.now() + SCROLL_LOOP_BUDGET_MS
-  for (let attempt = 0; attempt < MAX_SCROLL_ATTEMPTS && Date.now() < loopDeadline; attempt++) {
-    let wheelDistance = viewportHeight
-    // oxlint-disable-next-line no-await-in-loop -- count() must resolve before deciding whether to probe further
-    lastCount = await sentinel.count()
-    if (lastCount > 0) {
-      sawSentinelAttached = true
-      let boundingBoxTimedOut = false
-      // oxlint-disable-next-line no-await-in-loop -- bounded so a count()/boundingBox() detach race can't consume the full action timeout
-      lastBox = await sentinel.boundingBox({ timeout: BOUNDING_BOX_TIMEOUT_MS }).catch(() => {
-        boundingBoxTimedOut = true
-        return null
-      })
-      if (lastBox && lastBox.y < viewportHeight) {
-        sentinelInView = true
-        wheelDistance = hiddenHeight(lastBox, viewportHeight)
-        if (wheelDistance <= 0) break
-      } else if (sentinelInView) break // the list grew, so following it would load another page
-      attemptStates.push(lastBox ? 'below-fold' : boundingBoxTimedOut ? 'race-detach' : 'no-box')
-    } else {
-      lastBox = null
-      attemptStates.push('detached')
-      // oxlint-disable-next-line no-await-in-loop -- bounded wait gives a transient detach real time to remount
-      await sentinel
-        .waitFor({ state: 'attached', timeout: DETACHED_REMOUNT_WAIT_MS })
-        .catch(() => undefined)
-      // oxlint-disable-next-line no-await-in-loop -- remount vs last-page unmount must be distinguished before wheeling
+  try {
+    for (let attempt = 0; attempt < MAX_SCROLL_ATTEMPTS && Date.now() < loopDeadline; attempt++) {
+      let wheelDistance = viewportHeight
+      // oxlint-disable-next-line no-await-in-loop -- count() must resolve before deciding whether to probe further
       lastCount = await sentinel.count()
-      if (lastCount > 0) continue
-      if (sawSentinelAttached) {
-        lastPageConsumedSentinel = true
-        break
+      if (lastCount > 0) {
+        sawSentinelAttached = true
+        // oxlint-disable-next-line no-await-in-loop -- must watch this element before wheeling toward it
+        await sightings.watch()
+        let boundingBoxTimedOut = false
+        // oxlint-disable-next-line no-await-in-loop -- bounded so a count()/boundingBox() detach race can't consume the full action timeout
+        lastBox = await sentinel.boundingBox({ timeout: BOUNDING_BOX_TIMEOUT_MS }).catch(() => {
+          boundingBoxTimedOut = true
+          return null
+        })
+        if (lastBox && lastBox.y < viewportHeight) {
+          sentinelInView = true
+          wheelDistance = hiddenHeight(lastBox, viewportHeight)
+          if (wheelDistance <= 0) break
+          // oxlint-disable-next-line no-await-in-loop -- read after the look, so no sighting is missed
+        } else if (sentinelInView || (await sightings.seen())) {
+          sentinelInView = true
+          break // the list grew, so following it would load another page
+        }
+        attemptStates.push(lastBox ? 'below-fold' : boundingBoxTimedOut ? 'race-detach' : 'no-box')
+      } else {
+        lastBox = null
+        attemptStates.push('detached')
+        // oxlint-disable-next-line no-await-in-loop -- bounded wait gives a transient detach real time to remount
+        await sentinel
+          .waitFor({ state: 'attached', timeout: DETACHED_REMOUNT_WAIT_MS })
+          .catch(() => undefined)
+        // oxlint-disable-next-line no-await-in-loop -- remount vs last-page unmount must be distinguished before wheeling
+        lastCount = await sentinel.count()
+        if (lastCount > 0) continue
+        if (sawSentinelAttached) {
+          lastPageConsumedSentinel = true
+          break
+        }
       }
+      // oxlint-disable-next-line no-await-in-loop -- scrolling all at once would overshoot the sentinel
+      await page.mouse.wheel(0, wheelDistance)
+      // oxlint-disable-next-line no-await-in-loop -- records this attempt's post-wheel position for diagnosis
+      scrollTops.push(await readScrollTop(page))
     }
-    // oxlint-disable-next-line no-await-in-loop -- scrolling all at once would overshoot the sentinel
-    await page.mouse.wheel(0, wheelDistance)
-    // oxlint-disable-next-line no-await-in-loop -- records this attempt's post-wheel position for diagnosis
-    scrollTops.push(await readScrollTop(page))
+    // The last wheel has no look after it.
+    sentinelInView ||= await sightings.seen()
+  } finally {
+    await sightings.stop()
   }
 
   if (!sentinelInView && !lastPageConsumedSentinel) {
-    const documentState = await page.evaluate(() => ({
-      scrollHeight: (
-        globalThis as typeof globalThis & {
-          document: { documentElement: { scrollHeight: number } }
-        }
-      ).document.documentElement.scrollHeight,
-      innerHeight: (globalThis as typeof globalThis & { window: { innerHeight: number } }).window
-        .innerHeight,
-    }))
-    const documentScrolled = scrollTops.at(-1)! > initialScrollTop
-    const tally: Record<AttemptState, number> = {
-      detached: 0,
-      'race-detach': 0,
-      'no-box': 0,
-      'below-fold': 0,
-    }
-    for (const s of attemptStates) tally[s] += 1
-    const state = !documentScrolled
-      ? `the document never scrolled despite ${attemptStates.length} wheel events ` +
-        `(scrollTop stayed at ${initialScrollTop}) — the wheel target may have landed on a ` +
-        `nested scroll container instead of the document`
-      : tally.detached === attemptStates.length
-        ? `sentinel was detached from the DOM on every attempt (count()=0 all ` +
-          `${attemptStates.length} times) — it never (re)mounted during the scroll loop`
-        : `sentinel state varied across ${attemptStates.length} attempts: ` +
-          `${tally.detached} detached, ${tally['race-detach']} attached-but-boundingBox-timed-out, ` +
-          `${tally['no-box']} attached-but-invisible, ${tally['below-fold']} below-fold`
-    throw new Error(
-      `scrollToLoadMore: sentinel [data-testid="${sentinelTestId}"] did not enter the ` +
-        `viewport after ${attemptStates.length} scroll attempts: ${state}. ` +
-        `lastCount()=${lastCount}, lastBox=${JSON.stringify(lastBox)}, ` +
-        `scrollTop=${scrollTops[0]}->${scrollTops.at(-1)}, ` +
-        `documentScrollHeight=${documentState.scrollHeight}, windowInnerHeight=${documentState.innerHeight}`,
-    )
+    throw await scrollFailureError(page, {
+      sentinelTestId,
+      scrollTops,
+      attemptStates,
+      lastCount,
+      lastBox,
+    })
   }
 
   if (!sentinelInView) return
