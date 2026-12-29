@@ -12,6 +12,14 @@ describe('scrollToLoadMore when the next page loads before the next look', () =>
     expect(stats).toMatchObject({ disconnects: 1, disposals: 1 })
   })
 
+  it('records a sentinel first watched exactly at the bottom edge', async () => {
+    const { page, stats } = createPaginatedPage({ sentinelStartY: 720 })
+
+    await scrollToLoadMore(page)
+
+    expect(stats.pagesLoaded).toBe(1)
+  })
+
   it('watches a sentinel that replaced the first one', async () => {
     const { page, stats } = createPaginatedPage({ replaceAfterFirstLook: true })
 
@@ -31,6 +39,12 @@ describe('scrollToLoadMore when the next page loads before the next look', () =>
 
   it('goes by its own looks when the watcher fails', async () => {
     const { page } = createPaginatedPage({ brokenWatcher: true })
+
+    await expect(scrollToLoadMore(page)).rejects.toThrow(/did not enter the viewport/)
+  })
+
+  it('goes by its own looks when the watcher cannot be created', async () => {
+    const { page } = createPaginatedPage({ brokenSetup: true })
 
     await expect(scrollToLoadMore(page)).rejects.toThrow(/did not enter the viewport/)
   })
