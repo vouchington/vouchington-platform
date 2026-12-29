@@ -21,7 +21,7 @@ function setup(browser = 'webkit') {
   })
   const monitor = new BrowserIssueMonitor(createTestInfo().testInfo)
   monitor.monitorContext(context as unknown as BrowserContext)
-  const page = new MockBrowserContext()
+  const page = Object.assign(new MockBrowserContext(), { mainFrame: () => frame })
   context.emit('page', page as never)
   const frame = { url: () => 'https://example.org/' }
   function fail(marker = '1', overrides = {}) {
@@ -32,13 +32,15 @@ function setup(browser = 'webkit') {
     } as never)
   }
   function navigate(target = frame, response = documentResponse()) {
-    page.emit('request', {
+    const request = {
       frame: () => target,
       existingResponse: () => response,
       redirectedFrom: () => null,
       isNavigationRequest: () => true,
-    } as never)
+    }
+    page.emit('request', request as never)
     page.emit('framenavigated', target as never)
+    page.emit('requestfinished', request as never)
   }
   return { fail, navigate, monitor, page, frame }
 }
@@ -92,12 +94,16 @@ it('handles requests without frames and preserves candidates across redirects', 
   fail()
   const navigation = { frame: () => frame, isNavigationRequest: () => true }
   page.emit('request', navigation as never)
-  page.emit('request', {
+  const redirected = {
     ...navigation,
     redirectedFrom: () => navigation,
     existingResponse: () => documentResponse(),
-  } as never)
+  }
+  page.emit('request', redirected as never)
   page.emit('framenavigated', frame as never)
+  page.emit('load')
+  page.emit('requestfinished', redirected as never)
+  page.emit('load')
   await expect(monitor.assertNoIssues()).resolves.toBeUndefined()
 })
 
@@ -132,5 +138,34 @@ it.each([
   const { fail, navigate, monitor, frame } = setup()
   fail()
   navigate(frame, response)
+  await expect(monitor.assertNoIssues()).rejects.toThrow(/Failure: cancelled/)
+})
+
+it('keeps a cancellation if the old document pushes history after reload headers and the body fails', async () => {
+  const { fail, monitor, page, frame } = setup()
+  fail()
+  page.emit('request', {
+    frame: () => frame,
+    isNavigationRequest: () => true,
+    existingResponse: () => documentResponse(),
+  } as never)
+  page.emit('framenavigated', frame as never)
+  fail('', { resourceType: 'document', failureText: 'The network connection was lost.' })
+  await expect(monitor.assertNoIssues()).rejects.toThrow(/Failure: cancelled/)
+})
+
+it('does not clear candidates when a superseded request finishes', async () => {
+  const { fail, page, frame, monitor } = setup()
+  fail()
+  const request = {
+    frame: () => frame,
+    isNavigationRequest: () => true,
+    existingResponse: () => documentResponse(),
+    redirectedFrom: () => null,
+  }
+  page.emit('request', request as never)
+  page.emit('framenavigated', frame as never)
+  page.emit('request', { ...request } as never)
+  page.emit('requestfinished', request as never)
   await expect(monitor.assertNoIssues()).rejects.toThrow(/Failure: cancelled/)
 })

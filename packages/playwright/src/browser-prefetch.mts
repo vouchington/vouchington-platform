@@ -61,6 +61,7 @@ export class PrefetchCancellations {
         else this.navigating.delete(frame)
       }
     }
+    const navigated = new WeakSet<Request>()
     const onNavigation = (frame: Frame) => {
       this.pending.delete(frame)
       const navigation = this.navigating.get(frame)
@@ -68,7 +69,6 @@ export class PrefetchCancellations {
       // A hash change or pushState can fire while the document is still pending.
       const response = navigation.request.existingResponse()
       if (!response) return
-      this.navigating.delete(frame)
       if (
         response.status() === 204 ||
         response.status() === 205 ||
@@ -76,6 +76,16 @@ export class PrefetchCancellations {
         response.url().split('#')[0] !== frame.url().split('#')[0]
       )
         return
+      navigated.add(navigation.request)
+    }
+    // The old page can still push history after reload headers arrive. If the
+    // response body fails, neither failure should disappear from the report.
+    const onFinished = (request: Request) => {
+      if (!navigated.has(request)) return
+      const frame = request.frame()
+      const navigation = this.navigating.get(frame)
+      if (navigation?.request !== request) return
+      this.navigating.delete(frame)
       const { candidates } = navigation
       this.issues.splice(
         0,
@@ -83,9 +93,18 @@ export class PrefetchCancellations {
         ...this.issues.filter((issue) => !candidates.has(issue)),
       )
     }
+    // WebKit can dispatch the main page load before requestfinished.
+    const onLoad = () => {
+      const navigation = this.navigating.get(page.mainFrame())
+      if (navigation) onFinished(navigation.request)
+    }
+    page.on('load', onLoad)
+    page.on('requestfinished', onFinished)
     page.on('request', onRequest)
     page.on('framenavigated', onNavigation)
     return () => {
+      page.off('load', onLoad)
+      page.off('requestfinished', onFinished)
       page.off('request', onRequest)
       page.off('framenavigated', onNavigation)
     }
