@@ -54,6 +54,9 @@ export function createAtprotoOAuthClient(options: AtprotoOAuthClientOptions): No
     stateStore: options.stateStore,
     sessionStore: options.sessionStore,
     fetch: guarded.fetch,
+    // Without this the SDK wraps `fetch` in its own guard, which throws on Bun and whose dispatcher
+    // ours rejects on Node.
+    safeFetch: guarded.fetch,
     handleResolver: new AtprotoHandleResolverNode({ safeFetch: guarded.handleFetch }),
     ...(options.requestLock ? { requestLock: options.requestLock } : {}),
   })

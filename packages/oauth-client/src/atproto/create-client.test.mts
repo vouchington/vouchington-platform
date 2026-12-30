@@ -21,9 +21,10 @@ async function build(
   return client
 }
 
-// `Fetch` declares a `this` type that a method receiver cannot satisfy, so call it unbound.
+// The fetch the SDK sends token and PAR requests with. `Fetch` declares a `this` type that a method
+// receiver cannot satisfy, so call it unbound.
 const send = (client: Awaited<ReturnType<typeof build>>, ...args: Parameters<typeof fetch>) => {
-  const call = client.fetch
+  const call = client.serverFactory.options!.safeFetch!
   return call(...args)
 }
 

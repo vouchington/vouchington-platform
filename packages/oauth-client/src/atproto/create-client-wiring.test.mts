@@ -43,6 +43,7 @@ describe('createAtprotoOAuthClient wiring', () => {
     expect(options).toMatchObject({ ...base })
     expect(options).not.toHaveProperty('requestLock')
     expect(typeof options?.fetch).toBe('function')
+    expect(options?.safeFetch).toBe(options?.fetch)
   })
 
   it('passes the requestLock through', () => {

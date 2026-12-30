@@ -34,7 +34,10 @@ const build = (fetch: unknown) =>
     fetch: fetch as never,
   })
 const send = (fetch: unknown, input: string | Request) => {
-  const call = build(fetch).fetch as (input: string | Request) => Promise<Response>
+  // The fetch the SDK sends token and PAR requests with.
+  const call = build(fetch).serverFactory.options!.safeFetch as (
+    input: string | Request,
+  ) => Promise<Response>
   return call(input)
 }
 const rejects = async (promise: Promise<unknown>, reason: string) => {
