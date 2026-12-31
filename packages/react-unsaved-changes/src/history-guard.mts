@@ -46,7 +46,11 @@ function interceptHistory(event: PopStateEvent) {
   if (target.key === pending?.key) {
     const { destination } = pending
     pending = null
-    if (destination === undefined) return
+    if (destination === undefined) {
+      // A form can stay mounted across the traversal it allowed, with its changes.
+      form = target
+      return
+    }
     event.stopImmediatePropagation()
     const [ask] = guards
     ask?.({ key: destination })

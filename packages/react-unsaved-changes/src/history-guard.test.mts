@@ -225,4 +225,17 @@ describe('history traversal', () => {
     visit('form', '/news?rss_item=1')
     expect(traverseTo).toHaveBeenCalledExactlyOnceWith('step')
   })
+
+  it('guards the entry it left for when the form stays mounted with changes', () => {
+    const { visit, traverseTo } = historyGuard()
+    const { result } = renderHook(() => useUnsavedChanges(true, push))
+    visit('list', '/news')
+    visit('form', '/news?rss_item=1')
+    act(() => result.current.handleLeave())
+    visit('list', '/news')
+    traverseTo.mockClear()
+
+    visit('form', '/news?rss_item=1')
+    expect(traverseTo).toHaveBeenCalledExactlyOnceWith('list')
+  })
 })
