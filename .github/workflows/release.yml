@@ -49,6 +49,7 @@ on:
           - '@vouchington/oauth-server'
           - '@vouchington/api-client'
           - '@vouchington/react-focus'
+          - '@vouchington/react-unsaved-changes'
           - '@vouchington/script-loader'
           - '@vouchington/mcp-server'
           - '@vouchington/sentry'

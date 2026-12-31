@@ -118,6 +118,7 @@ the migration advisory lock is per database, and `VITEST_MAX_WORKERS` overrides 
 - `@vouchington/aws` — SES, SQS, Firehose, and CloudWatch command builders, batching, codecs, and throttling classifiers, an injected-client Athena query runner (`/athena`), plus `/testing`: AWS Emulator lifecycle and S3, SQS, and Firehose seeding helpers
 - `@vouchington/oauth-client` — subpath-only `/atproto`: injected-store AT Protocol OAuth client builder and EC keyset parser
 - `@vouchington/react-focus` — React hooks that keep the keyboard focus when a list row, a button, or a dialog goes away, driven by `data-focus-*` attributes
+- `@vouchington/react-unsaved-changes` — React hooks that ask before a link, Back or Forward, a shortcut, or a dismissed dialog loses unsaved form changes, with an injected router
 - `@vouchington/script-loader` — shared script loader, Cloudflare Turnstile and reCAPTCHA Enterprise hooks, and Google, Apple, and Facebook sign-in hooks
 - `@vouchington/explain-plan` — dev-time, injected-client EXPLAIN ANALYZE capture, plan-only probes, versioned capture files, plan statistics, warnings, and pressure gates
 - `@vouchington/mcp-server` — subpath-only MCP building blocks: `/types`, `/schema`, `/tools` (merged and manage-entity tools), `/results`, `/untrusted`, and a stateless `/http` handler
