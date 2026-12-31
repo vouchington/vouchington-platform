@@ -1,13 +1,13 @@
 {
-  "changedManifests": ["packages/oauth-client/package.json"],
+  "changedManifests": ["packages/edge/package.json"],
   "releases": [
     {
-      "bump": "minor",
-      "directory": "oauth-client",
-      "fromVersion": "0.4.1",
-      "name": "@vouchington/oauth-client",
-      "toVersion": "0.5.0"
+      "bump": "patch",
+      "directory": "edge",
+      "fromVersion": "0.13.0",
+      "name": "@vouchington/edge",
+      "toVersion": "0.13.1"
     }
   ],
-  "selectedPackage": "@vouchington/oauth-client"
+  "selectedPackage": "@vouchington/edge"
 }
