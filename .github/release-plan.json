@@ -1,13 +1,13 @@
 {
-  "changedManifests": ["packages/memberships/package.json"],
+  "changedManifests": ["packages/postgres-testing/package.json"],
   "releases": [
     {
       "bump": "minor",
-      "directory": "memberships",
-      "fromVersion": "0.2.0",
-      "name": "@vouchington/memberships",
-      "toVersion": "0.3.0"
+      "directory": "postgres-testing",
+      "fromVersion": "0.1.0",
+      "name": "@vouchington/postgres-testing",
+      "toVersion": "0.2.0"
     }
   ],
-  "selectedPackage": "@vouchington/memberships"
+  "selectedPackage": "@vouchington/postgres-testing"
 }
