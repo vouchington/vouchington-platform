@@ -38,6 +38,9 @@ export function createPsql(options: CreatePsqlOptions): Psql {
   })
   const readPool = new pg.Pool({
     ...poolConfiguration.common,
+    ...(options.readPlanCacheMode && {
+      options: `${poolConfiguration.common.options} -c plan_cache_mode=${options.readPlanCacheMode}`,
+    }),
     connectionString: readConnectionString,
     max: poolConfiguration.readMax,
     min: poolConfiguration.readMin,

@@ -21,9 +21,17 @@ import type {
   TransactionQuery,
 } from './types.mts'
 
+export type PlanCacheMode = 'auto' | 'force_custom_plan' | 'force_generic_plan'
+
 export interface CreatePsqlOptions {
   connectionString: string
   readConnectionString?: string
+  /**
+   * `plan_cache_mode` for `readPool` connections. The server's setting applies when unset. A
+   * transaction can still override it with `SET LOCAL plan_cache_mode`.
+   * An `options` parameter in the read connection string replaces it.
+   */
+  readPlanCacheMode?: PlanCacheMode
   env?: NodeJS.ProcessEnv
   errorHandler?: ErrorHandler
   onQueryTiming?: QueryTimingHandler

@@ -94,6 +94,16 @@ keep it, and test mode has no limit. Pool size comes from `PG_READ_POOL_MAX`, `P
 pools: idle connections up to that count stay open instead of closing after 30 seconds. They are not
 opened ahead of the first queries. The advisory-lock pool and test-mode pools keep `min` at 0.
 
+`createPsql({ readPlanCacheMode })` sets PostgreSQL's `plan_cache_mode` on `readPool` connections, in
+test mode too; the other pools keep the server's setting. With `'force_generic_plan'`, a connection
+plans each named statement once and reuses that plan, which helps when planning takes longer than
+running the query. A query that needs a plan for its exact values opts out in a transaction with
+`SET LOCAL plan_cache_mode = 'force_custom_plan'`.
+
+An `options` parameter in a connection string replaces the startup options above, because `pg` uses
+the string's value instead of the pool's. A URL that sets `options` must repeat `-c jit=off` and,
+for reads, `-c plan_cache_mode=...`.
+
 Every SQL string must start with a `/* functionName */` annotation, including under test runners.
 Wrap test-only fixture SQL with `allowUnannotatedQuery(sql)` to opt that one call out; value-free
 opted-out SQL keeps the simple query protocol, so multi-statement fixtures still run. Do not set
