@@ -29,6 +29,7 @@ export interface CreatePsqlOptions {
   /**
    * `plan_cache_mode` for `readPool` connections. The server's setting applies when unset. A
    * transaction can still override it with `SET LOCAL plan_cache_mode`.
+   * An `options` parameter in the read connection string replaces it.
    */
   readPlanCacheMode?: PlanCacheMode
   env?: NodeJS.ProcessEnv
