@@ -39,7 +39,7 @@
     "prepack": "pnpm run build"
   },
   "devDependencies": {
-    "@vouchington/postgres": "^0.13.0",
+    "@vouchington/postgres": "^0.14.0",
     "vitest": "^5.1.0"
   },
   "peerDependencies": {

@@ -1,13 +1,13 @@
 {
-  "changedManifests": ["packages/playwright/package.json"],
+  "changedManifests": ["packages/postgres-testing/package.json", "packages/postgres/package.json"],
   "releases": [
     {
-      "bump": "patch",
-      "directory": "playwright",
-      "fromVersion": "0.2.1",
-      "name": "@vouchington/playwright",
-      "toVersion": "0.2.2"
+      "bump": "minor",
+      "directory": "postgres",
+      "fromVersion": "0.13.0",
+      "name": "@vouchington/postgres",
+      "toVersion": "0.14.0"
     }
   ],
-  "selectedPackage": "@vouchington/playwright"
+  "selectedPackage": "@vouchington/postgres"
 }
