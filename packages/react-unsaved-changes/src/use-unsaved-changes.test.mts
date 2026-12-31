@@ -72,13 +72,14 @@ describe('useUnsavedChanges', () => {
     expect(result.current.map((form) => form.open)).toEqual([true, false])
     expect(go).not.toHaveBeenCalled()
     act(() => result.current[0]?.handleLeave())
-    expect(push).toHaveBeenCalledExactlyOnceWith('/preferences')
+    expect(go).toHaveBeenCalledExactlyOnceWith('/preferences')
+    expect(push).not.toHaveBeenCalled()
 
     act(() => requestNavigation('/preferences', go))
     rerender(false)
     expect(result.current.some((form) => form.open)).toBe(false)
     requestNavigation('/preferences', go)
-    expect(go).toHaveBeenCalledExactlyOnceWith('/preferences')
+    expect(go).toHaveBeenCalledTimes(2)
     // A later edit does not bring the old question back.
     rerender(true)
     expect(result.current.some((form) => form.open)).toBe(false)

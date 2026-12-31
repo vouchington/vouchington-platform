@@ -15,7 +15,7 @@ export interface UseUnsavedChangesReturn {
   handleLeave: () => void
 }
 
-const guards = new Set<(href: string) => void>()
+const guards = new Set<(destination: Destination) => void>()
 
 /**
  * Navigates with `push`, or asks first when a form has unsaved changes. Use it for navigation without
@@ -23,8 +23,9 @@ const guards = new Set<(href: string) => void>()
  */
 export function requestNavigation(href: string, push: (href: string) => void): void {
   // Two guarded forms on one page ask once.
-  const [ask = push] = guards
-  ask(href)
+  const [ask] = guards
+  if (ask) ask({ leave: () => push(href) })
+  else push(href)
 }
 
 /** The address of a plain click on a link that leaves this page within the site. */
@@ -56,7 +57,7 @@ function linkDestination(event: MouseEvent): string | null {
 /**
  * While `dirty`, holds every way to leave the page and opens a question instead: a link, a
  * `requestNavigation` call, and Back or Forward after `installHistoryGuard`. Closing or reloading the
- * tab shows the browser's own question. `push` is the router's navigation.
+ * tab shows the browser's own question. `push` is the router's navigation, for links.
  */
 export function useUnsavedChanges(
   dirty: boolean,

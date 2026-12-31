@@ -41,15 +41,18 @@ describe('useGuardedDismissal', () => {
         { onFocusCapture: dismiss.handleFocusCapture },
         h('textarea'),
         h('input'),
+        h('input', { type: 'checkbox' }),
         h('button'),
       ),
     )
-    const [textarea, input, button] = container.querySelectorAll('textarea, input, button')
+    const [textarea, input, checkbox, button] =
+      container.querySelectorAll('textarea, input, button')
     fireEvent.focus(textarea as Element)
     dismiss.handleOpenChange(false)
     expect(ask).toHaveBeenLastCalledWith(expect.any(Function), textarea)
 
     fireEvent.focus(input as Element)
+    fireEvent.focus(checkbox as Element)
     fireEvent.focus(button as Element)
     dismiss.handleOpenChange(false)
     expect(ask).toHaveBeenLastCalledWith(expect.any(Function), input)

@@ -29,12 +29,14 @@ return (
 
 - `push` receives the path, query and hash of the link's address. A router that adds a base path has to
   remove it from that value first.
-- A link with `data-discards-changes` leaves without asking. Put it on the form's own Cancel link.
+- A link with `data-discards-changes` leaves without asking. Put it on the form's own Cancel link, and on a
+  link whose click handler opens something instead of navigating.
 - A link that opens a new tab, downloads a file, or only changes the hash does not ask. A link to another
   site gets the browser's question.
 - When two forms on a page have changes, one of them asks.
 
-`requestNavigation(href, push)` calls `push(href)`, or asks first when a form has changes.
+`requestNavigation(href, push)` calls `push(href)`, or asks first when a form has changes and calls it on
+Leave.
 
 ## Back and Forward
 

@@ -6,6 +6,18 @@ export interface Dismissal {
   ask: (leave: () => void, field: HTMLElement | null) => void
 }
 
+const NOT_TEXT = new Set([
+  'button',
+  'checkbox',
+  'color',
+  'file',
+  'image',
+  'radio',
+  'range',
+  'reset',
+  'submit',
+])
+
 type InteractOutsideEvent = CustomEvent<{ originalEvent: Event }>
 
 export interface UseGuardedDismissalReturn {
@@ -53,7 +65,10 @@ export function useGuardedDismissal(change: (open: boolean) => void): UseGuarded
     request,
     handleOpenChange,
     handleFocusCapture({ target }) {
-      if (target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement)
+      if (
+        target instanceof HTMLTextAreaElement ||
+        (target instanceof HTMLInputElement && !NOT_TEXT.has(target.type))
+      )
         field.current = target
     },
     handleInteractOutside,
