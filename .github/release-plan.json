@@ -1,13 +1,13 @@
 {
-  "changedManifests": ["packages/edge/package.json"],
+  "changedManifests": ["packages/memberships/package.json"],
   "releases": [
     {
-      "bump": "patch",
-      "directory": "edge",
-      "fromVersion": "0.13.0",
-      "name": "@vouchington/edge",
-      "toVersion": "0.13.1"
+      "bump": "minor",
+      "directory": "memberships",
+      "fromVersion": "0.2.0",
+      "name": "@vouchington/memberships",
+      "toVersion": "0.3.0"
     }
   ],
-  "selectedPackage": "@vouchington/edge"
+  "selectedPackage": "@vouchington/memberships"
 }
