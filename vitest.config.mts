@@ -41,6 +41,7 @@ export default defineConfig({
     // Service-backed tests are selected by filename: `*.postgres.test.mts` needs
     // DATABASE_URL, `*.valkey.test.mts` needs VALKEY_URL. `unit` and `build` need neither;
     // `build` tests read `packages/*/dist`, which its global setup builds once per run.
+    // `*.browser.test.mts` needs Playwright's Chromium.
     projects: [
       {
         extends: true,
@@ -49,6 +50,7 @@ export default defineConfig({
           include: ['packages/*/src/**/*.test.mts', 'test/**/*.test.mts'],
           exclude: [
             ...configDefaults.exclude,
+            '**/*.browser.test.mts',
             '**/*.build.test.mts',
             '**/*.postgres.test.mts',
             '**/*.valkey.test.mts',
@@ -70,6 +72,10 @@ export default defineConfig({
       {
         extends: true,
         test: { name: 'valkey', include: ['packages/*/src/**/*.valkey.test.mts'] },
+      },
+      {
+        extends: true,
+        test: { name: 'browser', include: ['packages/*/src/**/*.browser.test.mts'] },
       },
     ],
     coverage: {

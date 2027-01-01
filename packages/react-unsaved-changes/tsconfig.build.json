@@ -7,5 +7,5 @@
     "rootDir": "src",
     "declaration": true
   },
-  "exclude": ["src/**/*.test.mts"]
+  "exclude": ["src/**/*.test.mts", "src/**/*-test-helpers.mts"]
 }
