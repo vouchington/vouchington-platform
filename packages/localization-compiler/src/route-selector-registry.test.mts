@@ -2,12 +2,17 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { chromeSelectorId, routeSelectorId, serializeCatalogTable } from '@vouchington/localization'
+import {
+  CHROME_SELECTOR_ID,
+  routeSelectorId,
+  serializeCatalogTable,
+} from '@vouchington/localization'
 import {
   compileLocalizationSqlite,
   loadCatalogDirectory,
   openLocalizationDatabase,
   resolveLocalizationBatch,
+  unknownExactSelectors,
 } from './index.mts'
 import { expandRouteSelectors } from './route-selectors.mts'
 
@@ -42,7 +47,7 @@ describe('pattern route membership', () => {
     ).toThrow(/Duplicate route membership/)
   })
 
-  it('expands disk rows, preserves empty selectors, and fails closed only for unknown exact selectors', async () => {
+  it('expands disk rows, preserves empty selectors, and skips only unknown exact selectors', async () => {
     const root = mkdtempSync(join(tmpdir(), 'catalog-route-selectors-'))
     paths.push(root)
     mkdirSync(join(root, 'translations'))
@@ -67,8 +72,9 @@ describe('pattern route membership', () => {
     )
 
     const loaded = await loadCatalogDirectory(root)
-    const chrome = chromeSelectorId(['web.nav.posts'])
-    const empty = routeSelectorId('/empty', [])
+    const chrome = CHROME_SELECTOR_ID
+    const empty = routeSelectorId('/empty')
+    const missing = routeSelectorId('/missing')
     expect(loaded.catalog.routeMembership).toEqual([
       { consumer: 'web', selectorId: chrome, alias: 'web.nav.posts' },
     ])
@@ -92,20 +98,34 @@ describe('pattern route membership', () => {
         resolveLocalizationBatch(database, {
           consumer: 'web',
           locales: ['en'],
-          selectors: ['web.chrome.*'],
+          selectors: ['web.*'],
         }).messages,
       ).toEqual({ 'web.nav.posts': 'Posts' })
       expect(
         resolveLocalizationBatch(database, {
           consumer: 'web',
           locales: ['en'],
-          selectors: [chrome, routeSelectorId('/missing', [])],
+          selectors: [chrome, missing],
         }).messages,
-      ).toEqual({})
+      ).toEqual({ 'web.nav.posts': 'Posts' })
+      expect(
+        unknownExactSelectors(database, {
+          consumer: 'web',
+          locales: ['en'],
+          selectors: [chrome, empty, missing, 'web.nav.posts', 'web.gone.*'],
+        }),
+      ).toEqual([missing])
+      expect(
+        unknownExactSelectors(database, {
+          consumer: 'web',
+          locales: ['en'],
+          selectors: ['web.*', missing, missing, chrome],
+        }),
+      ).toEqual([missing])
       expect(() =>
         resolveLocalizationBatch(
           database,
-          { consumer: 'web', locales: ['en'], selectors: [routeSelectorId('/missing', [])] },
+          { consumer: 'web', locales: ['en'], selectors: [missing] },
           { bounds: { maxSelectors: 2, maxLocales: 1, maxMessages: 1, maxBytes: 10 } },
         ),
       ).toThrow(/payload exceeds/)

@@ -61,7 +61,7 @@ export {
 export {
   dedupeSelectors,
   isMessageId,
-  chromeSelectorId,
+  CHROME_SELECTOR_ID,
   parseSelector,
   prefixRange,
   selectorMatches,

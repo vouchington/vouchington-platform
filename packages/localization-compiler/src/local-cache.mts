@@ -9,9 +9,10 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
-import { compareCodePoints } from '@vouchington/localization'
+import { CHROME_SELECTOR_ID, compareCodePoints, routeSelectorId } from '@vouchington/localization'
 import { compileLocalizationSqlite } from './compile.mts'
 import { loadCatalogDirectory } from './load.mts'
+import { SQLITE_SCHEMA } from './schema.mts'
 
 export type EnsureCompiledCatalogOptions = Readonly<{
   source: string
@@ -58,16 +59,21 @@ export function catalogDirectoryDigest(source: string, extraFiles: readonly stri
   return hash.digest('hex')
 }
 
+/** Changes with the table layout or the selector IDs, so an upgrade rebuilds older artifacts. */
+const ARTIFACT_FORMAT = createHash('sha256')
+  .update([SQLITE_SCHEMA, CHROME_SELECTOR_ID, routeSelectorId('/')].join('\0'))
+  .digest('hex')
+
 /**
- * Ensures `output` holds an up-to-date compiled SQLite catalog for `source`, caching the input
- * digest in `<output>.revision` and replacing both files atomically on change.
+ * Ensures `output` holds an up-to-date compiled SQLite catalog for `source`, caching the
+ * artifact format and input digest in `<output>.revision` and replacing both files atomically on change.
  */
 export async function ensureCompiledLocalizationCatalog(
   options: EnsureCompiledCatalogOptions,
 ): Promise<string> {
   const resolvedOutput = resolve(options.output)
   const revisionPath = `${resolvedOutput}.revision`
-  const digest = catalogDirectoryDigest(options.source, options.extraHashFiles)
+  const digest = `${ARTIFACT_FORMAT}:${catalogDirectoryDigest(options.source, options.extraHashFiles)}`
   if (
     existsSync(resolvedOutput) &&
     existsSync(revisionPath) &&
