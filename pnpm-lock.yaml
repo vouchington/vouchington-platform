@@ -142,7 +142,7 @@ importers:
     devDependencies:
       valkyries:
         specifier: ^1.0.0
-        version: 1.0.1
+        version: 1.1.0
 
   packages/edge:
     dependencies:
@@ -402,7 +402,7 @@ importers:
         version: 3.1.2
       valkyries:
         specifier: ^1.0.0
-        version: 1.0.1
+        version: 1.1.0
 
   packages/react-focus:
     devDependencies:
@@ -4009,8 +4009,8 @@ packages:
     resolution: {integrity: sha512-Sc5u1VVln93y1Xnz4R+CunOZc7R9LUcTmhj7Rc7Eg3HVcf7rVn2FOoa812fe0W8p3jD7xeoGSYbfqCGGH2B6xw==}
     hasBin: true
 
-  valkyries@1.0.1:
-    resolution: {integrity: sha512-gTHbzRaPKE7M1D1nLWXEwhE0jS0pTvEWa3c/LWtl7tFGnctJaz/fukyOHVCd51afo0HKg04fcKggln7s9LD4vQ==}
+  valkyries@1.1.0:
+    resolution: {integrity: sha512-9yN4ldwj0CFC9OGQ5mbAKOUzIjxEaEYu0UBYJk9vbWKTT4tskwgvbiErTQQnrHraaZlfsa0wPj0ocrTUlr3zTg==}
     engines: {node: '>=24.0.0'}
 
   vary@1.1.2:
@@ -7426,7 +7426,7 @@ snapshots:
 
   uuid@14.0.3: {}
 
-  valkyries@1.0.1:
+  valkyries@1.1.0:
     dependencies:
       '@valkey/valkey-glide': 2.5.3
 
