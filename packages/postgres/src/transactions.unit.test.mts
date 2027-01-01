@@ -186,9 +186,13 @@ describe('transaction probes and rollback', () => {
   })
 
   it('leaves a borrowed client with its caller when BEGIN fails', async () => {
+    const queries: string[] = []
     const client = {
-      query: async () => {
-        throw new Error('begin failed')
+      query: async (input: { text?: string } | string) => {
+        const text = typeof input === 'string' ? input : (input.text ?? '')
+        queries.push(text)
+        if (text.includes('BEGIN')) throw new Error('begin failed')
+        return { rows: [], rowCount: 0 }
       },
       release: vi.fn(),
     }
@@ -199,6 +203,7 @@ describe('transaction probes and rollback', () => {
       ),
     ).rejects.toThrow('begin failed')
     expect(client.release).not.toHaveBeenCalled()
+    expect(queries.some((query) => query.includes('BEGIN'))).toBe(true)
   })
 
   it('propagates timeouts through SQL-statement query configs', async () => {
