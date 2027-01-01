@@ -77,7 +77,11 @@ describe('Agent Blackboard host configuration', () => {
     expect(instructions).not.toMatch(/`vouchington-tooling` MCP server/u)
     expect(instructions).not.toMatch(/`vouchington-workflow:blackboard`/u)
     expect(instructions).not.toMatch(/upstream `agent-blackboard` plugin/u)
-    expect(instructions).toMatch(/Session ids.*must\s+be\s+explicit/isu)
+    expect(instructions).toMatch(/Pass\s+your\s+session\s+id\s+explicitly/u)
+    expect(instructions).toMatch(/generate\s+once\s+and\s+reuse\s+for\s+the\s+whole\s+session/u)
+    expect(instructions).toMatch(
+      /A\s+missing\s+id\s+is\s+never\s+a\s+reason\s+to\s+skip\s+an\s+entry/u,
+    )
     expect(instructions).toMatch(/fail closed/iu)
   })
 })
