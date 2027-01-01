@@ -36,6 +36,8 @@ import {
 - Cache helpers: `bypassPolicy`, `cachedPolicy`, `buildCacheControlHeader`, `isCacheableResponse`,
   `parseSafeCacheVary`, `mergeClientVary`, `normalizeCacheUrl`, `finalizeCachedOriginResponse`,
   `stripDispatchOnlyHeaders`, and `purgeCacheTags`. The route-to-policy decision stays in the app.
+  Only 2xx responses are cacheable by default. List others, such as 404 or 301, in
+  `additionalPublicStatuses`; they are stored only when the origin sends `cache-control: public`.
 - Environment checks: `createEnvWarner` (warn once per isolate), `warnIfSecretMisconfigured`,
   `warnIfProductionValueInvalid`, `warnIfAssetOriginInvalid`, `warnIfDsnInvalid`, `isProductionMode`.
 - Client info and cookies: `applyClientInfoHeaders` with injected header names, `replaceCookies`,

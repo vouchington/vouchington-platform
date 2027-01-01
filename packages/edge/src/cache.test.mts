@@ -120,6 +120,37 @@ describe('cache policy', () => {
     )
     expect(isCacheableResponse(new Response('x', { headers: { 'set-cookie': 'a=1' } }))).toBe(false)
   })
+
+  it('accepts an additional status only when the origin marks it public', () => {
+    const accepts = (status: number, headers: Record<string, string>) =>
+      isCacheableResponse(new Response(null, { status, headers }), {
+        additionalPublicStatuses: [301, 404],
+      })
+    expect(accepts(404, { 'cache-control': 'max-age=30, Public' })).toBe(true)
+    expect(accepts(301, { 'cache-control': 'public', location: '/new' })).toBe(true)
+    expect(accepts(404, {})).toBe(false)
+    expect(accepts(404, { 'cache-control': 'max-age=30' })).toBe(false)
+    expect(accepts(500, { 'cache-control': 'public' })).toBe(false)
+    for (const quoted of [
+      'x="a, public, b"',
+      'x="a\\", public, b"',
+      'x="a, public, b',
+      'x="a, public\\',
+    ]) {
+      expect(accepts(404, { 'cache-control': quoted })).toBe(false)
+    }
+    expect(accepts(404, { 'cache-control': 'x="a, b", public' })).toBe(true)
+    for (const refusal of ['private="X-User"', 'no-store', 'no-cache']) {
+      expect(accepts(404, { 'cache-control': `public, ${refusal}` })).toBe(false)
+    }
+    expect(accepts(404, { 'cache-control': 'public', 'set-cookie': 'a=1' })).toBe(false)
+    expect(accepts(200, {})).toBe(true)
+  })
+
+  it('refuses a public response outside 2xx unless its status is listed', () => {
+    const notFound = new Response('x', { status: 404, headers: { 'cache-control': 'public' } })
+    expect(isCacheableResponse(notFound)).toBe(false)
+  })
 })
 
 describe('cache vary', () => {
@@ -219,6 +250,38 @@ describe('cached origin responses', () => {
     expect(response.headers.get('cache-control')).toContain('max-age=60')
     expect(response.headers.get('Cache-Tag')).toBe('route:a,origin-tag')
     expect(response.headers.has('content-security-policy')).toBe(false)
+  })
+
+  it('stores a listed public redirect with a short lifetime and no stale serving', () => {
+    const response = finalizeCachedOriginResponse(
+      new Response(null, {
+        status: 301,
+        headers: { 'cache-control': 'public, max-age=86400', location: '/new' },
+      }),
+      {
+        ...base,
+        ttlSeconds: 30,
+        additionalPublicStatuses: [301],
+        cacheControl: { staleWhileRevalidateFactor: 0, staleIfErrorSeconds: 0 },
+      },
+    )
+    expect(response.status).toBe(301)
+    expect(response.headers.get('location')).toBe('/new')
+    expect(response.headers.get('cache-control')).toBe(
+      'public, max-age=30, stale-while-revalidate=0, stale-if-error=0',
+    )
+    expect(response.headers.get('Cache-Tag')).toBe('route:a')
+  })
+
+  it('refuses a listed public status with unsafe vary', () => {
+    const response = finalizeCachedOriginResponse(
+      new Response('x', {
+        status: 404,
+        headers: { 'cache-control': 'public', vary: 'User-Agent' },
+      }),
+      { ...base, additionalPublicStatuses: [404] },
+    )
+    expect(response.headers.get('cache-control')).toBe('private, no-store')
   })
 
   it('skips the internal vary header without vary tokens', () => {

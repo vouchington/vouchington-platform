@@ -1,6 +1,7 @@
 import {
   buildCacheControlHeader,
   isCacheableResponse,
+  type CacheableResponseOptions,
   type CacheControlOptions,
 } from './cache-policy.mts'
 import { DEFAULT_SAFE_CACHE_VARY_TOKENS, parseSafeCacheVary } from './cache-vary.mts'
@@ -29,7 +30,7 @@ export function stripCacheHeaders(
   return copied
 }
 
-export type FinalizeCachedOriginOptions = {
+export type FinalizeCachedOriginOptions = CacheableResponseOptions & {
   ttlSeconds: number
   /** Cache tags for the entry; used for purging. */
   tags: readonly string[]
@@ -54,7 +55,9 @@ export function finalizeCachedOriginResponse(
   originResponse: Response,
   options: FinalizeCachedOriginOptions,
 ): Response {
-  if (!isCacheableResponse(originResponse)) return withHeaders(originResponse, PRIVATE_NO_STORE)
+  if (!isCacheableResponse(originResponse, options)) {
+    return withHeaders(originResponse, PRIVATE_NO_STORE)
+  }
 
   const varyTokens = parseSafeCacheVary(
     originResponse.headers.get('vary'),
