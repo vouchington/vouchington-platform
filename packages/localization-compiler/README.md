@@ -71,6 +71,7 @@ before replacing them atomically with rollback, leaving `routes.json` and `tags.
 atomic replacement works across filesystems without overriding `TMPDIR`.
 `catalogDirectoryDigest` and `ensureCompiledLocalizationCatalog` cache the compiled SQLite artifact
 against a SHA-256 digest of the catalog directory and any caller-supplied manifest files.
+`ensureCompiledLocalizationCatalog` also rebuilds when the table layout or selector ID scheme changes.
 
 Native resource helpers emit strings, RESX, and typed key/descriptor files (`nativeKeyIdentifier`,
 `nativeLeafVariants`, `renderSwiftStrings`, `renderResx`, `renderSwiftKeys`, `renderDotnetKeys`,

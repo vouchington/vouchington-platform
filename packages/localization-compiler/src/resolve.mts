@@ -9,6 +9,7 @@ import {
   leafForTranslation,
   normalizeLocalizationRequest,
   parseDescriptor,
+  parseSelector,
   prefixRange,
   serializeLocalizationBatch,
   type LocalizationBounds,
@@ -76,7 +77,7 @@ export function unknownExactSelectors(
   request: LocalizationRequest,
   options: { bounds?: LocalizationBounds; availableLocales?: readonly string[] } = {},
 ): string[] {
-  const { consumer, selectors } = normalizeLocalizationRequest(
+  const { consumer } = normalizeLocalizationRequest(
     request,
     options.availableLocales,
     options.bounds,
@@ -87,12 +88,14 @@ export function unknownExactSelectors(
      SELECT 1 FROM consumer_aliases WHERE consumer = ? AND alias = ?
      LIMIT 1`,
   )
-  return selectors.flatMap((selector) =>
-    selector.kind === 'exact' &&
-    known.get(consumer, selector.id, consumer, selector.id) === undefined
-      ? [selector.id]
-      : [],
-  )
+  // Normalizing drops an exact selector that a prefix covers, so this reads the request itself.
+  return [...new Set(request.selectors)]
+    .filter(
+      (selector) =>
+        parseSelector(selector).kind === 'exact' &&
+        known.get(consumer, selector, consumer, selector) === undefined,
+    )
+    .toSorted(compareCodePoints)
 }
 
 export function explainLocalizationPlan(

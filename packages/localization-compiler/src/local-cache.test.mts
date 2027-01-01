@@ -113,6 +113,16 @@ describe('catalogDirectoryDigest and ensureCompiledLocalizationCatalog', () => {
     }
   })
 
+  it('rebuilds an artifact that an earlier compiler version cached from the same inputs', async () => {
+    const { source, output } = makeCatalogFixture()
+    await ensureCompiledLocalizationCatalog({ source, output })
+    writeFileSync(output, 'older-format')
+    writeFileSync(`${output}.revision`, catalogDirectoryDigest(source))
+
+    await ensureCompiledLocalizationCatalog({ source, output })
+    expect(readFileSync(output, 'utf8')).not.toBe('older-format')
+  })
+
   it('cleans up temporary files when compilation fails', async () => {
     const { source, output } = makeCatalogFixture()
     writeFileSync(join(source, 'copies.json'), 'not-json\n')

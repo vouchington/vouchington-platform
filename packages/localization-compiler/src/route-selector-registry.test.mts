@@ -115,6 +115,13 @@ describe('pattern route membership', () => {
           selectors: [chrome, empty, missing, 'web.nav.posts', 'web.gone.*'],
         }),
       ).toEqual([missing])
+      expect(
+        unknownExactSelectors(database, {
+          consumer: 'web',
+          locales: ['en'],
+          selectors: ['web.*', missing, missing, chrome],
+        }),
+      ).toEqual([missing])
       expect(() =>
         resolveLocalizationBatch(
           database,
