@@ -52,6 +52,10 @@ focus.
   such as Load more.
 - `useRemovalFocus(actingOn)` is for rows that go away after a request. `actingOn` is the id of the row
   whose request is running, or `null`.
+- When several rows can be open or busy at once, pass a list instead of one value, the newest last:
+  `useRowFocus({ editingId: null, confirmingId: openIds })`, `useRemovalFocus(removingIds)`. When any of
+  them closes, a lost focus goes to that row. With only the newest row, it stays lost when an older one
+  closes.
 - `useActionFocus({ fallbackAction })` returns `{ listFocus, runAction }`.
   `runAction(rowId, button, action)` runs the request, then returns the focus to the button with that
   `data-focus-action`, else to the `fallbackAction` button, else to another enabled button of the row.

@@ -131,6 +131,72 @@ describe('useRowFocus', () => {
     expect(focused()).toBe('fallback')
   })
 
+  const confirmable = (id: string, open: boolean) =>
+    open
+      ? [button(`keep-${id}`), button(`confirm-${id}`, { 'data-focus-confirm': true })]
+      : button(id)
+  const confirming = (...open: string[]): ListProps => ({
+    state: { confirmingId: open },
+    rows: Object.fromEntries(['a', 'b', 'c'].map((id) => [id, confirmable(id, open.includes(id))])),
+  })
+
+  it('returns to the row whose confirmation closed while another stays open', () => {
+    const update = show(confirming())
+    get('a').focus()
+    update(confirming('a'))
+    expect(focused()).toBe('confirm-a')
+    get('b').focus()
+    update(confirming('a', 'b'))
+    expect(focused()).toBe('confirm-b')
+    get('keep-a').focus()
+    update(confirming('b'))
+    expect(focused()).toBe('a')
+  })
+
+  it('moves to the next row when an open row goes before its id does', () => {
+    const update = show(confirming('a', 'c'))
+    get('confirm-a').focus()
+    const { a: _, ...rows } = confirming('c').rows
+    update({ state: { confirmingId: ['a', 'c'] }, rows })
+    expect(focused()).toBe('b')
+    update({ state: { confirmingId: ['c'] }, rows })
+    expect(focused()).toBe('b')
+  })
+
+  it('leaves the focus in an open row when another one closes', () => {
+    const field = h('input', { id: 'field' })
+    const update = show({
+      state: { editingId: ['a', 'b'] },
+      rows: { a: h('input', { id: 'other' }), b: field },
+    })
+    get('field').focus()
+    update({ state: { editingId: ['b'] }, rows: { a: button('a'), b: field } })
+    expect(focused()).toBe('field')
+  })
+
+  it('returns to the row whose request ended while another still runs', () => {
+    const acting = ['a', 'b'].map((rowId) => ({ rowId, selector: 'button' }))
+    const busy = { disabled: true }
+    const update = show({
+      state: { acting },
+      rows: { a: button('a', busy), b: button('b', busy) },
+    })
+    update({ state: { acting: acting.slice(1) }, rows: { a: button('a'), b: button('b', busy) } })
+    expect(focused()).toBe('a')
+  })
+
+  it('waits for a busy neighbor, not the fallback, when a request ends after its row went', () => {
+    const after = button('fallback', { 'data-focus-fallback': true })
+    const acting = ['a', 'b'].map((rowId) => ({ rowId, selector: 'button' }))
+    const a = button('a', { disabled: true })
+    const update = show({ after, state: { acting }, rows: { a, b: button('b') } })
+    update({ after, state: { acting }, rows: { a } })
+    update({ after, state: { acting: acting.slice(0, 1) }, rows: { a } })
+    expect(focused()).toBe('BODY')
+    update({ after, rows: { a: button('a') } })
+    expect(focused()).toBe('a')
+  })
+
   it('waits for the next page when the only loaded row went', () => {
     const state = { acting: { rowId: 'a', selector: 'button' } }
     const update = show({ state, rows: { a: button('a') } })
