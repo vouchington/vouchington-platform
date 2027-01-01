@@ -1,13 +1,13 @@
 {
-  "changedManifests": ["packages/edge/package.json"],
+  "changedManifests": ["packages/react-focus/package.json"],
   "releases": [
     {
       "bump": "minor",
-      "directory": "edge",
-      "fromVersion": "0.13.1",
-      "name": "@vouchington/edge",
-      "toVersion": "0.14.0"
+      "directory": "react-focus",
+      "fromVersion": "0.1.1",
+      "name": "@vouchington/react-focus",
+      "toVersion": "0.2.0"
     }
   ],
-  "selectedPackage": "@vouchington/edge"
+  "selectedPackage": "@vouchington/react-focus"
 }
