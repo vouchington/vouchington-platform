@@ -2,7 +2,7 @@ import type pg from 'pg'
 import { describe, expect, expectTypeOf, it, vi } from 'vitest'
 
 import type { Psql } from './create-psql-types.mts'
-import { withNoticeEvents } from './pool-client-test-helpers.mts'
+import { withNoticeEvents, withTransactionStatus } from './pool-client-test-helpers.mts'
 import { createTransactionApi } from './transactions.mts'
 import type { BeginTransactionOptions, PsqlRuntime } from './types.mts'
 
@@ -12,7 +12,7 @@ type Client = {
 }
 
 function runtime(client: Client, overrides: Partial<PsqlRuntime> = {}): PsqlRuntime {
-  withNoticeEvents(client)
+  withTransactionStatus(withNoticeEvents(client))
   return {
     pools: {
       write: { connect: async () => client } as never,
@@ -31,7 +31,6 @@ function idleClient(): { client: Client; queries: string[] } {
     query: async (input: { text?: string } | string) => {
       const text = typeof input === 'string' ? input : (input.text ?? '')
       queries.push(text)
-      if (text.includes('SAVEPOINT')) throw Object.assign(new Error('idle'), { code: '25P01' })
       return { rows: [], rowCount: 0 }
     },
     release: vi.fn(),
@@ -165,7 +164,6 @@ describe('beginTransaction resource options', () => {
     client.query = async (input) => {
       const text = typeof input === 'string' ? input : (input.text ?? '')
       queries.push(text)
-      if (text.includes('SAVEPOINT')) throw Object.assign(new Error('idle'), { code: '25P01' })
       if (text.includes('COMMIT')) throw commit
       return { rows: [], rowCount: 0 }
     }
@@ -190,7 +188,6 @@ describe('beginTransaction resource options', () => {
     const { client } = idleClient()
     client.query = async (input) => {
       const text = typeof input === 'string' ? input : (input.text ?? '')
-      if (text.includes('SAVEPOINT')) throw Object.assign(new Error('idle'), { code: '25P01' })
       if (text.includes('COMMIT')) throw commit
       if (text.includes('ROLLBACK')) throw rollback
       return { rows: [], rowCount: 0 }
@@ -222,7 +219,6 @@ describe('beginTransaction resource options', () => {
     })
     client.query = async (input) => {
       const text = typeof input === 'string' ? input : (input.text ?? '')
-      if (text.includes('SAVEPOINT')) throw Object.assign(new Error('idle'), { code: '25P01' })
       if (text.includes('COMMIT')) throw commit
       if (text.includes('ROLLBACK') && released) throw new Error('query after release')
       return { rows: [], rowCount: 0 }
@@ -245,7 +241,6 @@ describe('beginTransaction resource options', () => {
     const { client } = idleClient()
     client.query = async (input) => {
       const text = typeof input === 'string' ? input : (input.text ?? '')
-      if (text.includes('SAVEPOINT')) throw Object.assign(new Error('idle'), { code: '25P01' })
       if (text.includes('queuedFailure')) throw queryFailure
       if (text.includes('ROLLBACK')) throw rollback
       return { rows: [], rowCount: 0 }
@@ -273,7 +268,6 @@ describe('beginTransaction resource options', () => {
       const { client } = idleClient()
       client.query = async (input) => {
         const text = typeof input === 'string' ? input : (input.text ?? '')
-        if (text.includes('SAVEPOINT')) throw Object.assign(new Error('idle'), { code: '25P01' })
         if (text.includes('ROLLBACK')) throw rollback
         return { rows: [], rowCount: 0 }
       }
@@ -300,16 +294,14 @@ describe('beginTransaction resource options', () => {
       },
       release: vi.fn(),
     }
+    withTransactionStatus(client, 'T')
 
     await expect(
       createTransactionApi(runtime(client)).beginTransaction({ client: client as never }),
     ).rejects.toThrow(
       'Cannot create an owned transaction from an active caller-managed pool client',
     )
-    expect(queries).toEqual([
-      'SAVEPOINT vouchington_transaction_probe',
-      'RELEASE SAVEPOINT vouchington_transaction_probe',
-    ])
+    expect(queries).toEqual([''])
     expect(client.release).not.toHaveBeenCalled()
   })
 })
