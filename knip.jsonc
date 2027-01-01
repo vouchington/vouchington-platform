@@ -170,7 +170,7 @@
     },
     "packages/react-unsaved-changes": {
       "entry": ["src/index.mts!"],
-      "project": ["src/**/*.mts!", "!src/**/*.test.mts!"],
+      "project": ["src/**/*.mts!", "!src/**/*.test.mts!", "!src/**/*-test-helpers.mts!"],
     },
     "packages/script-loader": {
       "entry": [

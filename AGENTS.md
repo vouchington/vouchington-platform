@@ -22,6 +22,7 @@ pnpm run test:coverage
 pnpm run test:unit
 pnpm run test:postgres
 pnpm run test:valkey
+pnpm run test:browser
 pnpm run test:bun-bundles
 ```
 
@@ -44,9 +45,12 @@ Tests are split by the service they need, selected by filename (vitest `projects
 - `*.build.test.mts` needs no service but reads `packages/*/dist`. Name any test that needs built files
   this way, and never build inside a test: `test/build-packages.mts` deletes and rebuilds every `dist`
   once per run, and only when such a file is selected.
+- `*.browser.test.mts` needs Playwright's Chromium; get it once with `pnpm run test:browser:install`. Use it
+  only for behavior jsdom does not have, such as real history traversals.
 - every other `*.test.mts` needs no service. `test:unit` runs these and the `build` tests.
 
-`pnpm test` and `pnpm run test:coverage` run all three, so they need Postgres locally. CI runs `unit`,
+`pnpm test` runs everything, so it needs Postgres and Chromium locally. `pnpm run test:coverage` leaves out
+the browser tests, whose code runs outside Node and adds no coverage; CI runs them in the `unit` job. CI runs `unit`,
 `postgres` and `valkey` jobs, each with only its own service. The `test` job merges their vitest blobs
 (`test:partial`, `test:merge-coverage`) and enforces 100% coverage over the union; it is the required check.
 The `valkey` job passes while no `*.valkey.test.mts` file exists. Locally:
