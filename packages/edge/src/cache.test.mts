@@ -131,6 +131,15 @@ describe('cache policy', () => {
     expect(accepts(404, {})).toBe(false)
     expect(accepts(404, { 'cache-control': 'max-age=30' })).toBe(false)
     expect(accepts(500, { 'cache-control': 'public' })).toBe(false)
+    for (const quoted of [
+      'x="a, public, b"',
+      'x="a\\", public, b"',
+      'x="a, public, b',
+      'x="a, public\\',
+    ]) {
+      expect(accepts(404, { 'cache-control': quoted })).toBe(false)
+    }
+    expect(accepts(404, { 'cache-control': 'x="a, b", public' })).toBe(true)
     for (const refusal of ['private="X-User"', 'no-store', 'no-cache']) {
       expect(accepts(404, { 'cache-control': `public, ${refusal}` })).toBe(false)
     }

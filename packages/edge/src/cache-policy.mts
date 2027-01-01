@@ -113,10 +113,11 @@ export type CacheableResponseOptions = {
   additionalPublicStatuses?: readonly number[]
 }
 
-function cacheControlDirectives(headers: Headers): string[] {
-  return (headers.get('cache-control') ?? '')
-    .split(',')
-    .map((part) => part.split('=')[0]!.trim().toLowerCase())
+/** A quoted directive value, including one the origin never closed. */
+const QUOTED_VALUE = /"(?:\\.|[^"\\])*(?:"|\\?$)/g
+
+function directiveNames(cacheControl: string): string[] {
+  return cacheControl.split(',').map((part) => part.split('=')[0]!.trim().toLowerCase())
 }
 
 /**
@@ -128,11 +129,14 @@ export function isCacheableResponse(
   response: Response,
   options: CacheableResponseOptions = {},
 ): boolean {
-  const directives = cacheControlDirectives(response.headers)
+  const cacheControl = response.headers.get('cache-control') ?? ''
   const isSuccess = response.status >= 200 && response.status < 300
   const isListedPublic =
-    options.additionalPublicStatuses?.includes(response.status) && directives.includes('public')
+    options.additionalPublicStatuses?.includes(response.status) &&
+    directiveNames(cacheControl.replace(QUOTED_VALUE, '')).includes('public')
   if (!isSuccess && !isListedPublic) return false
-  if (['private', 'no-store', 'no-cache'].some((name) => directives.includes(name))) return false
+  // Quoted text still counts here: a wrong match only refuses to cache.
+  const names = directiveNames(cacheControl)
+  if (['private', 'no-store', 'no-cache'].some((name) => names.includes(name))) return false
   return !response.headers.has('set-cookie')
 }
