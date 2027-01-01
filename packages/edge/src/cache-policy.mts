@@ -104,19 +104,35 @@ export function buildCacheControlHeader(
   return `public, max-age=${ttlSeconds}, stale-while-revalidate=${ttlSeconds * factor}, stale-if-error=${staleIfError}`
 }
 
-function hasDisqualifyingCacheControl(headers: Headers): boolean {
+export type CacheableResponseOptions = {
+  /**
+   * Statuses outside 2xx, such as 404 or 301, to accept when the origin sends
+   * `cache-control: public`. Without that directive they stay uncacheable, so an error the origin
+   * did not mark for sharing is never stored.
+   */
+  additionalPublicStatuses?: readonly number[]
+}
+
+function cacheControlDirectives(headers: Headers): string[] {
   return (headers.get('cache-control') ?? '')
     .split(',')
     .map((part) => part.split('=')[0]!.trim().toLowerCase())
-    .some((name) => name === 'private' || name === 'no-store' || name === 'no-cache')
 }
 
 /**
- * A 2xx response without `set-cookie` or a private/no-store/no-cache directive. Qualified forms
- * such as `private="x-user"` also disqualify.
+ * A 2xx response, or an explicitly public one with a status in `additionalPublicStatuses`, without
+ * `set-cookie` or a private/no-store/no-cache directive. Qualified forms such as
+ * `private="x-user"` also disqualify.
  */
-export function isCacheableResponse(response: Response): boolean {
-  if (response.status < 200 || response.status >= 300) return false
-  if (hasDisqualifyingCacheControl(response.headers)) return false
+export function isCacheableResponse(
+  response: Response,
+  options: CacheableResponseOptions = {},
+): boolean {
+  const directives = cacheControlDirectives(response.headers)
+  const isSuccess = response.status >= 200 && response.status < 300
+  const isListedPublic =
+    options.additionalPublicStatuses?.includes(response.status) && directives.includes('public')
+  if (!isSuccess && !isListedPublic) return false
+  if (['private', 'no-store', 'no-cache'].some((name) => directives.includes(name))) return false
   return !response.headers.has('set-cookie')
 }
