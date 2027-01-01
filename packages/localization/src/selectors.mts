@@ -13,17 +13,18 @@ export function isMessageId(value: string): boolean {
   return MESSAGE_ID.test(value)
 }
 
-/** Stable generated ID for the shared web chrome selector. */
-export function chromeSelectorId(aliases: readonly string[]): string {
-  return `web.chrome.${selectorHash(aliases)}`
-}
+/** ID of the shared web chrome selector. It never depends on which aliases the selector holds. */
+export const CHROME_SELECTOR_ID = 'web.chrome'
 
-/** Stable generated ID for one route pattern and its route-local aliases. */
-export function routeSelectorId(pattern: string, aliases: readonly string[]): string {
+/**
+ * ID for one route pattern. It depends only on the pattern, so a client and a catalog built from
+ * different commits still agree on it when the route's aliases change.
+ */
+export function routeSelectorId(pattern: string): string {
   if (typeof pattern !== 'string' || pattern.length === 0) {
     throw new TypeError('Route selector pattern must be a non-empty string')
   }
-  return `web.route.${stringHash(pattern)}.${selectorHash(aliases)}`
+  return `web.route.${stringHash(pattern)}`
 }
 
 export function parseSelector(value: string): LocalizationSelector {
@@ -78,10 +79,6 @@ function uniquePrefixes(selectors: readonly PrefixSelector[]): PrefixSelector[] 
 
 function isPrefix(selector: LocalizationSelector): selector is PrefixSelector {
   return selector.kind === 'prefix'
-}
-
-function selectorHash(aliases: readonly string[]): string {
-  return stringHash([...new Set(aliases)].toSorted(compareCodePoints).join('\u0000'))
 }
 
 function stringHash(value: string): string {

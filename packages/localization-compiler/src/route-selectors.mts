@@ -1,5 +1,5 @@
 import {
-  chromeSelectorId,
+  CHROME_SELECTOR_ID,
   compareCodePoints,
   routeSelectorMembershipFromRecord,
   routeSelectorPatternMembershipFromRecord,
@@ -47,9 +47,7 @@ export function expandRouteSelectors(rows: readonly unknown[]): {
   for (const group of patterns.values()) {
     const aliases = [...group.aliases].toSorted(compareCodePoints)
     const selectorId =
-      group.pattern === 'web.chrome'
-        ? chromeSelectorId(aliases)
-        : routeSelectorId(group.pattern, aliases)
+      group.pattern === CHROME_SELECTOR_ID ? CHROME_SELECTOR_ID : routeSelectorId(group.pattern)
     selectors.push({ consumer: group.consumer, selectorId })
     membership.push(...aliases.map((alias) => ({ consumer: group.consumer, selectorId, alias })))
   }

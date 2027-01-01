@@ -12,7 +12,8 @@ Catalog source separates reusable copy from where each consumer renders it:
 - `translations/<locale>.json`: `{ id, value }` rows.
 - `routes.json` (generated): legacy `{ consumer, selectorId, alias }` rows remain accepted during
   migration. New rows use `{ consumer, pattern, alias? }`; a row without `alias` records a known
-  empty selector. Runtime IDs are derived deterministically from each pattern's sorted aliases.
+  empty selector. Runtime IDs depend only on the pattern, never on its aliases, so a client
+  and a catalog built from different commits still agree on them.
 
 A route selector resolves its generated membership independently of alias spelling, then returns
 the existing v1 alias-keyed wire response. Multiple aliases and consumers can therefore share one

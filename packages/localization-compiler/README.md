@@ -8,9 +8,10 @@ Catalog source has three canonical tables: `copies.json` (`{ id, descriptor }`),
 (`{ consumer, alias, copyId }`), and `translations/<locale>.json` (`{ id, value }`). A generated
 `routes.json` accepts legacy `{ consumer, selectorId, alias }` rows while generated source moves
 to `{ consumer, pattern, alias? }` rows. A presence-only pattern row records a known empty route;
-the compiler derives stable per-selector IDs from its sorted aliases, expands alias membership,
-and persists the complete exact-selector registry. An unknown exact selector therefore produces
-an empty v1 message batch, while a known empty selector can still resolve requested chrome.
+the compiler derives each selector ID from its pattern alone, expands alias membership, and persists
+the complete exact-selector registry. `resolveLocalizationBatch` skips an unknown exact selector and
+still returns the copy for the others; `unknownExactSelectors` names the skipped ones, so a server can
+report an incomplete batch and avoid caching it. A known empty selector is not unknown.
 Full plural and select-plural translation values remain values in the locale table.
 
 ```bash
