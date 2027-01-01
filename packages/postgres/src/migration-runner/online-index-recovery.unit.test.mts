@@ -7,6 +7,7 @@ import {
 } from './online-index-errors.mts'
 import { parseIndex, recoverOnlineIndex, relationName } from './online-index-recovery.mts'
 import { loadSqlParserModule } from './sql-statements.mts'
+import { withTransactionStatus } from '../pool-client-test-helpers.mts'
 
 const sql = 'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx ON widgets (id)'
 const definition = 'CREATE INDEX idx ON public.widgets USING btree (id)'
@@ -72,16 +73,14 @@ describe('online index recovery decisions', () => {
   it('rejects missing TEMPORARY privilege before index DDL', async () => {
     const calls: string[] = []
     const predicateSql = `${sql} WHERE id > 0`
-    const client = {
+    const client = withTransactionStatus({
       query: async (query: string) => {
         calls.push(query)
         if (query.includes('to_regclass'))
           return { rows: [{ oid: 42, nspname: 'public', relname: 'widgets' }] }
-        if (query.startsWith('SAVEPOINT'))
-          throw Object.assign(new Error('no active transaction'), { code: '25P01' })
         return { rows: [{ allowed: false }] }
       },
-    } as never
+    }) as never
     await expect(recoverOnlineIndex(client, '001-index.sql', predicateSql)).rejects.toThrow(
       'TEMPORARY privilege',
     )
@@ -175,17 +174,16 @@ describe('online index recovery decisions', () => {
 })
 
 function fakeClient(calls: string[], replies: ({ rows: unknown[] } | Error)[]) {
-  return {
+  return withTransactionStatus({
     query: async (query: string) => {
       calls.push(query)
-      if (query.startsWith('SAVEPOINT'))
-        throw Object.assign(new Error('no active transaction'), { code: '25P01' })
+      if (query === '') return { rows: [] }
       if (query.includes('has_database_privilege')) return { rows: [{ allowed: true }] }
       const reply = replies.shift()
       if (reply instanceof Error) throw reply
       return reply ?? { rows: [] }
     },
-  } as never
+  }) as never
 }
 
 function indexRow(state: 'active' | 'non-live') {

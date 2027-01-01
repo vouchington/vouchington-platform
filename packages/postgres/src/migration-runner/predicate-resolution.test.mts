@@ -7,6 +7,7 @@ import {
   predicatesEquivalent,
 } from './predicate-resolution.mts'
 import { loadSqlParserModule } from './sql-statements.mts'
+import { withTransactionStatus } from '../pool-client-test-helpers.mts'
 
 describe('online index predicate extraction', () => {
   beforeAll(loadSqlParserModule)
@@ -66,25 +67,24 @@ describe('online index predicate extraction', () => {
 
   it('rejects missing database TEMPORARY privilege before BEGIN', async () => {
     const calls: string[] = []
-    const client = {
+    const client = withTransactionStatus({
       query: async (query: string) => {
         calls.push(query)
-        if (query.startsWith('SAVEPOINT')) throw noTransactionError()
         return { rows: [{ allowed: false }] }
       },
-    } as never
+    }) as never
     await expect(assertPredicateResolutionAvailable(client)).rejects.toThrow('TEMPORARY privilege')
     expect(calls.some((query) => query === 'BEGIN')).toBe(false)
   })
 
   it('rejects a client already inside a transaction', async () => {
     const calls: string[] = []
-    const client = { query: async (query: string) => (calls.push(query), { rows: [] }) } as never
+    const query = async (text: string) => (calls.push(text), { rows: [] })
+    const client = withTransactionStatus({ query }, 'T') as never
     await expect(assertPredicateResolutionAvailable(client)).rejects.toThrow(
       'outside a transaction',
     )
-    expect(calls).toHaveLength(2)
-    expect(calls.every((query) => query.includes('SAVEPOINT'))).toBe(true)
+    expect(calls).toEqual([''])
   })
 
   it.each([false, true])(
@@ -117,10 +117,6 @@ function fakeClient(replies: { rows: unknown[] }[]) {
   return {
     query: async () => replies.shift() ?? { rows: [] },
   } as never
-}
-
-function noTransactionError(): Error {
-  return Object.assign(new Error('no active transaction'), { code: '25P01' })
 }
 
 function parseStatement(sql: string): { whereClause?: unknown } | undefined {

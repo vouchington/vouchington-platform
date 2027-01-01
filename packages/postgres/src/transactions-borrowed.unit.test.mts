@@ -2,7 +2,7 @@ import { EventEmitter } from 'node:events'
 
 import { describe, expect, it, vi } from 'vitest'
 
-import { withNoticeEvents } from './pool-client-test-helpers.mts'
+import { withNoticeEvents, withTransactionStatus } from './pool-client-test-helpers.mts'
 import { createTransactionApi } from './transactions.mts'
 import type { PsqlRuntime } from './types.mts'
 
@@ -10,7 +10,7 @@ function runtime(
   client: { query: (input: { text?: string } | string) => Promise<unknown>; release: () => void },
   errorHandler = vi.fn(),
 ): PsqlRuntime {
-  withNoticeEvents(client)
+  withTransactionStatus(withNoticeEvents(client))
   return {
     pools: {
       write: { connect: async () => client } as never,
@@ -30,7 +30,6 @@ describe('borrowed transaction cleanup', () => {
       query: async (input: { text?: string } | string) => {
         const text = typeof input === 'string' ? input : (input.text ?? '')
         queries.push(text)
-        if (text.includes('SAVEPOINT')) throw Object.assign(new Error('idle'), { code: '25P01' })
         if (text.includes('COMMIT')) throw commitFailure
         return { rows: [], rowCount: 0 }
       },
@@ -43,7 +42,7 @@ describe('borrowed transaction cleanup', () => {
       ),
     ).rejects.toBe(commitFailure)
     expect(queries).toEqual([
-      'SAVEPOINT vouchington_transaction_probe',
+      '',
       '/* withClientTransaction */ BEGIN',
       '/* withClientTransaction */ COMMIT',
       '/* withClientTransaction */ ROLLBACK',
@@ -58,7 +57,6 @@ describe('borrowed transaction cleanup', () => {
     const client = {
       query: async (input: { text?: string } | string) => {
         const text = typeof input === 'string' ? input : (input.text ?? '')
-        if (text.includes('SAVEPOINT')) throw Object.assign(new Error('idle'), { code: '25P01' })
         if (text.includes('COMMIT')) throw commitFailure
         if (text.includes('ROLLBACK')) throw rollbackFailure
         return { rows: [], rowCount: 0 }
@@ -83,7 +81,6 @@ describe('borrowed transaction cleanup', () => {
       query: async (input: { text?: string } | string) => {
         const text = typeof input === 'string' ? input : (input.text ?? '')
         queries.push(text)
-        if (text.includes('SAVEPOINT')) throw Object.assign(new Error('idle'), { code: '25P01' })
         if (text.includes('ROLLBACK')) throw rollbackFailure
         return { rows: [], rowCount: 0 }
       },
@@ -98,7 +95,7 @@ describe('borrowed transaction cleanup', () => {
       ),
     ).rejects.toBe(primary)
     expect(queries).toEqual([
-      'SAVEPOINT vouchington_transaction_probe',
+      '',
       '/* withClientTransaction */ BEGIN',
       '/* withClientTransaction */ ROLLBACK',
     ])
@@ -111,17 +108,17 @@ describe('borrowed transaction cleanup', () => {
       query: async (input: { text?: string } | string) => {
         const text = typeof input === 'string' ? input : (input.text ?? '')
         queries.push(text)
-        if (text.includes('SAVEPOINT')) throw Object.assign(new Error('idle'), { code: '25P01' })
         return { rows: [], rowCount: 0 }
       },
       release: vi.fn(),
     })
+    withTransactionStatus(client)
     const api = createTransactionApi(runtime({ query: client.query, release: vi.fn() }))
     const transaction = await api.beginTransaction({ client: client as never })
     await client.query('/* direct */ SELECT 1')
     await transaction.commit()
     expect(queries).toEqual([
-      'SAVEPOINT vouchington_transaction_probe',
+      '',
       '/* beginTransaction */ BEGIN',
       '/* direct */ SELECT 1',
       '/* beginTransaction */ COMMIT',
@@ -134,12 +131,12 @@ describe('borrowed transaction cleanup', () => {
       query: async (input: { text?: string } | string) => {
         const text = typeof input === 'string' ? input : (input.text ?? '')
         queries.push(text)
-        if (text.includes('SAVEPOINT')) throw Object.assign(new Error('idle'), { code: '25P01' })
         if (text.endsWith(' BEGIN')) client.emit('notice', { code: '25001' })
         return { rows: [], rowCount: 0 }
       },
       release: vi.fn(),
     })
+    withTransactionStatus(client)
     const api = createTransactionApi(runtime({ query: client.query, release: vi.fn() }))
     await expect(api.beginTransaction({ client: client as never })).rejects.toThrow(
       'already has a transaction open',

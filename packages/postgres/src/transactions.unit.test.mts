@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { executeClientQuery } from './execute-client-query.mts'
-import { withNoticeEvents } from './pool-client-test-helpers.mts'
+import { withNoticeEvents, withTransactionStatus } from './pool-client-test-helpers.mts'
 import { createTransactionApi, runTransactionHandler } from './transactions.mts'
 import type { PsqlRuntime } from './types.mts'
 
@@ -9,7 +9,7 @@ function runtime(client: {
   query: (input: { text?: string } | string) => Promise<unknown>
   release: () => void
 }): PsqlRuntime {
-  withNoticeEvents(client)
+  withTransactionStatus(withNoticeEvents(client))
   return {
     pools: {
       write: { connect: async () => client } as never,
@@ -43,7 +43,6 @@ describe('transaction probes and rollback', () => {
       query: async (input: { text?: string } | string) => {
         const text = typeof input === 'string' ? input : (input.text ?? '')
         queries.push(text)
-        if (text.includes('SAVEPOINT')) throw Object.assign(new Error('idle'), { code: '25P01' })
         return { rows: [], rowCount: 0 }
       },
       release: vi.fn(),
@@ -62,7 +61,6 @@ describe('transaction probes and rollback', () => {
       query: async (input: { text?: string } | string) => {
         const text = typeof input === 'string' ? input : (input.text ?? '')
         queries.push(text)
-        if (text.includes('SAVEPOINT')) throw Object.assign(new Error('idle'), { code: '25P01' })
         return { rows: [], rowCount: 0 }
       },
       release: vi.fn(),
@@ -77,9 +75,7 @@ describe('transaction probes and rollback', () => {
   it('destroys clients after initial or terminal control failures', async () => {
     const beginFailure = new Error('begin failed')
     const beginClient = {
-      query: async (input: { text?: string } | string) => {
-        const text = typeof input === 'string' ? input : (input.text ?? '')
-        if (text.includes('SAVEPOINT')) throw Object.assign(new Error('idle'), { code: '25P01' })
+      query: async () => {
         throw beginFailure
       },
       release: vi.fn(),
@@ -95,7 +91,6 @@ describe('transaction probes and rollback', () => {
     const commitClient = {
       query: async (input: { text?: string } | string) => {
         const text = typeof input === 'string' ? input : (input.text ?? '')
-        if (text.includes('SAVEPOINT')) throw Object.assign(new Error('idle'), { code: '25P01' })
         if (text.includes('COMMIT')) throw commitFailure
         return { rows: [], rowCount: 0 }
       },
@@ -112,7 +107,6 @@ describe('transaction probes and rollback', () => {
       query: async (input: { text?: string } | string) => {
         const text = typeof input === 'string' ? input : (input.text ?? '')
         queries.push(text)
-        if (text.includes('SAVEPOINT')) throw Object.assign(new Error('idle'), { code: '25P01' })
         return { rows: [], rowCount: 0 }
       },
       release: vi.fn(),
@@ -127,7 +121,6 @@ describe('transaction probes and rollback', () => {
     const client = {
       query: async (input: { text?: string } | string) => {
         const text = typeof input === 'string' ? input : (input.text ?? '')
-        if (text.includes('SAVEPOINT')) throw Object.assign(new Error('idle'), { code: '25P01' })
         if (text.includes('falsy')) throw undefined
         return { rows: [], rowCount: 0 }
       },
@@ -147,7 +140,6 @@ describe('transaction probes and rollback', () => {
     const client = {
       query: async (input: { text?: string } | string) => {
         const text = typeof input === 'string' ? input : (input.text ?? '')
-        if (text.includes('SAVEPOINT')) throw Object.assign(new Error('idle'), { code: '25P01' })
         if (text.includes('ROLLBACK')) throw rollback
         return { rows: [], rowCount: 0 }
       },
@@ -166,7 +158,6 @@ describe('transaction probes and rollback', () => {
     const client = {
       query: async (input: { text?: string } | string) => {
         const text = typeof input === 'string' ? input : (input.text ?? '')
-        if (text.includes('SAVEPOINT')) throw Object.assign(new Error('idle'), { code: '25P01' })
         if (text.includes('queued')) throw new Error('queued failed')
         if (text.includes('ROLLBACK')) throw new Error('rollback failed')
         return { rows: [], rowCount: 0 }
@@ -195,11 +186,13 @@ describe('transaction probes and rollback', () => {
   })
 
   it('leaves a borrowed client with its caller when BEGIN fails', async () => {
+    const queries: string[] = []
     const client = {
       query: async (input: { text?: string } | string) => {
         const text = typeof input === 'string' ? input : (input.text ?? '')
-        if (text.includes('SAVEPOINT')) throw Object.assign(new Error('idle'), { code: '25P01' })
-        throw new Error('begin failed')
+        queries.push(text)
+        if (text.includes('BEGIN')) throw new Error('begin failed')
+        return { rows: [], rowCount: 0 }
       },
       release: vi.fn(),
     }
@@ -210,6 +203,7 @@ describe('transaction probes and rollback', () => {
       ),
     ).rejects.toThrow('begin failed')
     expect(client.release).not.toHaveBeenCalled()
+    expect(queries.some((query) => query.includes('BEGIN'))).toBe(true)
   })
 
   it('propagates timeouts through SQL-statement query configs', async () => {
@@ -228,7 +222,6 @@ describe('transaction probes and rollback', () => {
     const client = {
       query: async (input: { text?: string } | string) => {
         const text = typeof input === 'string' ? input : (input.text ?? '')
-        if (text.includes('SAVEPOINT')) throw Object.assign(new Error('idle'), { code: '25P01' })
         if (text.includes('COMMIT')) throw new Error('commit failed')
         return { rows: [], rowCount: 0 }
       },
@@ -295,12 +288,12 @@ describe('transaction probes and rollback', () => {
     const client = {
       query: async (input: { text?: string } | string) => {
         const text = typeof input === 'string' ? input : (input.text ?? '')
-        if (text.includes('SAVEPOINT')) return { rows: [], rowCount: 0 }
         if (text.includes('queued')) throw failure
         return { rows: [], rowCount: 0 }
       },
       release: vi.fn(),
     }
+    withTransactionStatus(client, 'T')
     await expect(
       createTransactionApi(runtime(client)).withTransactionOptions(
         { client: client as never },
@@ -321,7 +314,6 @@ describe('transaction probes and rollback', () => {
     const client = {
       query: async (input: { text?: string } | string) => {
         const text = typeof input === 'string' ? input : (input.text ?? '')
-        if (text.includes('SAVEPOINT')) return { rows: [], rowCount: 0 }
         if (text.includes('queued')) throw failure
         return { rows: [], rowCount: 0 }
       },
@@ -346,7 +338,6 @@ describe('transaction probes and rollback', () => {
       query: async (input: { text?: string } | string) => {
         const text = typeof input === 'string' ? input : (input.text ?? '')
         queries.push(text)
-        if (text.includes('SAVEPOINT')) throw Object.assign(new Error('idle'), { code: '25P01' })
         return { rows: [], rowCount: 0 }
       },
       release: vi.fn(),
@@ -388,7 +379,6 @@ describe('transaction probes and rollback', () => {
       const client = {
         query: async (input: { text?: string } | string) => {
           const text = typeof input === 'string' ? input : (input.text ?? '')
-          if (text.includes('SAVEPOINT')) throw Object.assign(new Error('idle'), { code: '25P01' })
           if (text.includes(operation.toUpperCase())) throw failure
           return { rows: [], rowCount: 0 }
         },
@@ -422,9 +412,6 @@ describe('transaction probes and rollback', () => {
       query: async (input: { text?: string } | string) => {
         const text = typeof input === 'string' ? input : (input.text ?? '')
         queries.push(text)
-        if (text.includes('SAVEPOINT')) {
-          throw Object.assign(new Error('idle'), { code: '25P01' })
-        }
         if (text.includes('ROLLBACK')) throw new Error('rollback failed')
         if (text.includes('boom')) return Promise.reject('nope')
         return { rows: [], rowCount: 0 }
@@ -445,9 +432,6 @@ describe('transaction probes and rollback', () => {
     const client = {
       query: async (input: { text?: string } | string) => {
         const text = typeof input === 'string' ? input : (input.text ?? '')
-        if (text.includes('SAVEPOINT')) {
-          throw Object.assign(new Error('idle'), { code: '25P01' })
-        }
         if (text.includes('queued')) throw queued
         return { rows: [], rowCount: 0 }
       },
@@ -466,9 +450,6 @@ describe('transaction probes and rollback', () => {
     const client = {
       query: async (input: { text?: string } | string) => {
         const text = typeof input === 'string' ? input : (input.text ?? '')
-        if (text.includes('SAVEPOINT')) {
-          throw Object.assign(new Error('idle'), { code: '25P01' })
-        }
         if (text.includes('boom')) return Promise.reject('nope')
         return { rows: [], rowCount: 0 }
       },
