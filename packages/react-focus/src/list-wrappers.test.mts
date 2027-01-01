@@ -9,15 +9,21 @@ type RunAction = UseActionFocusReturn<HTMLDivElement>['runAction']
 
 const focused = () => document.activeElement?.id || document.activeElement?.tagName
 
-function Removable({ rows, actingOn }: { rows: string[]; actingOn: string | null }) {
+interface RemovableProps {
+  rows: string[]
+  actingOn: string | string[] | null
+}
+
+function Removable({ rows, actingOn }: RemovableProps) {
   const ref = useRemovalFocus(actingOn)
+  const busy = Array.isArray(actingOn) ? actingOn : []
   const elements = rows.map((id) =>
     h(
       'div',
       { key: id, 'data-focus-row': id },
       h('button', { id: `${id}-confirm`, 'data-focus-confirm': true }),
-      h('button', { id: `${id}-move` }),
-      h('button', { id, 'data-focus-return': true }),
+      h('button', { id: `${id}-move`, disabled: busy.includes(id) }),
+      h('button', { id, 'data-focus-return': true, disabled: busy.includes(id) }),
     ),
   )
   return h('div', { ref }, elements)
@@ -38,6 +44,17 @@ describe('useRemovalFocus', () => {
   it('returns to the marked button when the request leaves its row', () => {
     const view = render(h(Removable, { rows: ['a'], actingOn: 'a' }))
     view.rerender(h(Removable, { rows: ['a'], actingOn: null }))
+    expect(focused()).toBe('a')
+  })
+
+  it('moves to an idle row each time one of several removals ends', () => {
+    const view = render(h(Removable, { rows: ['b', 'a', 'c'], actingOn: ['a', 'b'] }))
+    view.rerender(h(Removable, { rows: ['a', 'c'], actingOn: ['a'] }))
+    expect(focused()).toBe('c')
+    view.rerender(h(Removable, { rows: ['a', 'c'], actingOn: ['a', 'c'] }))
+    view.rerender(h(Removable, { rows: ['a'], actingOn: ['a'] }))
+    expect(focused()).toBe('BODY')
+    view.rerender(h(Removable, { rows: ['a'], actingOn: [] }))
     expect(focused()).toBe('a')
   })
 })

@@ -16,16 +16,23 @@ export interface RowTarget {
   selector: string | readonly string[]
 }
 
+/** Each option takes one row, or a list of every such row with the newest last. */
 export interface UseRowFocusOptions {
   /** The row that shows its edit form. */
-  editingId: string | null
+  editingId: string | readonly string[] | null
   /** The row that asks to confirm a removal. */
-  confirmingId: string | null
+  confirmingId: string | readonly string[] | null
   /**
    * A request that disables the pressed button, or a form that a button opened outside its row, and
    * the button to return to when it ends.
    */
-  acting?: RowTarget | null | undefined
+  acting?: RowTarget | readonly RowTarget[] | null | undefined
+}
+
+interface ActiveRows {
+  editing: readonly string[]
+  confirming: readonly string[]
+  acting: readonly RowTarget[]
 }
 
 /**
@@ -42,6 +49,9 @@ export interface UseRowFocusOptions {
  * A button outside the rows, such as Load more or Retry, can disappear once it has done its work. The
  * focus then goes to the first new row, else the last row, or else to the fallback. A press anywhere
  * else means the person has moved on, and leaves the focus alone.
+ *
+ * When several rows can be open or busy at once, pass them all. With only the newest one, the focus is
+ * lost when another closes.
  */
 export function useRowFocus<Container extends HTMLElement = HTMLDivElement>({
   editingId,
@@ -49,7 +59,12 @@ export function useRowFocus<Container extends HTMLElement = HTMLDivElement>({
   acting = null,
 }: UseRowFocusOptions): RefObject<Container | null> {
   const container = useRef<Container>(null)
-  const previous = useRef<UseRowFocusOptions>({ editingId, confirmingId, acting })
+  const now: ActiveRows = {
+    editing: toList(editingId),
+    confirming: toList(confirmingId),
+    acting: toList(acting),
+  }
+  const previous = useRef(now)
   const order = useRef<string[]>([])
   const wanted = useRef<RowTarget | null>(null)
   const outside = useRef<Element | null>(null)
@@ -65,8 +80,9 @@ export function useRowFocus<Container extends HTMLElement = HTMLDivElement>({
 
   // Runs after every render, because the row's buttons are disabled until its request has settled.
   useEffect(() => {
-    const move = findMove(previous.current, { editingId, confirmingId, acting })
-    previous.current = { editingId, confirmingId, acting }
+    const move = findMove(previous.current, now)
+    previous.current = now
+    const waiting = wanted.current
     if (move) wanted.current = move
     if (!container.current) return
     const rowsBefore = order.current
@@ -76,15 +92,25 @@ export function useRowFocus<Container extends HTMLElement = HTMLDivElement>({
     if (!wanted.current) {
       outside.current = followOutsideButton(container.current, outside.current, rowsBefore)
     }
-    // The row can go before its request has ended, and `rowsBefore` knows its place only now.
-    if (acting && rowsBefore.includes(acting.rowId) && !rows.includes(acting.rowId))
-      wanted.current = acting
+    const isKnown = (id: string) => rows.includes(id) || rowsBefore.includes(id)
+    // A row that went earlier has no place any more, but the move it caused can still be waiting.
+    if (move && waiting && !isKnown(move.rowId)) wanted.current = waiting
+    // The row can go before the caller drops its id, and `rowsBefore` knows its place only now.
+    const open = [...now.editing, ...now.confirming].map((rowId) => ({ rowId, selector: BUTTON }))
+    const removed = [...open, ...now.acting].findLast(
+      ({ rowId }) => rowsBefore.includes(rowId) && !rows.includes(rowId),
+    )
+    if (removed) wanted.current = removed
     if (!wanted.current) return
     if (!rows.includes(wanted.current.rowId)) {
       const gone = wanted.current.rowId
       // When the only loaded row went, the next page brings rows that nothing was next to.
       const wasLast = rowsBefore.every((id) => id === gone)
-      const neighbor = wasLast ? rows[0] : findNeighbor(gone, rowsBefore, rows)
+      // The buttons of a busy row are disabled, so an idle row comes first.
+      const idle = rows.filter((id) => !now.acting.some(({ rowId }) => rowId === id))
+      const neighbor = wasLast
+        ? rows[0]
+        : (findNeighbor(gone, rowsBefore, idle) ?? findNeighbor(gone, rowsBefore, rows))
       if (neighbor) wanted.current = { rowId: neighbor, selector: BUTTON }
     }
     const { rowId, selector } = wanted.current
@@ -104,19 +130,36 @@ export function useRowFocus<Container extends HTMLElement = HTMLDivElement>({
   return container
 }
 
+function toList<Item extends string | RowTarget>(
+  value: Item | readonly Item[] | null,
+): readonly Item[] {
+  if (!value) return []
+  return Array.isArray(value) ? value : [value as Item]
+}
+
 /** Where the focus belongs after the rows changed from one state to the next. */
-function findMove(before: UseRowFocusOptions, now: UseRowFocusOptions): RowTarget | null {
-  if (now.editingId && now.editingId !== before.editingId) {
-    return { rowId: now.editingId, selector: FIELD }
-  }
-  if (!now.editingId && before.editingId) return { rowId: before.editingId, selector: BUTTON }
-  if (now.confirmingId && now.confirmingId !== before.confirmingId) {
-    return { rowId: now.confirmingId, selector: CONFIRM }
-  }
-  if (!now.confirmingId && before.confirmingId) {
-    return { rowId: before.confirmingId, selector: BUTTON }
-  }
-  return now.acting ? null : (before.acting ?? null)
+function findMove(before: ActiveRows, now: ActiveRows): RowTarget | null {
+  return (
+    findSwitch(before.editing, now.editing, FIELD) ??
+    findSwitch(before.confirming, now.confirming, CONFIRM) ??
+    findEnded(before.acting, now.acting)
+  )
+}
+
+/** The newest row that opened, or else the newest one that closed. */
+function findSwitch(before: readonly string[], now: readonly string[], opensOn: string) {
+  const opened = now.findLast((id) => !before.includes(id))
+  if (opened) return { rowId: opened, selector: opensOn }
+  const closed = before.findLast((id) => !now.includes(id))
+  return closed ? { rowId: closed, selector: BUTTON } : null
+}
+
+/** The newest request that ended, unless another began: the focus then follows that one. */
+function findEnded(before: readonly RowTarget[], now: readonly RowTarget[]): RowTarget | null {
+  const isIn = (list: readonly RowTarget[], target: RowTarget) =>
+    list.some(({ rowId }) => rowId === target.rowId)
+  if (now.some((target) => !isIn(before, target))) return null
+  return before.findLast((target) => !isIn(now, target)) ?? null
 }
 
 /** The nearest remaining row: the one after the removed row, or else the one before it. */
