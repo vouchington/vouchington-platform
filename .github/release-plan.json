@@ -1,13 +1,31 @@
 {
-  "changedManifests": ["packages/react-focus/package.json"],
+  "changedManifests": [
+    "packages/email/package.json",
+    "packages/localization-compiler/package.json",
+    "packages/localization/package.json"
+  ],
   "releases": [
     {
       "bump": "minor",
-      "directory": "react-focus",
-      "fromVersion": "0.1.1",
-      "name": "@vouchington/react-focus",
-      "toVersion": "0.2.0"
+      "directory": "localization",
+      "fromVersion": "0.3.1",
+      "name": "@vouchington/localization",
+      "toVersion": "0.4.0"
+    },
+    {
+      "bump": "minor",
+      "directory": "email",
+      "fromVersion": "0.2.1",
+      "name": "@vouchington/email",
+      "toVersion": "0.3.0"
+    },
+    {
+      "bump": "minor",
+      "directory": "localization-compiler",
+      "fromVersion": "0.3.1",
+      "name": "@vouchington/localization-compiler",
+      "toVersion": "0.4.0"
     }
   ],
-  "selectedPackage": "@vouchington/react-focus"
+  "selectedPackage": "@vouchington/localization"
 }
